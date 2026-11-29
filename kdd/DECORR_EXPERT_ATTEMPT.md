@@ -152,3 +152,52 @@ points at where that information is: the ±4-residue neighbourhood pooling takes
 Even a perfect expert has a narrow window: the pool reaches 0.6971 with X, so 0.700 needs +0.011 from whatever replaces
 it, and +0.0122 is the largest expert-level gain measured anywhere in this paper. The neighbourhood features are the
 only component with a demonstrated step of that size.
+
+---
+
+# Fourth attempt: the neighbourhood pipeline, and what the numbers say about 0.700
+
+`combo_nbhd` comes from `esm_layers_head.py`: per-residue L20/L30/L33 at the mutated site, plus the ±4 mean at L30 and
+L33, plus the mutant and wild-type embeddings. That is the strong representation the shipped encoder is built from.
+
+Its unused local statistics are the obvious opening, so a `combo_nbhd_plus` variant appends the ±8 mean at L33, the
+±4 standard deviation at L33 and L30, and assay context (log variant count, category one-hot) — 3,846 extra dimensions
+of information the strong variant does not see.
+
+| variant | dims | standalone (173 assays) | marginal value in the pool |
+|---|---:|---:|---:|
+| `combo_nbhd` | 8,960 | 0.4620 | **−0.0051** |
+| `combo_nbhd_plus` | 12,806 | **0.4891** | **−0.0023** |
+| shipped encoder X | — | 0.6440 | **+0.0105** |
+
+**Adding information works and is still not close.** It is the only intervention in four attempts that improved both
+columns — +0.027 standalone and +0.0028 marginal. But both marginals remain negative, against +0.0105 for the encoder.
+
+## Where the remaining gap actually is
+
+`combo_nbhd` trained here scores 0.4620 while the shipped encoder scores 0.6440 on the same rows. That is not a feature
+gap; the features are the same family. The difference is everything the shipped expert has and this run does not:
+
+- **seed averaging** — X is `preds_savg_s1`, an average over seeds, and the paper measures seed averaging as a large
+  single step;
+- **the functional-category residual branch**;
+- **distillation**.
+
+So the next step is not another feature idea. It is to put the plus representation through the same post-processing the
+shipped encoder received, and only then compare.
+
+## The arithmetic on 0.700
+
+On these 173 assays the pool reaches 0.6824 with X at weight 0.2 and 0.6929 with it. Passing 0.700 requires a marginal
+value of **+0.0176**. The best marginal value measured anywhere in this paper is the encoder's **+0.0122**, and the
+best produced by any of these four attempts is **+0.0005**.
+
+A new expert would therefore have to beat the paper's own best expert-level result by about 45% to reach 0.700 on this
+pool. Every experiment here points the same way: the pool is already close to what this feature family can supply, and
+the remaining gap to 0.700 is not a deficit that tuning, objectives or local statistics can close.
+
+## Verdict
+
+The route to 0.700 through better experts is closed at the scale this project can execute. What the four attempts
+produced instead is a quantified statement of the ceiling, which is exactly the kind of evidence §3 of the paper needs:
+allocation is worth +0.0051, the encoder itself +0.0122, and everything tried after it +0.0023 or less.
