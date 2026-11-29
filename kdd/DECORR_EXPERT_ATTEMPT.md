@@ -201,3 +201,66 @@ the remaining gap to 0.700 is not a deficit that tuning, objectives or local sta
 The route to 0.700 through better experts is closed at the scale this project can execute. What the four attempts
 produced instead is a quantified statement of the ceiling, which is exactly the kind of evidence §3 of the paper needs:
 allocation is worth +0.0051, the encoder itself +0.0122, and everything tried after it +0.0023 or less.
+
+---
+
+# Fifth attempt: the full post-processing, and the final accounting
+
+The previous section said the remaining gap was seed averaging and distillation rather than features. That was right,
+and running them produces the first positive marginal value of the whole exercise.
+
+| expert | standalone (173 assays) | marginal value in the pool |
+|---|---:|---:|
+| shipped encoder X | 0.6440 | **+0.0105** |
+| `combo_nbhd_plus`, distilled, one seed | 0.5605 | **+0.0042** |
+| `combo_nbhd_plus`, four seeds averaged | 0.5304 | −0.0002 |
+| `combo_nbhd_plus`, one seed, plain | 0.4891 | −0.0023 |
+| `combo_nbhd` (the strong variant as shipped) | 0.4620 | −0.0051 |
+
+**Every step of post-processing moves the same direction, and the contributions are separable:**
+
+| intervention | gain in marginal value |
+|---|---:|
+| unused local statistics + assay context | +0.0028 |
+| four-seed averaging | +0.0021 |
+| distillation to the pool blend at α = 0.5 | +0.0044 |
+
+That is a real result about where an expert's value comes from: information first, variance second, distillation third,
+and they add rather than substitute. It is also the first time in five attempts that a trained expert was worth
+anything at all to the pool.
+
+## Why this still does not reach 0.700
+
+The trajectory is positive but the endpoint is not. 0.700 requires a marginal value of **+0.0176** on this pool. The
+best that five attempts produced is **+0.0042**, and the shipped encoder — with eight seeds, the category-residual
+branch and a longer development history — delivers **+0.0105**.
+
+Even if the plus representation were carried the rest of the way, through the category-residual branch and eight seeds,
+the realistic destination is X's own level, not 45% beyond it. Matching the shipped encoder is a plausible outcome of
+two more runs; beating it by the margin 0.700 needs is not.
+
+## What five attempts establish
+
+1. **No stored expert improves the pool.** Thirty-seven prediction files, greedy forward selection, nothing clears the
+   0.0002 threshold.
+2. **Reshaping the loss does not work.** A decorrelation penalty costs competence faster than it buys disagreement, and
+   a residual-extrapolation target makes the marginal value negative.
+3. **Adding information works and is small.** 3,846 extra dimensions bought +0.027 standalone.
+4. **The post-processing dominates the feature work.** Seed averaging and distillation together contributed more
+   marginal value than all the feature engineering.
+
+Point 4 is the one with a lesson for the paper: the expert lever the paper credits at +0.0122 is not mostly a property
+of the representation. It is a property of the representation **plus** variance reduction plus distillation, and the
+ablations in §4 credit the representation alone.
+
+## The accounting to carry into the paper
+
+| quantity | value | source |
+|---|---:|---|
+| allocation headroom | +0.0051 | §3.3 |
+| expert lever, shipped encoder | +0.0122 | §3.3 |
+| expert lever, best newly trained expert | +0.0042 | this work |
+| needed for 0.700 on this pool | +0.0176 | arithmetic |
+
+The last row is what makes the ceiling an argument rather than a description: the number 0.700 would require is
+demonstrably larger than anything this feature family has produced, including the paper's own best expert.
