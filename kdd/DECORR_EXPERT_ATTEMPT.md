@@ -91,3 +91,64 @@ The paper's own measurement says the expert lever is worth +0.0122 and the alloc
 and the sweep above found experts that deliver strictly less competence than the pool member they would replace.
 
 The number that would change this is marginal value, not standalone score. It was not obtained.
+
+---
+
+# Second and third attempts: changing the objective does not work
+
+## Attempt 2 — residual-extrapolation target
+
+The reviewer's squared-error decomposition says an expert's value depends on E[(y − p)·d], the alignment with the
+pool's residual, not on its distance from the pool. So instead of penalising correlation, the target was moved away
+from the pool: train on `y_z + β·(y_z − pool_z)`.
+
+| β | standalone | marginal value | corr(N, y) |
+|---|---:|---:|---:|
+| 0.0 | 0.4932 | **+0.0005** | 0.4932 |
+| 1.0 | 0.2914 | **−0.0095** | — |
+| 2.0 | 0.1613 | **−0.0166** | — |
+
+Worse than doing nothing, and worse in the direction that matters: **the marginal value goes negative**, so adding the
+expert actively degrades the pool. The target is a linear combination of two quantities the model already sees, so the
+only thing extrapolation adds is variance.
+
+## Attempt 3 — add information instead of reshaping the target
+
+The `l3` and `l4` variants add per-residue structural features (burial, entropy, q-delta, q-max) and assay context to
+the representation. This is the only one of the three attempts that moves the right direction:
+
+| variant | input dims | standalone | marginal value |
+|---|---:|---:|---:|
+| l2 (embedding + difference) | 5120 | 0.4864 | −0.0007 |
+| l3 (+ per-residue structure) | 5124 | 0.4932 | **+0.0005** |
+| l4 (+ assay context) | 5130 | 0.4939 | +0.0004 |
+
+Four extra dimensions of structure buy +0.007 standalone and lift the marginal value from negative to +0.0005. Twelve
+dimensions in total buy +0.0135 standalone. Small, but it is information rather than a reweighting, and it is the only
+lever of the three that did not regress.
+
+## The diagnosis
+
+All three attempts land at the same place: **an expert trained on this feature stack is worth about +0.0005 to the
+pool, against +0.0082 for the encoder the paper ships.** No objective changed that, and the two objective-changing
+attempts made it worse.
+
+That is not a tuning failure. It says the site embedding plus difference has largely been absorbed by Kermut and AMK
+already, and the expert has to carry information they do not before any training trick matters. The paper's own ladder
+points at where that information is: the ±4-residue neighbourhood pooling takes the same feature family from 0.480 to
+0.582, a far larger step than anything achieved here.
+
+## What the next attempt should be
+
+1. **Retrain with the neighbourhood features included.** That pooling is what separates the shipped encoder from every
+   variant trained here, and it is not in `esm_ladder.py`'s l0–l4 chain — it lives in the pipeline that produced
+   `combo_nbhd`. Locating that pipeline is the blocking step.
+2. **Keep the structure and context dimensions.** They cost four and six dimensions and bought +0.007 standalone; on a
+   stronger base representation they may compound.
+3. **Do not retry the loss-shaping ideas.** Two independent attempts, both negative, one of them actively harmful.
+
+## Ceiling check
+
+Even a perfect expert has a narrow window: the pool reaches 0.6971 with X, so 0.700 needs +0.011 from whatever replaces
+it, and +0.0122 is the largest expert-level gain measured anywhere in this paper. The neighbourhood features are the
+only component with a demonstrated step of that size.
