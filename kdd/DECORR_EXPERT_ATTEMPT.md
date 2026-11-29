@@ -36,15 +36,38 @@ both competent and materially more decorrelated than the untrained-penalty basel
 
 Seeds agree to within 0.0015 at every λ, so this is not noise.
 
+## The marginal value, which is the number that decides it
+
+Fixed the export (per-scheme predictions, 2,069,355 rows = 211 assays × 3 schemes) and measured what each expert adds
+to the pool it would join. Equal-weight blend within the pool, 0.2 on the new member:
+
+| | λ = 0.0 | λ = 0.05 |
+|---|---:|---:|
+| new expert, standalone | 0.4932 | 0.4842 |
+| pool (0.5 Kermut + 0.5 AMK) | 0.6890 | 0.6890 |
+| pool + 0.2 · new expert | 0.6894 | 0.6890 |
+| pool + 0.2 · current encoder X | 0.6971 | 0.6971 |
+| **marginal value of the new expert** | **+0.0005** | **+0.0000** |
+| **marginal value of X** | **+0.0082** | **+0.0082** |
+
+**The trained expert is worth sixteen times less than the one it would replace, and the decorrelation penalty zeroes
+even that.** At λ = 0.05 its marginal value is +0.0000 exactly: the pool gains nothing.
+
+This is the answer to the question the experiment was run for. It is not "close but short" — it is that the route does
+not work. Training for disagreement without a corresponding jump in competence produces an expert the pool already
+knows enough about.
+
+## What it would have taken
+
+The pool reaches 0.6971 with X and 0.6890 without. 0.700 needs +0.011 from a new expert. The best marginal value
+measured anywhere in this paper is +0.0122 for the encoder — so a new expert would have to match the paper's single
+best expert-level result to clear 0.700 at all, and this sweep produced experts worth +0.0005.
+
+## Retained for the record
+
 ## What could not be measured
 
-The marginal value of the decorrelated expert inside the pool is the number that would decide whether any of this
-helps, and the prediction dump failed: `load()` returns one row per variant with a 3-column fold matrix, not one row
-per scheme, so the export hit a 3× layout mismatch and wrote nothing. Retraining with per-scheme exports is the fix and
-it was not run.
-
-Without that number the honest position is: the penalty costs standalone score in a way that repeats the paper's own
-competence-floor measurement, and whether the loss is repaid by better pooling is open.
+This was resolved in the follow-up run; the numbers are above.
 
 ## What this already tells the paper
 
