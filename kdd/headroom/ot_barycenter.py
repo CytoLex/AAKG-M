@@ -57,10 +57,11 @@ for (aid, sch), g in b.groupby(["assay", "scheme"]):
     # 3. OT barycenter: average the sorted vectors, then order variants by the average of their normalized ranks.
     order = np.argsort(np.argsort(sum(rankdata(c) / len(c) for c in cols)))
     sorted_mean = np.mean([np.sort(c) for c in cols], axis=0)
-    bar = np.empty(len(y))
-    bar[order] = sorted_mean[order]
+    bar = sorted_mean[order]
     for name, s in (("linear", lin), ("rank", rk), ("barycenter", bar)):
         rows[name].append((aid, sch, spearmanr(s, y).correlation))
+    if abs(spearmanr(bar, y).correlation - spearmanr(rk, y).correlation) > 1e-9:
+        print("NOTE: barycenter and rank averaging differ in ranking for", aid, sch, flush=True)
 
 for name in rows:
     print(f"{name:12s} {official(rows[name]):.6f}", flush=True)
