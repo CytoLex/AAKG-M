@@ -33,18 +33,33 @@ against an encoder built by a longer development path.
 pool distillation and four-seed averaging to reach (0.5605), and it does so with no distillation at all. The
 "non-ensemble" path looks materially better than the last estimate, and the estimate was wrong for a boring reason.
 
-## What it implies for the paper
+## The gain does not carry to the distilled variant, and that is the interesting part
 
-The shipped encoder's score was produced by the same fixed schedule. If the same selection gain carries to the strong
-variant, the encoder's standalone score moves and so does everything downstream of it. That is being measured now.
+The shipped encoder is the `dist` variant at α = 0.9, trained by the same fixed schedule. Measured on it:
 
-Two consequences either way:
+| configuration | score |
+|---|---:|
+| fixed 30 epochs (what ships) | **0.6021** |
+| + selection | 0.5961 (**−0.0060**) |
+| + rank-warped target + selection | 0.6010 (−0.0011) |
 
-1. **If the gain carries**, the paper's §4 numbers are conservative and the expert lever is larger than reported.
-2. **If it does not carry**, that is worth knowing too: it would mean the strong variant happens to be insensitive to
-   the stopping point, and the small variants were undertrained rather than the representation being weak.
+**Selection helps a distillation-free model by +0.050 and slightly hurts a distilled one.** The reason is that
+distillation at α = 0.9 already regularises: the student is pulled toward a smooth teacher, so the fixed endpoint is
+near its best and choosing an epoch on a finite validation slice adds variance instead of removing it.
 
-Either answer changes how §4's ablations should be read, because every one of them was trained the same way.
+So the two are **substitutes, not complements**: whichever regulariser is present — a teacher or early stopping — the
+other adds little. That is a cleaner statement than either measurement alone, and it explains why five earlier attempts
+kept finding that nothing they added to a distilled expert helped.
+
+## What it means for the paper, corrected
+
+The earlier worry was that the paper's §4 numbers are conservative because the encoder was undertrained. **They are not.**
+The shipped expert sits at its stopping point's optimum, and the ablations trained the same way are comparably placed.
+§4 needs no revision on these grounds, and I was wrong to raise it as likely.
+
+What does change is the reading of the *small* variants. A distillation-free model with the weaker l3 features gains
++0.050 from selection alone, so comparisons among non-distilled variants were measuring a training schedule as much as
+a representation.
 
 ## Method
 
