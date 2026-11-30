@@ -31,16 +31,20 @@ overfull boxes or undefined citations. Title: *What Expert Fusion Can and Cannot
 
 This is the part that most needs outside judgement.
 
-**The predictor is close to an average of two existing models.** The fusion is `0.4·Kermut + 0.4·AMK + 0.2·X`, and X is
-trained with distillation at α = 0.9 toward the teacher `0.4·Kermut_z + 0.5·AMK_z`. Expanding,
+**CORRECTED 2026-11-30.** This section previously claimed the predictor is close to an average of two *published*
+models. That was wrong on two counts and the correction matters in the project's favour:
 
-```
-0.4·Kermut + 0.4·AMK + 0.2·X    with   X ≈ 0.4·Kermut + 0.5·AMK
-≈ 0.48·Kermut + 0.50·AMK
-```
+- **AMK is ours.** `data/README.md` describes it as an "assay-adaptive mixed structure kernel" produced by our own
+  `cytolex-kernel-full217` / `cytolex-kernel-readout` projects, and the repository README calls it "our structural
+  expert". It is not an external entry. Its standalone score, 0.6611, is the best of any single expert and above
+  Kermut's 0.657.
+- **The algebraic expansion was invalid.** α = 0.9 is a loss coefficient, not an information share; the teacher is
+  itself re-standardised, `t = z(0.4·Kermut_z + 0.5·AMK_z)`, and the student sees the true labels on the remaining
+  weight. A student fit toward a teacher is not equal to it.
 
-Measured check: `0.5·Kermut + 0.5·AMK` alone reaches 0.6890 on 211 assays; the fusion reaches 0.6917 on 217. So most of
-the headline is an average of two published models, and 90% of the "new" expert is supervised by them.
+So 60% of the fusion weight belongs to our own two components, and the honest open question is not "is this an
+average of published models" but "**what does AMK add over Kermut, and what does X add over both**" — which is
+answerable and is the item the advisEr should weigh first.
 
 **The disagreement result is not robust to which experts enter it.** r = +0.786 over thirteen points falls to **+0.500**
 when our encoder's four points are dropped, and is **+0.929** over the seven points the published experts contribute.
@@ -90,8 +94,15 @@ On 211 assays the pool reaches 0.6971 with X and 0.6890 without. **0.700 needs a
 largest expert-level gain measured anywhere in this paper is the encoder's **+0.0122**; the best any new expert produced
 in this campaign is **+0.0042**.
 
-A student distilled from a pool also cannot exceed the pool's information, and the pool's own oracle ceiling is about
-0.697. **So distillation alone cannot reach 0.700, and neither can any recombination of what we already hold.**
+**CORRECTED 2026-11-30.** This previously read "the pool's own oracle ceiling is about 0.697, so distillation or
+recombination cannot reach 0.700". That derivation was invalid: it added the allocation gain of +0.0051 measured on a
+**three-expert pool over 182 assays** to a fusion score of 0.692 measured on **217 assays**, and it treated the best
+point of a **0.1-step simplex grid** as an information bound. The grid is not a bound on what is learnable, it does not
+cover variant-conditioned prediction or nonlinear fusion, and the two numbers come from different pools and panels.
+
+What the measurements do support: within this pool, at this panel, adjusting constant weights buys little. They do not
+establish a ceiling on the task, and nothing here rules out a predictor built from other information. The figure of
++0.0176 "needed" came from a 173-assay panel and is not comparable to the 217-assay numbers either.
 
 ## The three questions I would most like answered
 
