@@ -15,6 +15,35 @@ is a different family.
 **So the requirement is: the learned object must be something Kermut's parameterisation cannot express.** Scalars and
 feature choices do not qualify. Two things in the contrast table do.
 
+## CORRECTION 2026-12-01: the side block is evolutionary, not structural
+
+The contrast table above inherited a wrong description from our own repository. Read from
+`kernel_full217.py::prepare_side`, the nine side features are
+
+```python
+side = cat( llr , msa_side(prob, stats, positions, wt, mut, [1., 4., 16., 64.]) )   # 1 + 8 dims
+schema = "LLR,MSA8; no geometry/new information"
+```
+
+**One log-likelihood ratio plus eight MSA statistics from Henikoff profiles at four window scales. There is no geometry
+anywhere in it** — the schema string the original code writes into every side file says so explicitly.
+
+So AMK is not "a simpler version of Kermut's structure kernel". It is a different information source at a different
+granularity:
+
+| | Kermut | AMK |
+|---|---|---|
+| sequence side | ESM-2 **mean-pooled** (1280) | ESM-C **per-site** (10368) |
+| second side | **ProteinMPNN inverse folding** (structural) + distance | **LLR + MSA profiles** (evolutionary) |
+| identity terms | none | `1[wt]`, `1[mut]` |
+
+**The separation from Kermut is therefore not "our structure kernel is lighter" but "we use evolutionary and per-site
+information where they use pooled sequence and inverse-folding structure."** That is a real, checkable difference in
+information source, and it is the kind of difference the field can learn from — which is what the submission bar asks.
+
+It also means a description currently used in the repository, `data/README.md`'s "assay-adaptive mixed **structure**
+kernel", is wrong and must be corrected before anything is submitted.
+
 ## The opening nobody has used: the kernel is not smooth
 
 Kermut's kernel is a sum of smooth similarity functions of per-side features. AMK's is
@@ -83,7 +112,7 @@ The review listed four. Their order matters, because two of them can kill the pr
 
 | # | experiment | decides | cost |
 |---|---|---|---|
-| 1 | **name the 9 side features** | whether the structural block can be described at all — currently nothing in the artifacts says what they are | one probe |
+| 1 | ~~name the 9 side features~~ **DONE**: 1 LLR + 8 MSA statistics, no geometry | it turns out the block is evolutionary, which changes what separates us from Kermut | done |
 | 2 | **identity-indicator ablation** (drop each, drop both) | whether the kernel class differs from Kermut's | closed-form refits, hours |
 | 3 | **feature ablation**: mean-pooled ESM-2 / per-site ESM-C / both, same kernel | whether per-site granularity is worth anything | needs a pooled-feature cache, ~a day |
 | 4 | **literature check**: equality-match kernels in KRR for proteins | whether the identity terms are new or standard | a reading pass, no compute |
