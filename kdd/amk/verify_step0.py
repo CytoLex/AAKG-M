@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "submission"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "submission"))
 from kernel import kernel as amk_kernel  # noqa: E402
 
 ROOT = Path(sys.argv[1])
