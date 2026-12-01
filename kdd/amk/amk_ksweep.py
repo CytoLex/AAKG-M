@@ -35,8 +35,8 @@ SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 RIDGES = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)
 INDICATORS = {"both": (1.0, 1.0), "none": (0.0, 0.0)}
-MEANS = ("zero", "constant", "llr")
-BLOCKS = ("per_site",)
+MEANS = ("constant", "llr")
+BLOCKS = ("per_site", "pooled")
 
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 10 ** 6
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
@@ -99,7 +99,7 @@ def main():
             sidx = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
             srow = np.array([sidx.get(m, -1) for m in mutant[keep]])
             ok = np.where(srow >= 0)[0]
-            if len(ok) < 100:
+            if len(ok) < 40:
                 skipped.append((assay, f"only {len(ok)} joined rows"))
                 continue
             row, srow = row[ok], srow[ok]
@@ -115,7 +115,7 @@ def main():
                 for f in range(5):
                     tr = np.where(fold != f)[0]
                     te = np.where(fold == f)[0]
-                    if len(tr) < 100 or len(te) < 50:
+                    if len(tr) < 40 or len(te) < 8:
                         continue
                     yy = y_all[tr]
                     yz = torch.from_numpy((yy - yy.mean()) / (yy.std() + 1e-12)).to(DEV)
@@ -145,9 +145,14 @@ def main():
                                     mtr, mte = mean_parts(yz, llr[itr], llr[ite], mkind)
                                     alpha = torch.cholesky_solve((yz - mtr)[:, None].double(), fac).ravel()
                                     pred = (gram_te.double() @ alpha + mte.double()).cpu().numpy()
+                                    tgt = y_all[te]
+                                    if len(np.unique(tgt)) < 3 or len(np.unique(pred)) < 3:
+                                        continue
+                                    r = spearmanr(pred, tgt).correlation
+                                    if not np.isfinite(r):
+                                        continue
                                     rows.append({"assay": assay, "scheme": scheme, "fold": f, "block": blk,
-                                                 "mean": mkind, "ind": iname, "ridge": lam,
-                                                 "r": spearmanr(pred, y_all[te]).correlation})
+                                                 "mean": mkind, "ind": iname, "ridge": lam, "r": r})
             if (k + 1) % 10 == 0:
                 print(f"  {k+1}/{len(assays)} assays", flush=True)
         except Exception as e:
