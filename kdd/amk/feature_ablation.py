@@ -49,6 +49,7 @@ def gauss_block(a, b):
 
 
 def fit_predict(blocks_train, blocks_test, ind_train, ind_test, y, ridge):
+    """Kernel geometry in float32 as in kernel_readout_v1.py; the solve in float64."""
     out = None
     for key in blocks_train:
         x, yv = standardise(blocks_train[key], blocks_test[key])
@@ -56,13 +57,13 @@ def fit_predict(blocks_train, blocks_test, ind_train, ind_test, y, ridge):
         gtest = gauss_block(yv, x)
         out, out_test = (g, gtest) if out is None else (out + g, out_test + gtest)
     for key in ind_train:
-        out = out + (ind_train[key][:, None] == ind_train[key][None, :]).double()
-        out_test = out_test + (ind_test[key][:, None] == ind_train[key][None, :]).double()
+        out = out + (ind_train[key][:, None] == ind_train[key][None, :]).float()
+        out_test = out_test + (ind_test[key][:, None] == ind_train[key][None, :]).float()
     nb = len(blocks_train) + len(ind_train)
     out, out_test = out / nb, out_test / nb
     reg = out.clone()
     reg.diagonal().add_(ridge)
-    alpha = torch.cholesky_solve(y[:, None], torch.linalg.cholesky(reg)).ravel()
+    alpha = torch.cholesky_solve(y[:, None].double(), torch.linalg.cholesky(reg.double())).ravel()
     return out_test @ alpha
 
 
@@ -75,9 +76,9 @@ def main():
         pooled_npz = np.load(POOLED / f"{assay}.npz", allow_pickle=True)
         mutants = np.asarray(pooled_npz["mutant"]).astype(str)
         y_all = np.asarray(pooled_npz["DMS_score"], np.float64)
-        pooled = torch.from_numpy(np.asarray(pooled_npz["mut"], np.float64))
+        pooled = torch.from_numpy(np.asarray(pooled_npz["mut"], np.float32))
         site_blocks = sorted((SITE / assay).glob("block_*.pt"))
-        site = torch.cat([torch.load(b, map_location="cpu", weights_only=False) for b in site_blocks], 0).double()
+        site = torch.cat([torch.load(b, map_location="cpu", weights_only=False) for b in site_blocks], 0).float()
         if site.shape[0] != len(mutants):
             print(f"  {assay}: row mismatch site {site.shape[0]} vs {len(mutants)}", flush=True)
             continue
@@ -87,7 +88,7 @@ def main():
         if (keep < 0).any():
             print(f"  {assay}: side coverage {int((keep >= 0).sum())}/{len(mutants)}", flush=True)
             continue
-        side = side_raw["side"].double()[torch.as_tensor(keep)]
+        side = side_raw["side"].float()[torch.as_tensor(keep)]
         wtI = side_raw["wt"][torch.as_tensor(keep)]
         mutI = side_raw["mut"][torch.as_tensor(keep)]
         for scheme in SCHEMES:

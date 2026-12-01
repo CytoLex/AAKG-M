@@ -1,0 +1,156 @@
+"""MSA x identity grid on AMK, plus the shrinkage and fixed-condition controls.
+
+The nine-dimension side block is one LLR plus eight MSA statistics. This runs the four-way design -- MSA present or
+zeroed, identity terms present or not -- holding everything else fixed, so "what does MSA contribute, what do the
+identity terms contribute, and do they substitute for each other" is answered on the panel rather than assumed.
+
+Two implementation choices, both as specified:
+  * dropping the MSA dimensions keeps the nine-dimension slot and the original length scale; only columns 1..8 are
+    zeroed after standardisation, so nothing else about the metric changes;
+  * lambda comes from the stored inner-CV selection, so the comparison is not confounded by a different regularisation
+    budget. A re-selection check follows separately.
+
+Usage: python3 msa_identity_grid.py <kernel_readout_dir> [n_assays]
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from reimplement_fit import BASE, load_main, load_side, transform  # noqa: E402
+
+OUT_JSON = Path("/tmp/msa_identity_grid.json")
+OUT_UNITS = Path("/tmp/msa_identity_units.csv")
+GRID = {"A00": (False, False, False), "A01": (False, True, True),
+        "A10": (True, False, False), "A11": (True, True, True)}
+SHRINK = {"shrink_a0.00": 0.0, "shrink_a0.25": 0.25, "shrink_a0.50": 0.5,
+          "shrink_a0.75": 0.75, "shrink_a1.00": 1.0}
+
+
+def blocks(left, right):
+    """The two RBF blocks and the two identity indicators, computed once and reused by every configuration."""
+    out = {}
+    for key in ("main", "side"):
+        x, y = left[key], right[key]
+        d = (x.square().sum(1)[:, None] + y.square().sum(1)[None, :] - 2 * x @ y.T).clamp_min(0)
+        out[key] = torch.exp(-0.5 * d / x.shape[1])
+    out["side_no_msa"] = None
+    x, y = left["side"], right["side"]
+    m = torch.zeros_like(x)
+    m[:, 0] = 1.0
+    x2, y2 = x * m, y * m
+    d = (x2.square().sum(1)[:, None] + y2.square().sum(1)[None, :] - 2 * x2 @ y2.T).clamp_min(0)
+    out["side_no_msa"] = torch.exp(-0.5 * d / x.shape[1])
+    out["wt"] = (left["wt"][:, None] == right["wt"][None, :]).to(out["main"].dtype)
+    out["mut"] = (left["mut"][:, None] == right["mut"][None, :]).to(out["main"].dtype)
+    return out
+
+
+def assemble(b, use_msa, use_wt, use_mut, shrink_a=None):
+    side = b["side"] if use_msa else b["side_no_msa"]
+    k = b["main"] + side
+    if use_wt:
+        k = k + b["wt"]
+    if shrink_a is None:
+        if use_mut:
+            k = k + b["mut"]
+    else:
+        k = k + (1.0 - shrink_a) * b["mut"] + shrink_a * torch.eye(b["mut"].shape[0], dtype=k.dtype)
+    return k / 4.0
+
+
+def solve(K, y, lam):
+    A = K + lam * torch.eye(K.shape[0], dtype=K.dtype)
+    try:
+        return torch.cholesky_solve(y.reshape(-1, 1), torch.linalg.cholesky(A)).ravel()
+    except Exception:
+        return torch.linalg.lstsq(A, y.reshape(-1, 1)).solution.ravel()
+
+
+def spearman(pred, target):
+    if len(target) < 20 or len(np.unique(target.numpy())) < 3:
+        return np.nan
+    return float(pd.Series(pred.numpy()).corr(pd.Series(target.numpy()), method="spearman"))
+
+
+def main():
+    readout = Path(sys.argv[1])
+    n_assay = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    ref = pd.read_csv(readout.parent / "ref_slim.csv").set_index("DMS_id")
+    assays = sorted(d.name for d in readout.iterdir() if d.is_dir() and (d / "fold0").is_dir())
+    if n_assay:
+        assays = assays[:n_assay]
+    print(f"assays {len(assays)} | configs {list(GRID)} + shrink", flush=True)
+    rows = []
+    for ai, assay in enumerate(assays):
+        try:
+            data = {"main": load_main(assay), "side": load_side(assay)["side"].double(),
+                    "wt": load_side(assay)["wt"], "mut": load_side(assay)["mut"]}
+            target = torch.load(BASE / "targets" / f"{assay}.pt", map_location="cpu", weights_only=False)
+        except Exception as e:
+            print(f"  {assay}: load {type(e).__name__}", flush=True)
+            continue
+        for fold_dir in sorted(readout.joinpath(assay).glob("fold*")):
+            if not fold_dir.is_dir():
+                continue
+            try:
+                model = torch.load(fold_dir / "model.pt", map_location="cpu", weights_only=False)
+                summary = json.loads((fold_dir / "summary.json").read_text())
+                lam = float(torch.load(fold_dir / "inner_selection.pt", map_location="cpu",
+                                       weights_only=False).get("selected_lambda", 1e-4))
+                tr = torch.as_tensor(model["train_indices"], dtype=torch.long)
+                te = torch.as_tensor(model["test_indices"], dtype=torch.long)
+                st = model["transforms"]
+                full = {k: (transform(data[k], st[k]) if k in ("main", "side") else data[k])
+                        for k in ("main", "side", "wt", "mut")}
+                tgt = target[tr].double()
+                mu, sd = float(tgt.mean()), float(tgt.std())
+                yn = (tgt - mu) / (sd if sd > 1e-9 else 1.0)
+                llr_tr, llr_te = full["side"][tr, 0], full["side"][te, 0]
+                c = llr_tr - llr_tr.mean()
+                den = float(c.square().sum())
+                acoef = float((c * (yn - yn.mean())).sum() / den) if den > 0 else 0.0
+                bcoef = float(yn.mean())
+                y_res = yn - (bcoef + acoef * c)
+                m_res = bcoef + acoef * (llr_te - llr_tr.mean())
+                B_tt = blocks({k: full[k][tr] for k in full}, {k: full[k][tr] for k in full})
+                B_te = blocks({k: full[k][te] for k in full}, {k: full[k][tr] for k in full})
+                tgt_te = target[te].double()
+                for name, (use_msa, use_wt, use_mut) in GRID.items():
+                    alpha = solve(assemble(B_tt, use_msa, use_wt, use_mut), y_res, lam)
+                    pred = ((assemble(B_te, use_msa, use_wt, use_mut) @ alpha) + m_res) * sd + mu
+                    r = spearman(pred, tgt_te)
+                    if np.isfinite(r):
+                        rows.append({"assay": assay, "scheme": summary.get("scheme"),
+                                     "config": name, "r": r})
+                for name, av in SHRINK.items():
+                    alpha = solve(assemble(B_tt, True, True, False, shrink_a=av), y_res, lam)
+                    pred = ((assemble(B_te, True, True, False, shrink_a=av) @ alpha) + m_res) * sd + mu
+                    r = spearman(pred, tgt_te)
+                    if np.isfinite(r):
+                        rows.append({"assay": assay, "scheme": summary.get("scheme"),
+                                     "config": name, "r": r})
+            except Exception as e:
+                print(f"  {assay}/{fold_dir.name}: {type(e).__name__} {str(e)[:80]}", flush=True)
+        if (ai + 1) % 25 == 0:
+            print(f"  {ai + 1}/{len(assays)}", flush=True)
+    df = pd.DataFrame(rows)
+    df.to_csv(OUT_UNITS, index=False)
+    out = {}
+    for cfg, g in df.groupby("config"):
+        per = g.groupby("assay")["r"].mean()
+        d = per.to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]], on="assay").dropna()
+        out[cfg] = float(d.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean()
+                         .groupby(level=1).mean().mean())
+    for k in sorted(out, key=lambda x: -out[x]):
+        print(f"  {k:14s} {out[k]:.6f}", flush=True)
+    OUT_JSON.write_text(json.dumps(out, indent=2))
+    print("GRID DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()
