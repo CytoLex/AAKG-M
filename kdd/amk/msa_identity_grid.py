@@ -59,8 +59,9 @@ def blocks(left, right):
         out[key] = torch.exp(-0.5 * d / x.shape[1])
     out["side_no_msa"] = None
     x, y = left["side"], right["side"]
-    m = torch.zeros_like(x)
-    m[:, 0] = 1.0
+    # mask on the feature axis only, so it broadcasts whether or not left and right have the same row count
+    m = torch.zeros(1, x.shape[1], dtype=x.dtype)
+    m[0, 0] = 1.0
     x2, y2 = x * m, y * m
     d = (x2.square().sum(1)[:, None] + y2.square().sum(1)[None, :] - 2 * x2 @ y2.T).clamp_min(0)
     out["side_no_msa"] = torch.exp(-0.5 * d / x.shape[1])
