@@ -24,9 +24,14 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from reimplement_fit import BASE, load_main, load_side, transform  # noqa: E402
 
+BUNDLE = Path(os.environ.get(
+    "AAKG_BUNDLE", "/inspire/ssd/project/scientific-evidence-protocol/"
+                    "tangkezheng-253108540239/cytolex-aakg-ablation-1103-v1/data/oof_bundle.csv.gz"))
+
 REF_CSV = Path(os.environ.get(
     "AAKG_REF", "/inspire/ssd/project/scientific-evidence-protocol/"
                  "tangkezheng-253108540239/cytolex-aakg-ablation-1103-v1/ref_slim.csv"))
+TARGETS = {}
 OUT_JSON = Path("/tmp/msa_identity_grid.json")
 OUT_UNITS = Path("/tmp/msa_identity_units.csv")
 GRID = {"A00": (False, False, False), "A01": (False, True, True),
@@ -91,10 +96,10 @@ def run_assay(args):
         side_raw = load_side(assay)
         data = {"main": load_main(assay), "side": side_raw["side"].double(),
                 "wt": side_raw["wt"], "mut": side_raw["mut"]}
-        target = torch.load(BASE / "targets" / f"{assay}.pt", map_location="cpu", weights_only=False)
+
     except Exception as e:
         return [], f"{assay}: load {type(e).__name__}"
-    for fold_dir in sorted(readout.joinpath(assay).glob("fold*")):
+    for fold_dir in sorted(readout.joinpath(assay).glob("*/fold*")):
         if not fold_dir.is_dir():
             continue
         try:
@@ -104,10 +109,16 @@ def run_assay(args):
                                    weights_only=False).get("selected_lambda", 1e-4))
             tr = torch.as_tensor(model["train_indices"], dtype=torch.long)
             te = torch.as_tensor(model["test_indices"], dtype=torch.long)
+            scheme_name = summary.get("scheme") or fold_dir.parent.name
+            mutants = [str(m) for m in data["mut"]]
+            yv = torch.tensor([ymap.get((scheme_name, mutants[i]), float("nan")) for i in range(len(mutants))],
+                              dtype=torch.float64)
+            if not torch.isfinite(yv[tr]).all() or not torch.isfinite(yv[te]).all():
+                raise RuntimeError("targets missing for this fold")
             st = model["transforms"]
             full = {k: (transform(data[k], st[k]) if k in ("main", "side") else data[k])
                     for k in ("main", "side", "wt", "mut")}
-            tgt = target[tr].double()
+            tgt = yv[tr]
             mu, sd = float(tgt.mean()), float(tgt.std())
             yn = (tgt - mu) / (sd if sd > 1e-9 else 1.0)
             llr_tr, llr_te = full["side"][tr, 0], full["side"][te, 0]
@@ -119,7 +130,7 @@ def run_assay(args):
             m_res = bcoef + acoef * (llr_te - llr_tr.mean())
             B_tt = blocks({k: full[k][tr] for k in full}, {k: full[k][tr] for k in full})
             B_te = blocks({k: full[k][te] for k in full}, {k: full[k][tr] for k in full})
-            tgt_te = target[te].double()
+            tgt_te = yv[te]
             for name, (use_msa, use_wt, use_mut) in GRID.items():
                 alpha = solve(assemble(B_tt, use_msa, use_wt, use_mut), y_res, lam)
                 pred = ((assemble(B_te, use_msa, use_wt, use_mut) @ alpha) + m_res) * sd + mu
@@ -144,6 +155,12 @@ def main():
     assays = sorted(d.name for d in readout.iterdir() if d.is_dir() and (d / "fold0").is_dir())
     if n_assay:
         assays = assays[:n_assay]
+    global TARGETS
+    TARGETS = {}
+    bd = pd.read_csv(BUNDLE, usecols=["assay", "scheme", "variant_id", "target"])
+    for (a_, sc_), g in bd.groupby(["assay", "scheme"]):
+        TARGETS.setdefault(a_, {}).update(zip(zip([sc_] * len(g), g["variant_id"].astype(str)), g["target"]))
+    print(f"targets loaded for {len(TARGETS)} assays", flush=True)
     print(f"assays {len(assays)} | configs {list(GRID)} + shrink", flush=True)
     workers = int(os.environ.get("AAKG_WORKERS", os.cpu_count() or 4))
     print(f"workers {workers}", flush=True)
