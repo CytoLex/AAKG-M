@@ -106,9 +106,11 @@ def run_assay(args):
         side_raw = load_side(assay)
         data = {"main": load_main(assay), "side": side_raw["side"].double(),
                 "wt": side_raw["wt"], "mut": side_raw["mut"]}
-
     except Exception as e:
         return [], f"{assay}: load {type(e).__name__}"
+    ymap = TARGETS.get(assay, {})
+    if not ymap:
+        return [], f"{assay}: no targets in bundle"
     for fold_dir in sorted(readout.joinpath(assay).glob("*/fold*")):
         if not fold_dir.is_dir():
             continue
