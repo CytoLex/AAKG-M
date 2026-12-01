@@ -78,7 +78,11 @@ def assemble(b, use_msa, use_wt, use_mut, shrink_a=None):
         if use_mut:
             k = k + b["mut"]
     else:
-        k = k + (1.0 - shrink_a) * b["mut"] + shrink_a * torch.eye(b["mut"].shape[0], dtype=k.dtype)
+        # the variant-identity term is a diagonal on the train block; on a test-by-train block the two variant
+        # sets are disjoint, so it contributes nothing and must not be broadcast
+        k = k + (1.0 - shrink_a) * b["mut"]
+        if b["mut"].shape[0] == b["mut"].shape[1]:
+            k = k + shrink_a * torch.eye(b["mut"].shape[0], dtype=k.dtype)
     return k / 4.0
 
 
