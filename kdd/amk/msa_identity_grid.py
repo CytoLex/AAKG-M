@@ -13,6 +13,7 @@ Two implementation choices, both as specified:
 Usage: python3 msa_identity_grid.py <kernel_readout_dir> [n_assays]
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -23,6 +24,9 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from reimplement_fit import BASE, load_main, load_side, transform  # noqa: E402
 
+REF_CSV = Path(os.environ.get(
+    "AAKG_REF", "/inspire/ssd/project/scientific-evidence-protocol/"
+                 "tangkezheng-253108540239/cytolex-aakg-ablation-1103-v1/ref_slim.csv"))
 OUT_JSON = Path("/tmp/msa_identity_grid.json")
 OUT_UNITS = Path("/tmp/msa_identity_units.csv")
 GRID = {"A00": (False, False, False), "A01": (False, True, True),
@@ -77,67 +81,82 @@ def spearman(pred, target):
     return float(pd.Series(pred.numpy()).corr(pd.Series(target.numpy()), method="spearman"))
 
 
+def run_assay(args):
+    """All folds and all configurations for one assay. Each worker owns one assay, so there is no shared state."""
+    readout_str, assay = args
+    readout = Path(readout_str)
+    torch.set_num_threads(1)
+    rows = []
+    try:
+        side_raw = load_side(assay)
+        data = {"main": load_main(assay), "side": side_raw["side"].double(),
+                "wt": side_raw["wt"], "mut": side_raw["mut"]}
+        target = torch.load(BASE / "targets" / f"{assay}.pt", map_location="cpu", weights_only=False)
+    except Exception as e:
+        return [], f"{assay}: load {type(e).__name__}"
+    for fold_dir in sorted(readout.joinpath(assay).glob("fold*")):
+        if not fold_dir.is_dir():
+            continue
+        try:
+            model = torch.load(fold_dir / "model.pt", map_location="cpu", weights_only=False)
+            summary = json.loads((fold_dir / "summary.json").read_text())
+            lam = float(torch.load(fold_dir / "inner_selection.pt", map_location="cpu",
+                                   weights_only=False).get("selected_lambda", 1e-4))
+            tr = torch.as_tensor(model["train_indices"], dtype=torch.long)
+            te = torch.as_tensor(model["test_indices"], dtype=torch.long)
+            st = model["transforms"]
+            full = {k: (transform(data[k], st[k]) if k in ("main", "side") else data[k])
+                    for k in ("main", "side", "wt", "mut")}
+            tgt = target[tr].double()
+            mu, sd = float(tgt.mean()), float(tgt.std())
+            yn = (tgt - mu) / (sd if sd > 1e-9 else 1.0)
+            llr_tr, llr_te = full["side"][tr, 0], full["side"][te, 0]
+            c = llr_tr - llr_tr.mean()
+            den = float(c.square().sum())
+            acoef = float((c * (yn - yn.mean())).sum() / den) if den > 0 else 0.0
+            bcoef = float(yn.mean())
+            y_res = yn - (bcoef + acoef * c)
+            m_res = bcoef + acoef * (llr_te - llr_tr.mean())
+            B_tt = blocks({k: full[k][tr] for k in full}, {k: full[k][tr] for k in full})
+            B_te = blocks({k: full[k][te] for k in full}, {k: full[k][tr] for k in full})
+            tgt_te = target[te].double()
+            for name, (use_msa, use_wt, use_mut) in GRID.items():
+                alpha = solve(assemble(B_tt, use_msa, use_wt, use_mut), y_res, lam)
+                pred = ((assemble(B_te, use_msa, use_wt, use_mut) @ alpha) + m_res) * sd + mu
+                r = spearman(pred, tgt_te)
+                if np.isfinite(r):
+                    rows.append({"assay": assay, "scheme": summary.get("scheme"), "config": name, "r": r})
+            for name, av in SHRINK.items():
+                alpha = solve(assemble(B_tt, True, True, False, shrink_a=av), y_res, lam)
+                pred = ((assemble(B_te, True, True, False, shrink_a=av) @ alpha) + m_res) * sd + mu
+                r = spearman(pred, tgt_te)
+                if np.isfinite(r):
+                    rows.append({"assay": assay, "scheme": summary.get("scheme"), "config": name, "r": r})
+        except Exception as e:
+            return rows, f"{assay}/{fold_dir.name}: {type(e).__name__} {str(e)[:70]}"
+    return rows, None
+
+
 def main():
     readout = Path(sys.argv[1])
     n_assay = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    ref = pd.read_csv(readout.parent / "ref_slim.csv").set_index("DMS_id")
+    ref = pd.read_csv(REF_CSV).set_index("DMS_id")
     assays = sorted(d.name for d in readout.iterdir() if d.is_dir() and (d / "fold0").is_dir())
     if n_assay:
         assays = assays[:n_assay]
     print(f"assays {len(assays)} | configs {list(GRID)} + shrink", flush=True)
-    rows = []
-    for ai, assay in enumerate(assays):
-        try:
-            data = {"main": load_main(assay), "side": load_side(assay)["side"].double(),
-                    "wt": load_side(assay)["wt"], "mut": load_side(assay)["mut"]}
-            target = torch.load(BASE / "targets" / f"{assay}.pt", map_location="cpu", weights_only=False)
-        except Exception as e:
-            print(f"  {assay}: load {type(e).__name__}", flush=True)
-            continue
-        for fold_dir in sorted(readout.joinpath(assay).glob("fold*")):
-            if not fold_dir.is_dir():
-                continue
-            try:
-                model = torch.load(fold_dir / "model.pt", map_location="cpu", weights_only=False)
-                summary = json.loads((fold_dir / "summary.json").read_text())
-                lam = float(torch.load(fold_dir / "inner_selection.pt", map_location="cpu",
-                                       weights_only=False).get("selected_lambda", 1e-4))
-                tr = torch.as_tensor(model["train_indices"], dtype=torch.long)
-                te = torch.as_tensor(model["test_indices"], dtype=torch.long)
-                st = model["transforms"]
-                full = {k: (transform(data[k], st[k]) if k in ("main", "side") else data[k])
-                        for k in ("main", "side", "wt", "mut")}
-                tgt = target[tr].double()
-                mu, sd = float(tgt.mean()), float(tgt.std())
-                yn = (tgt - mu) / (sd if sd > 1e-9 else 1.0)
-                llr_tr, llr_te = full["side"][tr, 0], full["side"][te, 0]
-                c = llr_tr - llr_tr.mean()
-                den = float(c.square().sum())
-                acoef = float((c * (yn - yn.mean())).sum() / den) if den > 0 else 0.0
-                bcoef = float(yn.mean())
-                y_res = yn - (bcoef + acoef * c)
-                m_res = bcoef + acoef * (llr_te - llr_tr.mean())
-                B_tt = blocks({k: full[k][tr] for k in full}, {k: full[k][tr] for k in full})
-                B_te = blocks({k: full[k][te] for k in full}, {k: full[k][tr] for k in full})
-                tgt_te = target[te].double()
-                for name, (use_msa, use_wt, use_mut) in GRID.items():
-                    alpha = solve(assemble(B_tt, use_msa, use_wt, use_mut), y_res, lam)
-                    pred = ((assemble(B_te, use_msa, use_wt, use_mut) @ alpha) + m_res) * sd + mu
-                    r = spearman(pred, tgt_te)
-                    if np.isfinite(r):
-                        rows.append({"assay": assay, "scheme": summary.get("scheme"),
-                                     "config": name, "r": r})
-                for name, av in SHRINK.items():
-                    alpha = solve(assemble(B_tt, True, True, False, shrink_a=av), y_res, lam)
-                    pred = ((assemble(B_te, True, True, False, shrink_a=av) @ alpha) + m_res) * sd + mu
-                    r = spearman(pred, tgt_te)
-                    if np.isfinite(r):
-                        rows.append({"assay": assay, "scheme": summary.get("scheme"),
-                                     "config": name, "r": r})
-            except Exception as e:
-                print(f"  {assay}/{fold_dir.name}: {type(e).__name__} {str(e)[:80]}", flush=True)
-        if (ai + 1) % 25 == 0:
-            print(f"  {ai + 1}/{len(assays)}", flush=True)
+    workers = int(os.environ.get("AAKG_WORKERS", os.cpu_count() or 4))
+    print(f"workers {workers}", flush=True)
+    from multiprocessing import Pool
+    rows, done = [], 0
+    with Pool(workers) as pool:
+        for r, err in pool.imap_unordered(run_assay, [(str(readout), a) for a in assays]):
+            rows.extend(r)
+            done += 1
+            if err:
+                print("  " + err, flush=True)
+            if done % 25 == 0:
+                print(f"  {done}/{len(assays)}", flush=True)
     df = pd.DataFrame(rows)
     df.to_csv(OUT_UNITS, index=False)
     out = {}
