@@ -33,7 +33,7 @@ SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 OFFSET = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-RIDGE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1
+RIDGES = tuple(float(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "1e-4,1e-3,1e-2,1e-1").split(","))
 
 
 def standardise(train, evaluate):
@@ -63,16 +63,23 @@ def fit_predict(blocks_train, blocks_test, ind_train, ind_test, y, ridge):
         out_test = out_test + (ind_test[key][:, None] == ind_train[key][None, :]).float()
     nb = len(blocks_train) + len(ind_train)
     out, out_test = out / nb, out_test / nb
-    reg = out.clone()
-    reg.diagonal().add_(ridge)
-    alpha = torch.cholesky_solve(y[:, None].double(), torch.linalg.cholesky(reg.double())).ravel()
-    return (out_test.double() @ alpha).ravel()
+    results = {}
+    for lam in RIDGES:
+        reg = out.clone()
+        reg.diagonal().add_(lam)
+        try:
+            alpha = torch.cholesky_solve(y[:, None].double(), torch.linalg.cholesky(reg.double())).ravel()
+        except Exception:
+            results[lam] = None
+            continue
+        results[lam] = (out_test.double() @ alpha).ravel().cpu().numpy()
+    return results
 
 
 def main():
     ref = pd.read_csv(REF).set_index("DMS_id")
     assays = sorted(p.stem for p in POOLED.glob("*.npz") if (SITE / p.stem).is_dir())[OFFSET:OFFSET + N_ASSAY]
-    print(f"assays {len(assays)} from offset {OFFSET} | ridge {RIDGE} | device {DEV}", flush=True)
+    print(f"assays {len(assays)} from offset {OFFSET} | ridges {RIDGES} | device {DEV}", flush=True)
     rows = []
     for k, assay in enumerate(assays):
         pooled_npz = np.load(POOLED / f"{assay}.npz", allow_pickle=True)
@@ -110,9 +117,11 @@ def main():
                     blocks_te["side"] = side[torch.as_tensor(te)]
                     ind_tr = {"wt": wtI[torch.as_tensor(tr)], "mut": mutI[torch.as_tensor(tr)]}
                     ind_te = {"wt": wtI[torch.as_tensor(te)], "mut": mutI[torch.as_tensor(te)]}
-                    pred = fit_predict(blocks_tr, blocks_te, ind_tr, ind_te, ytr, RIDGE).cpu().numpy()
-                    r = spearmanr(pred, y_all[te]).correlation
-                    rows.append({"assay": assay, "scheme": scheme, "fold": f, "arm": name, "r": r})
+                    for lam, pred in fit_predict(blocks_tr, blocks_te, ind_tr, ind_te, ytr, 0.0).items():
+                        if pred is None:
+                            continue
+                        rows.append({"assay": assay, "scheme": scheme, "fold": f, "arm": name,
+                                     "ridge": lam, "r": spearmanr(pred, y_all[te]).correlation})
         if (k + 1) % 5 == 0:
             print(f"  {k+1}/{len(assays)} assays done", flush=True)
     df = pd.DataFrame(rows)
@@ -120,11 +129,11 @@ def main():
     df.to_csv(out, index=False)
     print("wrote", out, flush=True)
     print("\n=== official aggregation ===", flush=True)
-    for arm, g in df.groupby("arm"):
+    for (arm, lam), g in df.groupby(["arm", "ridge"]):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]])
         per = per.dropna()
         score = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
-        print(f"  SHARD {OFFSET} {arm:9s} {score:.6f}  ({per.shape[0]} assays)", flush=True)
+        print(f"  SHARD {OFFSET} {arm:9s} lam {lam:g} {score:.6f}  ({per.shape[0]} assays)", flush=True)
     print("FEATURE_ABLATION_DONE", flush=True)
 
 
