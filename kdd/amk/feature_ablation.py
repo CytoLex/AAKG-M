@@ -31,6 +31,7 @@ SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 40
+OFFSET = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 RIDGE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1
 
 
@@ -69,8 +70,8 @@ def fit_predict(blocks_train, blocks_test, ind_train, ind_test, y, ridge):
 
 def main():
     ref = pd.read_csv(REF).set_index("DMS_id")
-    assays = sorted(p.stem for p in POOLED.glob("*.npz") if (SITE / p.stem).is_dir())[:N_ASSAY]
-    print(f"assays {len(assays)} | ridge {RIDGE}", flush=True)
+    assays = sorted(p.stem for p in POOLED.glob("*.npz") if (SITE / p.stem).is_dir())[OFFSET:OFFSET + N_ASSAY]
+    print(f"assays {len(assays)} from offset {OFFSET} | ridge {RIDGE}", flush=True)
     rows = []
     for k, assay in enumerate(assays):
         pooled_npz = np.load(POOLED / f"{assay}.npz", allow_pickle=True)
@@ -114,13 +115,15 @@ def main():
         if (k + 1) % 5 == 0:
             print(f"  {k+1}/{len(assays)} assays done", flush=True)
     df = pd.DataFrame(rows)
-    df.to_csv("/tmp/feature_ablation_rows.csv", index=False)
+    out = f"/tmp/feature_ablation_rows_{OFFSET}.csv"
+df.to_csv(out, index=False)
+print("wrote", out, flush=True)
     print("\n=== official aggregation ===", flush=True)
     for arm, g in df.groupby("arm"):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]])
         per = per.dropna()
         score = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
-        print(f"  {arm:9s} {score:.6f}  ({per.shape[0]} assays)", flush=True)
+        print(f"  SHARD {OFFSET} {arm:9s} {score:.6f}  ({per.shape[0]} assays)", flush=True)
     print("FEATURE_ABLATION_DONE", flush=True)
 
 
