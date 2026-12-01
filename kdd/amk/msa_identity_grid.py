@@ -152,7 +152,8 @@ def main():
     readout = Path(sys.argv[1])
     n_assay = int(sys.argv[2]) if len(sys.argv) > 2 else 0
     ref = pd.read_csv(REF_CSV).set_index("DMS_id")
-    assays = sorted(d.name for d in readout.iterdir() if d.is_dir() and (d / "fold0").is_dir())
+    assays = sorted(d.name for d in readout.iterdir()
+                    if d.is_dir() and (any(d.glob("*/fold0")) or (d / "fold0").is_dir()))
     if n_assay:
         assays = assays[:n_assay]
     global TARGETS
