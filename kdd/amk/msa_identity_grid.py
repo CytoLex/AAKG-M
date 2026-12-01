@@ -22,7 +22,17 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from reimplement_fit import BASE, load_main, load_side, transform  # noqa: E402
+import reimplement_fit as _rf  # noqa: E402
+
+# the feature and side caches live in the full-panel kernel project, which is not the parent of the fit directory
+BASE = Path(os.environ.get(
+    "AAKG_KERNEL_BASE",
+    "/inspire/ssd/project/scientific-evidence-protocol/"
+    "tangkezheng-253108540239/cytolex-kernel-full217-20261003-v1"))
+_rf.BASE = BASE
+_rf.FEAT = BASE / "features" / "esmc"
+_rf.SIDE = BASE / "side"
+load_main, load_side, transform = _rf.load_main, _rf.load_side, _rf.transform
 
 BUNDLE = Path(os.environ.get(
     "AAKG_BUNDLE", "/inspire/ssd/project/scientific-evidence-protocol/"
@@ -162,6 +172,11 @@ def main():
     for (a_, sc_), g in bd.groupby(["assay", "scheme"]):
         TARGETS.setdefault(a_, {}).update(zip(zip([sc_] * len(g), g["variant_id"].astype(str)), g["target"]))
     print(f"targets loaded for {len(TARGETS)} assays", flush=True)
+    print(f"kernel base {BASE} features={(_rf.FEAT).is_dir()} side={(_rf.SIDE).is_dir()}", flush=True)
+    _probe = assays[0] if assays else None
+    if _probe:
+        print(f"probe {_probe}: feat files {len(list(_rf.FEAT.glob(_probe + '/block_*.pt'))) if _rf.FEAT.is_dir() else 0}"
+              f" side {(_rf.SIDE / (str(_probe) + '.pt')).exists()}", flush=True)
     print(f"assays {len(assays)} | configs {list(GRID)} + shrink", flush=True)
     workers = int(os.environ.get("AAKG_WORKERS", os.cpu_count() or 4))
     print(f"workers {workers}", flush=True)
