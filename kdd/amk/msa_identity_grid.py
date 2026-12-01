@@ -106,6 +106,7 @@ def run_assay(args):
         side_raw = load_side(assay)
         data = {"main": load_main(assay), "side": side_raw["side"].double(),
                 "wt": side_raw["wt"], "mut": side_raw["mut"]}
+        keys = [str(x) for x in side_raw["mutants"]]
     except Exception as e:
         return [], f"{assay}: load {type(e).__name__}"
     ymap = TARGETS.get(assay, {})
@@ -122,11 +123,12 @@ def run_assay(args):
             tr = torch.as_tensor(model["train_indices"], dtype=torch.long)
             te = torch.as_tensor(model["test_indices"], dtype=torch.long)
             scheme_name = summary.get("scheme") or fold_dir.parent.name
-            mutants = [str(m) for m in data["mut"]]
-            yv = torch.tensor([ymap.get((scheme_name, mutants[i]), float("nan")) for i in range(len(mutants))],
+            yv = torch.tensor([ymap.get((scheme_name, keys[i]), float("nan")) for i in range(len(keys))],
                               dtype=torch.float64)
             if not torch.isfinite(yv[tr]).all() or not torch.isfinite(yv[te]).all():
-                raise RuntimeError("targets missing for this fold")
+                _have = sum(1 for i in range(len(keys)) if (scheme_name, keys[i]) in ymap)
+                raise RuntimeError(f"targets missing ({_have}/{len(keys)} matched); "
+                                   f"keys {keys[:2]} vs ymap {list(ymap)[:2]}")
             st = model["transforms"]
             full = {k: (transform(data[k], st[k]) if k in ("main", "side") else data[k])
                     for k in ("main", "side", "wt", "mut")}
