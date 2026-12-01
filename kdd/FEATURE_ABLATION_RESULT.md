@@ -1,58 +1,65 @@
-# Feature ablation: pooled beats per-site at every ridge strength
+# Feature ablation, corrected: per-site wins, and the first run was misaligned
 
-Four H100 shards, 209 assays total, 217-assay panel with the official aggregation, same kernel, same side block, same
-two identity indicators, same folds; only the sequence block varies.
+Two runs of the same experiment gave opposite answers. The difference was a row-alignment bug, not a feature.
 
-## Scores by arm and ridge strength
+## The bug
 
-| arm | λ=1e-4 | λ=1e-3 | λ=1e-2 | λ=1e-1 |
-|---|---:|---:|---:|---:|
-| per-site ESM-C (10368 dims) | 0.4590 | 0.4651 | 0.4934 | 0.5365 |
-| **mean-pooled ESM-2 (1280 dims)** | 0.5405 | 0.5549 | 0.5872 | **0.6093** |
-| both, as two Gaussian blocks | 0.5585 | 0.5607 | 0.5743 | 0.5994 |
+The first run assumed the feature rows and the pooled-embedding rows were in the same order and matched them by
+position. They are not. The correction joins on the **mutant string** through `features.pt`'s `mutants` list and the
+side tensor's `mutants` list, which is the same fix applied independently in the parallel `Grid:` commits.
 
-**Pooled beats per-site at every ridge strength, by +0.073 to +0.094.** Adding the per-site block on top of pooled does
-not help at the two larger ridge strengths and only closes the gap slightly at the smallest.
+Confirmed along the way: **`block_*.pt` concatenated equals `features.pt`'s `features` tensor exactly** (max abs
+difference 0.0 on 211 assays across the four shards). So the earlier per-site arm was reading the right numbers in the
+wrong order, and its 0.459 was noise rather than a property of the representation.
 
-## What this says, and what it does not
+## The corrected numbers
 
-**It says the granularity hypothesis is wrong.** The hypothesis was that AMK's residue-level resolution carries
-information that Kermut's sequence-level pooling destroys. In this kernel, the opposite holds: the pooled representation
-is the stronger block by a wide margin, and the per-site one is close to unusable.
+209 assays, 217-assay panel with the official aggregation, ridge swept per arm, four H100 shards:
 
-**It does not yet say AMK loses to Kermut**, for a reason that has to be stated plainly: **the per-site arm here may not
-be AMK's actual sequence block.** AMK's fitting code loads its main features from
-`features/<assay>/features.pt`, keyed `main`; this experiment used the separate `block_*.pt` files, which are a blocked
-representation on disk and are not necessarily the same tensor. The doubling of that concern is that AMK's saved
-λ is 1e-4 while every arm here improves monotonically toward λ=0.1, which suggests the sweep has not found either arm's
-optimum and that the two are not yet on comparable footing.
+| arm | λ=1e-4 | λ=1e-3 | λ=1e-2 | **λ=1e-1** | λ=1 | λ=10 |
+|---|---:|---:|---:|---:|---:|---:|
+| **per-site ESM-C** (10368) | 0.6092 | 0.6137 | 0.6317 | **0.6466** | 0.6302 | 0.5857 |
+| pooled ESM-2 (1280) | 0.5405 | 0.5549 | 0.5872 | **0.6093** | 0.5972 | 0.5636 |
+| both blocks | 0.6088 | 0.6117 | 0.6267 | **0.6474** | 0.6391 | 0.5983 |
 
-So the honest reading: **within this experiment, pooled is much better than whatever `block_*.pt` holds, and the per-site
-block as used here cannot be AMK's operative contribution.**
+**Per-site beats pooled by +0.0373 at the shared optimum**, and every arm peaks at λ = 0.1.
 
-## Two defects found in the experiment itself
+**Adding the pooled block on top of per-site buys +0.0008** — nothing.
 
-1. **Wrong feature source for the per-site arm.** `features.pt` provides `main`; the blocks are a different artifact.
-   This must be fixed before the comparison is quoted anywhere.
-2. **The ridge grid stops too early.** Monotone improvement to λ=0.1 means 1.0 and 10.0 — both in AMK's own grid — have
-   to be added, and the comparison should use each arm's own best λ rather than a shared one.
+## What this restores
 
-## The efficiency point
+The granularity hypothesis survives, and it is now measured rather than assumed: **residue-level ESM-C features carry
+about +0.037 more than mean-pooled ESM-2 in an otherwise identical kernel.** That is a real, checkable difference between
+this method and Kermut's sequence block, and it is the first positive evidence in this line of work that the two are not
+the same object.
 
-The first two attempts were wasted on infrastructure rather than science: float64 geometry, which consumer cards throttle
-by 64×; then the same code on CPU, because the original is explicitly "CUDA science" and the port had dropped the device
-move. On four H100 shards the whole sweep finished in about fifteen minutes. **The split across four shards and the GPU
-move together turned a multi-hour job into a coffee break**, which is why the ridge sweep could be run at all rather than
-guessed at.
+It also explains the earlier confusion: the misalignment made per-site look catastrophic, which would have led to
+abandoning the one component that actually distinguishes the method.
+
+## Two things still not matched to AMK
+
+**The absolute level is below AMK's 0.662** even at the best λ, and the shape is wrong: AMK's saved fit uses λ = 1e-4
+while every arm here peaks at λ = 0.1.
+
+The missing piece is almost certainly the **two mean arms**. AMK fits two predictors per fold, `K-feature` (constant mean)
+and `K-explicit-mean` (mean linear in the LLR), and takes their residuals before the Cholesky solve. This experiment fits
+the kernel alone with an implicit zero mean. Adding the arms should raise every number and may move the optimal λ, which
+is why the absolute comparison to AMK is not yet available.
+
+So: **the relative ordering is solid, the absolute level is not yet AMK's.**
 
 ## What runs next
 
-1. Rebuild the per-site arm from `features.pt`'s `main`, and re-run the same sweep. **This is the comparison that
-   matters** and the current numbers do not settle it.
-2. Extend the ridge grid to 1.0 and 10.0, and report each arm at its own best λ.
-3. Then the identity-indicator ablation, on whichever sequence block wins.
+1. **Add the two mean arms** to the ablation so the absolute numbers land on AMK's scale. Then the comparison against
+   0.662 is meaningful and the λ discrepancy can be explained or removed.
+2. **The identity-indicator ablation**, on the per-site block, at λ = 0.1 — now that the sequence block is settled.
+3. Only then the structure-conditioned metric adapter, built on the per-site block, which is where the information is.
 
-If the corrected per-site arm still loses to pooled, the conclusion is that AMK's distinguishing feature is not where its
-performance comes from, and the separation from Kermut has to be rebuilt around something else — most plausibly the
-identity indicators or the adaptation protocol. If it wins, granularity was right and the earlier reading was an artefact
-of the wrong tensor.
+## The infrastructure lessons, recorded
+
+Three attempts were lost to things that were not science: float64 geometry (64× throttled on consumer cards), the code
+running on CPU because the device move was dropped in the port, and finally row misalignment between two artifacts that
+look identical. The first two were fixed by the H100 sharding; the third by joining on identity rather than position.
+
+**Joining on identity rather than position is the general lesson**, and it is the same one that appears twice in the
+earlier rounds of this project.
