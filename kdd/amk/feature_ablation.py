@@ -65,7 +65,7 @@ def fit_predict(blocks_train, blocks_test, ind_train, ind_test, y, ridge):
     reg = out.clone()
     reg.diagonal().add_(ridge)
     alpha = torch.cholesky_solve(y[:, None].double(), torch.linalg.cholesky(reg.double())).ravel()
-    return out_test @ alpha
+    return (out_test.double() @ alpha).ravel()
 
 
 def main():
@@ -116,8 +116,8 @@ def main():
             print(f"  {k+1}/{len(assays)} assays done", flush=True)
     df = pd.DataFrame(rows)
     out = f"/tmp/feature_ablation_rows_{OFFSET}.csv"
-df.to_csv(out, index=False)
-print("wrote", out, flush=True)
+    df.to_csv(out, index=False)
+    print("wrote", out, flush=True)
     print("\n=== official aggregation ===", flush=True)
     for arm, g in df.groupby("arm"):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]])
