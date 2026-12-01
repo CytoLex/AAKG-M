@@ -43,7 +43,7 @@ ensemble" discussion has been asking for. Its own docstring:
 |---|---:|
 | Kermut (best published single) | 0.66254 |
 | AMK (our best single) | 0.66203 |
-| four-expert **Blend**, equal weights | 0.68319 |
+| **Blend** = 0.5·D + 0.5·Kermut (two experts, as the script defines it) | 0.68319 |
 | **single-backbone, Kermut backbone + AMK residual, MLP gate** | **0.68797** |
 | single-backbone, AMK backbone + Kermut residual, MLP gate | 0.68758 |
 | single-backbone, Kermut backbone + D residual | 0.68285 |
@@ -52,7 +52,7 @@ Paired bootstrap over assays:
 
 | comparison | difference | 95% CI | reading |
 |---|---:|---|---|
-| single-backbone − Blend | **+0.0035** | [+0.0018, +0.0051] | the single model beats the blend |
+| single-backbone − Blend (0.5·D + 0.5·Kermut) | **+0.0035** | [+0.0018, +0.0051] | the single model beats the two-expert blend |
 | single-backbone − AAKG-M fusion (same seed) | −0.0004 | [−0.0011, +0.0003] | **no detectable difference** |
 | single-backbone − AAKG-M fusion (later revision) | −0.0009 | [−0.0021, +0.0001] | p = 0.066 |
 
@@ -114,7 +114,7 @@ panel, 651 units:
 | **AMK + D** | our structural kernel | our additive-structure kernel | MLP | **0.662835** |
 | **D + AMK** | our additive-structure kernel | our structural kernel | MLP | **0.662879** |
 | **AMK + D, linear gate** | our structural kernel | our additive-structure kernel | linear | **0.664536** |
-| equal-weight four-expert blend | — | — | — | 0.683193 |
+| **Blend** = 0.5·D + 0.5·Kermut (two experts) | — | — | — | 0.683193 |
 | best single expert (Kermut) | — | — | — | 0.662540 |
 
 **A model built only from our own two components reaches 0.6628–0.6645.** It clears its best member, AMK at 0.66203, by
