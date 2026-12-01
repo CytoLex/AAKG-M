@@ -10,7 +10,7 @@ they are and how `meta_stack.py` loads them, so the numbers can be audited and t
 | `D` | `oof_predictions.csv` | `D_common_std` | additive-structure kernel, fitted per assay and per fold |
 | `Kermut` | `oof_predictions.csv` | `Kermut_common_std` | Kermut GP (Groth et al., 2024) |
 | `Kseq` | `kseq_oof_predictions.csv` | `K_feature_common_std` | sequence kernel; not used in the final fusion |
-| `AMK` | `{dev20_units,amk197_units}/<assay>/<scheme>/oof.csv` | `AMK_common` | assay-adaptive mixed structure kernel |
+| `AMK` | `{dev20_units,amk197_units}/<assay>/<scheme>/oof.csv` | `AMK_common` | assay-adaptive mixed kernel: per-site ESM-C main block, a 9-dim side block of 1 LLR + 8 MSA statistics, and identity indicators — **no structural or geometric content** |
 | `target` | `oof_predictions.csv` | `target_common_std` | the DMS score, standardised |
 
 ## Why these columns are out-of-fold

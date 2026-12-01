@@ -6,7 +6,7 @@ the fusion and evaluation scripts, and the tests.
 It does **not** cover the following, which remain copyright CytoLex and are licensed separately:
 
 - the trained model weights and per-assay checkpoints;
-- the structural expert prediction tables (`D`, `AMK`) and any per-mutant prediction files;
+- the expert prediction tables (`D`, `AMK`) and any per-mutant prediction files;
 - the ESM-650 feature archives.
 
 ## What you may do with those

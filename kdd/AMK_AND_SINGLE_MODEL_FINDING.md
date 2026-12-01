@@ -11,9 +11,9 @@ Two findings from the upstream project directories, both of which change the pla
 | `D` | additive-structure kernel, fitted per assay and per fold |
 | `Kermut` | Kermut GP (Groth et al., 2024) — the one external model |
 | `Kseq` | sequence kernel; not used in the final fusion |
-| `AMK` | **assay-adaptive mixed structure kernel**, from `cytolex-kernel-full217` / `cytolex-kernel-readout` |
+| `AMK` | **assay-adaptive mixed kernel**: per-site ESM-C features, a 9-dim side block of 1 LLR plus 8 MSA statistics, and identity indicators — **no structural or geometric information at all**, as `prepare_side`'s own schema string states (`LLR,MSA8; no geometry/new information`) |
 
-Both upstream directories are our own project directories. The repository README calls AMK "our structural expert".
+Both upstream directories are our own project directories. The repository README calls AMK "our structural expert", which is wrong and is corrected here and in the README.
 Measured on the 217-assay panel:
 
 | expert | official score |
@@ -23,7 +23,7 @@ Measured on the 217-assay panel:
 | D (ours) | 0.65621 |
 | Kseq (ours) | 0.63912 |
 
-**Our own structural expert is statistically level with the published leader and ahead of the other two.** So the
+**Our own expert is statistically level with the published leader and ahead of the other two.** So the
 fusion is not "an average of two published models": one of its four inputs is external, two are ours by construction,
 and the fourth (X) is ours. The prior claim to the contrary is withdrawn.
 
@@ -69,7 +69,7 @@ constant.
 Three things the recent analysis got wrong, in the project's favour:
 
 1. **The fusion is not two external models averaged.** Sixty percent of its weight is our own components, and our own
-   structural expert is level with the published leader.
+   expert is level with the published leader.
 2. **The "not an ensemble" requirement is already met by an existing artifact.** A single prediction function with one
    learned gate over an assay-context vector, matching the fusion to within a confidence interval that includes zero, is
    a legitimate method contribution rather than a weighted average of independent predictors.

@@ -13,7 +13,7 @@ on all nine numbers (average, three schemes, five function categories).
 |---|---:|
 | ProteinNPT (published rank 2) | 0.619 |
 | **Kermut (published rank 1 — one of our four experts)** | **0.657** |
-| AMK (our structural expert) | 0.6611 |
+| AMK (our assay-adaptive mixed kernel: LLR + MSA + identity) | 0.6611 |
 | **AAKG-M (four-expert fusion)** | **0.694** |
 
 The claim is a **fusion** claim: Kermut is one of the four experts, so +0.036 measures what
