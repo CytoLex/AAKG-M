@@ -30,6 +30,7 @@ SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 OFFSET = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 RIDGE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1
@@ -71,15 +72,15 @@ def fit_predict(blocks_train, blocks_test, ind_train, ind_test, y, ridge):
 def main():
     ref = pd.read_csv(REF).set_index("DMS_id")
     assays = sorted(p.stem for p in POOLED.glob("*.npz") if (SITE / p.stem).is_dir())[OFFSET:OFFSET + N_ASSAY]
-    print(f"assays {len(assays)} from offset {OFFSET} | ridge {RIDGE}", flush=True)
+    print(f"assays {len(assays)} from offset {OFFSET} | ridge {RIDGE} | device {DEV}", flush=True)
     rows = []
     for k, assay in enumerate(assays):
         pooled_npz = np.load(POOLED / f"{assay}.npz", allow_pickle=True)
         mutants = np.asarray(pooled_npz["mutant"]).astype(str)
         y_all = np.asarray(pooled_npz["DMS_score"], np.float64)
-        pooled = torch.from_numpy(np.asarray(pooled_npz["mut"], np.float32))
+        pooled = torch.from_numpy(np.asarray(pooled_npz["mut"], np.float32)).to(DEV)
         site_blocks = sorted((SITE / assay).glob("block_*.pt"))
-        site = torch.cat([torch.load(b, map_location="cpu", weights_only=False) for b in site_blocks], 0).float()
+        site = torch.cat([torch.load(b, map_location="cpu", weights_only=False) for b in site_blocks], 0).float().to(DEV)
         if site.shape[0] != len(mutants):
             print(f"  {assay}: row mismatch site {site.shape[0]} vs {len(mutants)}", flush=True)
             continue
@@ -89,9 +90,9 @@ def main():
         if (keep < 0).any():
             print(f"  {assay}: side coverage {int((keep >= 0).sum())}/{len(mutants)}", flush=True)
             continue
-        side = side_raw["side"].float()[torch.as_tensor(keep)]
-        wtI = side_raw["wt"][torch.as_tensor(keep)]
-        mutI = side_raw["mut"][torch.as_tensor(keep)]
+        side = side_raw["side"].float()[torch.as_tensor(keep)].to(DEV)
+        wtI = side_raw["wt"][torch.as_tensor(keep)].to(DEV)
+        mutI = side_raw["mut"][torch.as_tensor(keep)].to(DEV)
         for scheme in SCHEMES:
             fold = np.asarray(pooled_npz[scheme], np.int64)
             for f in range(5):
@@ -100,7 +101,7 @@ def main():
                 if len(tr) < 100 or len(te) < 50:
                     continue
                 ytr = y_all[tr]
-                ytr = torch.from_numpy((ytr - ytr.mean()) / (ytr.std() + 1e-12))
+                ytr = torch.from_numpy((ytr - ytr.mean()) / (ytr.std() + 1e-12)).to(DEV)
                 for name, blocks in (("per_site", {"site": site}), ("pooled", {"pooled": pooled}),
                                      ("both", {"site": site, "pooled": pooled})):
                     blocks_tr = {k2: v[torch.as_tensor(tr)] for k2, v in blocks.items()}
@@ -109,7 +110,7 @@ def main():
                     blocks_te["side"] = side[torch.as_tensor(te)]
                     ind_tr = {"wt": wtI[torch.as_tensor(tr)], "mut": mutI[torch.as_tensor(tr)]}
                     ind_te = {"wt": wtI[torch.as_tensor(te)], "mut": mutI[torch.as_tensor(te)]}
-                    pred = fit_predict(blocks_tr, blocks_te, ind_tr, ind_te, ytr, RIDGE).numpy()
+                    pred = fit_predict(blocks_tr, blocks_te, ind_tr, ind_te, ytr, RIDGE).cpu().numpy()
                     r = spearmanr(pred, y_all[te]).correlation
                     rows.append({"assay": assay, "scheme": scheme, "fold": f, "arm": name, "r": r})
         if (k + 1) % 5 == 0:
