@@ -102,3 +102,52 @@ Three things the recent analysis got wrong, in the project's favour:
 The contribution statement writes itself from the numbers: a single predictor that combines an external kernel baseline
 with our assay-adaptive structural kernel through a learned scalar gate, matching a four-expert fusion with two fewer
 free components.
+
+## 3. The self-contained variant fails, and that failure is the best evidence the paper has
+
+The question was whether the single model can avoid depending on an external expert. Measured on the same 217-assay
+panel, 651 units:
+
+| single-backbone configuration | backbone | residual | gate | score |
+|---|---|---|---|---:|
+| Kermut + AMK | external GP | our structural kernel | MLP | **0.687715** (3-seed mean) |
+| **AMK + D** | our structural kernel | our additive-structure kernel | MLP | **0.662835** |
+| **D + AMK** | our additive-structure kernel | our structural kernel | MLP | **0.662879** |
+| **AMK + D, linear gate** | our structural kernel | our additive-structure kernel | linear | **0.664536** |
+| equal-weight four-expert blend | — | — | — | 0.683193 |
+| best single expert (Kermut) | — | — | — | 0.662540 |
+
+**A model built only from our own two components reaches 0.6628–0.6645.** It clears its best member, AMK at 0.66203, by
+between +0.0008 and +0.0025, and it sits 0.019 *below* the equal-weight blend. The gate is still doing something — mean
+0.31 and 0.69 in the two directions, standard deviation 0.10 — but there is almost nothing for it to arbitrate.
+
+### Why this is the paper's sharpest single result
+
+Put the two pairs side by side. They have near-identical members and wildly different joint value:
+
+| pair | member scores | best member | joint (gated single model) | gain over best member |
+|---|---|---|---:|---:|---:|
+| **AMK + D** | 0.66203, 0.65621 | 0.66203 | 0.66454 | **+0.0025** |
+| **Kermut + AMK** | 0.66254, 0.66203 | 0.66254 | 0.68797 | **+0.0254** |
+
+**The members of the two pairs differ by at most 0.006 in standalone accuracy, yet the joint gains differ by a factor of
+ten.** Accuracy cannot explain that. What differs is where the members' information comes from: Kermut is a composite-kernel
+GP over sequence and structure, AMK is our assay-adaptive structural kernel — different families — while AMK and D are
+both structural kernels from the same family, so one largely restates the other.
+
+This is a paired, controlled demonstration of the paper's central claim, and it is cleaner than the thirteen-point
+correlation: **two pairs matched on accuracy to within 0.006, joint value differing tenfold, the difference being
+complementarity.** It should replace or at least sit beside r = +0.786 in §4.4.
+
+It also lands exactly where the expansion analysis used to sit, so it costs no space: the paragraph that used to argue
+about averaging two external models becomes the paragraph that reports this contrast.
+
+### What it means for the submission
+
+A model with no external dependency is a weak model. Our own two kernels are redundant, and the score says so: 0.663,
+below a four-way equal average.
+
+So the submittable model keeps Kermut as the backbone and AMK as the gated structural correction, at 0.688. **That is not
+a disqualifying external dependency** — it is the same structure AutoScientists' entry has, which starts from Kermut and
+adds extensions. The contribution is ours: an assay-adaptive structural kernel, mixed into an existing predictor by a
+learned scalar gate, worth +0.025 over the backbone it corrects.
