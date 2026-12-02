@@ -42,23 +42,27 @@ CONFIGS = (("random", "huber"), ("pos", "spearman"))
 
 
 def pair_d2(a, b, u_a=None, u_b=None, dim=None, coeffs=None):
-    """||x-y||^2 + sum_k c_k (proj_k(x) - proj_k(y))^2 / d, expanded to avoid an (n, m, rank) tensor.
+    """Normalised squared distance: ||x-y||^2 / dim  +  sum_k c_k (proj_k(x) - proj_k(y))^2 / n_probes.
 
-    Linear in c, so the identity (c = 0) is not a saddle. Writing the metric as I + U U^T instead makes the objective
-    quadratic in U, whose gradient at U = 0 is exactly zero -- which is why that run never moved.
+    Both terms are brought to the same scale, because the raw ||x-y||^2 is O(dim) after standardisation while a single
+    probe's squared difference is O(1). Dividing only one of them by its dimension -- in either direction -- makes the
+    other invisible, which is what both earlier attempts did.
+
+    Linear in c, so the identity (c = 0) is not a saddle. Writing the metric as I + U U^T makes the objective quadratic
+    in U, whose gradient at U = 0 is exactly zero.
     """
-    d = (a.square().sum(1)[:, None] + b.square().sum(1)[None, :] - 2 * a @ b.T).clamp_min(0)
+    d = ((a.square().sum(1)[:, None] + b.square().sum(1)[None, :] - 2 * a @ b.T).clamp_min(0)) / dim
     if u_a is not None and coeffs is not None:
         ua2 = (u_a.square() * coeffs).sum(1)
         ub2 = (u_b.square() * coeffs).sum(1)
         cross = (u_a * coeffs) @ u_b.T
         extra = (ua2[:, None] + ub2[None, :] - 2 * cross).clamp_min(0)
-        d = d + extra
+        d = d + extra / coeffs.numel()
     return d
 
 
 def kfun(a, b, u_a, u_b, dim, coeffs=None):
-    return torch.exp(-0.5 * pair_d2(a, b, u_a, u_b, dim, coeffs) / dim)
+    return torch.exp(-0.5 * pair_d2(a, b, u_a, u_b, dim, coeffs))
 
 
 def krr(xs, us, ss, xq, uq, sq, y, dim, coeffs=None):
