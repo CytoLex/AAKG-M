@@ -14,8 +14,6 @@ Usage: AAKG_LSMAIN=0.5,1,2 AAKG_ADDPOOLED=1 python3 single_model_sweep.py <n_ass
 import os
 import sys
 
-sys.argv = [sys.argv[0], "1"] + sys.argv[2:] if len(sys.argv) > 1 else sys.argv
-
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
