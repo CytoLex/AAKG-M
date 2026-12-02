@@ -60,14 +60,31 @@ Every clause is a measured ablation:
 | identity terms removed | +0.0130 |
 | LLR mean arm | +0.0007 |
 
+## The paired bootstrap, and it holds
+
+The 4090 rerun covered all 217 assays, with structure present for 182 of them, and the surviving per-assay results were
+merged and resampled 1000 times over assays with the official aggregation recomputed inside each resample:
+
+| comparison | difference | 95% CI | P(>0) | assays |
+|---|---:|---|---:|---:|
+| struct − base | **+0.006026** | [+0.000316, +0.011065] | 0.982 | 182 |
+| **struct + neighbourhood − base** | **+0.009808** | **[+0.004717, +0.014482]** | **1.000** | 182 |
+
+Full-panel reference points from the same run: **base 0.639534 on all 217 assays**, struct_nbhd **0.651978 on its 182**.
+
+**Both intervals exclude zero, and the neighbourhood configuration is positive in every one of the 1000 resamples.** This
+is the first statistically supported improvement to the method in this entire line of work, and it is the right kind —
+more information in the kernel, nothing learned on top.
+
 ## Caveats that must travel with this number
 
-- **Coverage is 182 of 217**, because 35 assays have no structural distribution. Any figure for the full panel has to be
-  built by falling back to the two-block kernel on the missing 35, and that fallback has to be stated.
+- **Coverage is 182 of 217**, because 35 assays have no structural distribution. The 217-assay base is 0.639534 and the
+  structural figure is a 182-assay figure; a full-panel number requires declaring the fallback for the missing 35, and
+  that fallback has not been chosen yet.
 - **One seed**, λ fixed at 0.1 rather than re-selected per configuration. The parallel four-cell work flagged the same
   two limitations.
-- **No paired interval yet.** The +0.010 is a difference of aggregate means; with a 3-of-4 shard pattern it needs a
-  bootstrap over assays before it is quoted.
+- **The +0.010 now has its interval** — [+0.0047, +0.0145] on the 182 assays that carry structure — so the headline is
+  the paired figure, not the shard means.
 - **The structural features are log-probabilities of a structure-conditioned model**, not coordinates. They are the same
   class of information D uses, so this result also explains D's contribution without invoking a separate expert.
 
