@@ -132,9 +132,16 @@ def main():
                         eq_wt_te = (wtI[ite][:, None] == wtI[itr][None, :]).float()
                         eq_mut_te = (mutI[ite][:, None] == mutI[itr][None, :]).float()
                         for iname, (ww, wm) in INDICATORS.items():
-                            gram = (base + ww * eq_wt + wm * eq_mut) / 4.0
-                            gram_te = (base_te + ww * eq_wt_te + wm * eq_mut_te) / 4.0
-                            for lam in RIDGES:
+                            # Two normalisations. "fixed" divides by 4 always, which is what the code did, and which
+                            # silently changes the effective ridge strength when the identity terms are switched off:
+                            # the diagonal goes 1.0 -> 0.5, so the same lambda regularises twice as hard. "active"
+                            # divides by the number of terms that are actually present, so the two cells differ only in
+                            # which information enters and not in scale.
+                            n_active = 2.0 + (1.0 if ww else 0.0) + (1.0 if wm else 0.0)
+                            for norm, div in (("fixed", 4.0), ("active", n_active)):
+                              gram = (base + ww * eq_wt + wm * eq_mut) / div
+                              gram_te = (base_te + ww * eq_wt_te + wm * eq_mut_te) / div
+                              for lam in RIDGES:
                                 reg = gram.clone()
                                 reg.diagonal().add_(lam)
                                 try:
@@ -152,7 +159,8 @@ def main():
                                     if not np.isfinite(r):
                                         continue
                                     rows.append({"assay": assay, "scheme": scheme, "fold": f, "block": blk,
-                                                 "mean": mkind, "ind": iname, "ridge": lam, "r": r})
+                                                 "mean": mkind, "ind": iname, "norm": norm,
+                                                 "ridge": lam, "r": r})
             if (k + 1) % 10 == 0:
                 print(f"  {k+1}/{len(assays)} assays", flush=True)
         except Exception as e:
@@ -164,16 +172,16 @@ def main():
         for s in skipped[:6]:
             print("  skipped", s, flush=True)
     collected = {}
-    for key, g in df.groupby(["block", "mean", "ind", "ridge"]):
+    for key, g in df.groupby(["block", "mean", "ind", "norm", "ridge"]):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
         if per.empty:
             continue
         score = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
         collected[key] = (float(score), int(per.shape[0]))
-    for (blk, mk, iname), grp in pd.Series({k: v[0] for k, v in collected.items()}).groupby(level=[0, 1, 2]):
+    for (blk, mk, iname, nrm), grp in pd.Series({k: v[0] for k, v in collected.items()}).groupby(level=[0, 1, 2, 3]):
         lam_best = grp.idxmax()
-        lam = lam_best[3]
-        print(f"  SHARD {OFFSET} {blk:9s} mean {mk:9s} ind {iname:5s} best lam {lam:<7g} "
+        lam = lam_best[4]
+        print(f"  SHARD {OFFSET} {blk:9s} mean {mk:9s} ind {iname:5s} norm {nrm:6s} best lam {lam:<7g} "
               f"{collected[lam_best][0]:.6f} ({collected[lam_best][1]} assays)", flush=True)
     print("KSWEEP_DONE", flush=True)
 
