@@ -163,8 +163,9 @@ def main():
         if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
-    OUT = Path(f"/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239/kdd_out"); OUT.mkdir(exist_ok=True)
-df.to_csv(OUT / f"struct_{OFFSET}.csv", index=False)
+    OUT = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239/kdd_out")
+    OUT.mkdir(exist_ok=True)
+    df.to_csv(OUT / f"struct_{OFFSET}.csv", index=False)
     print(f"rows {len(df)} | assays {df.assay.nunique()} of {len(names)}", flush=True)
     print(f"  with structure: {sum(1 for a in assays if has_struct(a))}", flush=True)
     for cfg, g in df.groupby("cfg"):
