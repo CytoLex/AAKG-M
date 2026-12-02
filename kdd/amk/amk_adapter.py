@@ -44,6 +44,7 @@ SCALE = 0.05       # the transform is a perturbation, not a replacement
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 EPOCHS = int(sys.argv[3]) if len(sys.argv) > 3 else EPOCHS
+INNER = sys.argv[5] if len(sys.argv) > 5 else "huber"   # "huber" | "spearman"
 RANK = int(sys.argv[4]) if len(sys.argv) > 4 else RANK
 
 
@@ -159,7 +160,16 @@ def main():
                     target = yz[qi]
                     if len(torch.unique(target)) < 3:
                         continue
-                    loss = nn.functional.huber_loss(pred, target, delta=1.0)
+                    if INNER == "spearman":
+                        # differentiable rank correlation: Pearson on the ranks of prediction and target, negated.
+                        # This is the metric the outer evaluation actually reports, unlike the Huber surrogate.
+                        pr = torch.argsort(torch.argsort(pred)).float()
+                        tr_ = torch.argsort(torch.argsort(target)).float()
+                        pr = (pr - pr.mean()) / (pr.std() + 1e-8)
+                        tr_ = (tr_ - tr_.mean()) / (tr_.std() + 1e-8)
+                        loss = -(pr * tr_).mean()
+                    else:
+                        loss = nn.functional.huber_loss(pred, target, delta=1.0)
                     opt.zero_grad()
                     loss.backward()
                     opt.step()
@@ -173,14 +183,17 @@ def main():
                 r = spearmanr(pred, tgt).correlation
                 if not np.isfinite(r):
                     continue
-                rows.append({"assay": assay, "scheme": scheme, "fold": f, "r": r})
+                bn = float(sum(float(w.detach().abs().sum()) for w in adapter.parameters()))
+                rows.append({"assay": assay, "scheme": scheme, "fold": f, "r": r, "b_norm": bn})
         if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
     df.to_csv(f"/tmp/adapter_{OFFSET}.csv", index=False)
     per = df.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
     score = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
-    print(f"  SHARD {OFFSET} adapter {score:.6f} ({per.shape[0]} assays)", flush=True)
+    bn = float(np.mean([x["b_norm"] for x in rows])) if rows else float("nan")
+    print(f"  SHARD {OFFSET} adapter inner={INNER} {score:.6f} ({per.shape[0]} assays) | mean |B|1 {bn:.6f}",
+          flush=True)
     print("ADAPTER_DONE", flush=True)
 
 
