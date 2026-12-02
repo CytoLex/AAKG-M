@@ -34,9 +34,38 @@ The granularity effect is an order of magnitude larger than anything the identit
 | 165 | 0.6536 | 0.6558 | −0.0022 |
 | **mean** | **0.6514** | **0.6540** | **−0.0026** |
 
-**Because the last update matrix is initialised to zero, the adapter starts exactly at the baseline.** A mean of −0.0026
-is therefore not "no effect" — it is the trained transform actively moving the geometry in a direction that transfers
-worse than not moving it at all.
+*(The right-hand column is a cross-script comparison; see the correction below before using it.)*
+
+### CORRECTED 2026-12-02: the adapter is inert, not harmful
+
+The table above compares the adapter against a baseline taken from a different script. Running `amk_adapter.py` with
+`epochs = 0` keeps the last update matrix at zero, so it reports **that script's own** untrained score — the true nested
+baseline. On shard 0, same 55 assays, same code path:
+
+| run | score |
+|---|---:|
+| `epochs = 0`, the nested baseline | **0.638043** |
+| `epochs = 30`, the adapter | 0.638200 |
+| the baseline quoted in the table above | 0.641800 |
+
+**The adapter's net training effect is +0.000157.** The −0.0036 attributed to it on that shard is almost entirely a
++0.0038 disagreement between the two scripts' baselines, not an effect of the transform.
+
+So the correct reading is not that the adapter learned something harmful, but that **thirty epochs of training move the
+prediction by less than the difference between two implementations of the same baseline.** The design does not fail by
+pointing the geometry the wrong way; it fails by being unable to move it at all.
+
+That changes the diagnosis, and it is a better one to act on:
+
+- A transform whose gradient steps produce a +0.0002 change is not expressing a mechanism that the data rejects. It is
+  either barely being trained — a zero-initialised low-rank branch has to grow its own gradient, and thirty epochs on a
+  Huber objective may not be enough for `B` to leave zero — or the inner task is not informative about the outer one.
+- **The first of the three cheap attempts becomes the obvious one**: select on Spearman rather than Huber, and check
+  whether `B` actually moves away from zero. If it never moves, the failure is optimisation, not mechanism, and the
+  design is untested rather than refuted.
+
+The +0.0038 baseline disagreement between the two scripts also needs resolving before either is quoted: the panel sweep
+selected λ per shard and the adapter script may not use the same λ or the same identity setting.
 
 ### Why it fails, in the order the evidence supports
 
