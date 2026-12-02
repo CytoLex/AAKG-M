@@ -76,6 +76,22 @@ Full-panel reference points from the same run: **base 0.639534 on all 217 assays
 is the first statistically supported improvement to the method in this entire line of work, and it is the right kind —
 more information in the kernel, nothing learned on top.
 
+## The 217-assay panel number, with the fallback declared
+
+The method uses the three-block kernel where structure exists and the two-block kernel where it does not. Stated that
+way, the panel figure is:
+
+| configuration | score | assays |
+|---|---:|---:|
+| two-block kernel (base) | **0.639534** | 217 |
+| **method, structure where available** | **0.648052** | **217** |
+| method on the 182 that carry structure | 0.651978 | 182 |
+| **method − base, paired** | **+0.008518** CI [+0.004384, +0.012694], P(>0) = 1.000 | 217 |
+
+**35 of 217 assays run on the fallback.** That proportion belongs beside the number, and the +0.0085 on the full panel is
+the honest headline: it is smaller than the +0.0098 on the 182 because the fallback assays contribute no gain, which is
+exactly what a declared fallback should do.
+
 ## Caveats that must travel with this number
 
 - **Coverage is 182 of 217**, because 35 assays have no structural distribution. The 217-assay base is 0.639534 and the
