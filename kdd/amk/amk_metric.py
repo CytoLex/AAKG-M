@@ -53,7 +53,7 @@ def pair_d2(a, b, u_a=None, u_b=None, dim=None, coeffs=None):
         ub2 = (u_b.square() * coeffs).sum(1)
         cross = (u_a * coeffs) @ u_b.T
         extra = (ua2[:, None] + ub2[None, :] - 2 * cross).clamp_min(0)
-        d = d + extra / dim
+        d = d + extra
     return d
 
 

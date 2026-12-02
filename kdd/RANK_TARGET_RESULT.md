@@ -83,8 +83,8 @@ metric is computed on the raw fold.
 
 ## What runs next
 
-1. Re-quote the panel baseline with the rank target and the same shard split as the earlier table, so the paper's 0.6540
-   and this 0.6551 are one number.
+1. Re-quote the panel baseline with the rank target and the same shard split as the earlier table, so the earlier 0.6540
+   and this 0.6457/0.6523 pair are one number. Until then the paper should quote the **difference**, not either absolute.
 2. Re-run the adapter against the rank-target baseline: the earlier −0.0026 was against 0.6540, and the baseline moved.
 3. Check whether the gain survives on a second partition of the panel (the eight shards are already a partition; a
    different offset is the cheap version of this).
