@@ -84,34 +84,39 @@ def main():
                     xs, xsv = ks.standardise(side[itr], side[ite])
                     xp, xpv = ks.standardise(pooled[itr], pooled[ite])
                     for ls in LS_MAIN:
-                        base = gauss(xm, xm, ls) + gauss(xs, xs, 1.0)
-                        base_te = gauss(xmv, xm, ls) + gauss(xsv, xs, 1.0)
-                        tag = f"ls{ls:g}"
-                        if ADD_POOLED:
-                            base = base + gauss(xp, xp, 1.0)
-                            base_te = base_te + gauss(xpv, xp, 1.0)
-                            tag += "+pooled"
-                        n_terms = 3.0 if ADD_POOLED else 2.0
-                        gram, gram_te = base / n_terms, base_te / n_terms
-                        mtr, mte = ks.mean_parts(yz, llr[itr], llr[ite], "llr")
-                        resid = (yz - mtr)[:, None].double()
-                        gd = gram.double()
-                        for lam in RIDGES:
-                            reg = gd.clone()
-                            reg.diagonal().add_(lam)
-                            try:
-                                fac = torch.linalg.cholesky(reg)
-                            except Exception:
-                                continue
-                            alpha = torch.cholesky_solve(resid, fac).ravel()
-                            pred = (gram_te.double() @ alpha + mte.double()).cpu().numpy()
-                            tgt = y_all[te]
-                            if len(np.unique(tgt)) < 3 or len(np.unique(pred)) < 3:
-                                continue
-                            r = spearmanr(pred, tgt).correlation
-                            if np.isfinite(r):
-                                rows.append({"assay": assay, "scheme": scheme, "fold": f,
-                                             "cfg": tag, "ridge": lam, "r": r})
+                        # both variants are built every time: the pooled block is an extra candidate, not a
+                        # replacement, so a single pass answers "does it join" and "what length scale" together
+                        pair = [(False,)] + ([(True,)] if ADD_POOLED else [])
+                        for (use_pooled,) in pair:
+                            base = gauss(xm, xm, ls) + gauss(xs, xs, 1.0)
+                            base_te = gauss(xmv, xm, ls) + gauss(xsv, xs, 1.0)
+                            tag = f"ls{ls:g}"
+                            n_terms = 2.0
+                            if use_pooled:
+                                base = base + gauss(xp, xp, 1.0)
+                                base_te = base_te + gauss(xpv, xp, 1.0)
+                                tag += "+pooled"
+                                n_terms = 3.0
+                            gram, gram_te = base / n_terms, base_te / n_terms
+                            mtr, mte = ks.mean_parts(yz, llr[itr], llr[ite], "llr")
+                            resid = (yz - mtr)[:, None].double()
+                            gd = gram.double()
+                            for lam in RIDGES:
+                                reg = gd.clone()
+                                reg.diagonal().add_(lam)
+                                try:
+                                    fac = torch.linalg.cholesky(reg)
+                                except Exception:
+                                    continue
+                                alpha = torch.cholesky_solve(resid, fac).ravel()
+                                pred = (gram_te.double() @ alpha + mte.double()).cpu().numpy()
+                                tgt = y_all[te]
+                                if len(np.unique(tgt)) < 3 or len(np.unique(pred)) < 3:
+                                    continue
+                                r = spearmanr(pred, tgt).correlation
+                                if np.isfinite(r):
+                                    rows.append({"assay": assay, "scheme": scheme, "fold": f,
+                                                 "cfg": tag, "ridge": lam, "r": r})
         except Exception as e:
             skipped.append((assay, f"{type(e).__name__} {str(e)[:60]}"))
         if (k + 1) % 20 == 0:
