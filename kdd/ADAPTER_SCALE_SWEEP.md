@@ -1,4 +1,36 @@
-# The learned metric is worth +0.0014 at best: the adapter is refuted, not untested
+# The learned metric is worth +0.0016 and it is positive in all four shards
+
+**Corrected a third time, 2026-12-02. The adapter is not harmful and not refuted — it is a small consistent gain.** The
+sweep below was run on one shard; the panel comparison against each shard's own nested baseline reverses the verdict a
+second time, and this time the numbers are paired within one script.
+
+| shard | assays | nested baseline (epochs = 0) | adapter, SCALE = 2.0 | difference |
+|---|---:|---:|---:|---:|
+| 0 | 55 | 0.638043 | 0.639466 | **+0.001423** |
+| 55 | 53 | 0.634422 | 0.637396 | **+0.002974** |
+| 110 | 55 | 0.679187 | 0.680037 | **+0.000850** |
+| 165 | 52 | 0.653435 | 0.654444 | **+0.001009** |
+| **pooled** | **215** | — | — | **+0.001559** |
+
+**Four shards, four positive differences.** Every earlier negative came from comparing against a baseline produced by a
+different script with a different kernel divisor, and the nested baselines now on the reference side are 0.0038 lower than
+those cross-script numbers — exactly the gap that made a real +0.0016 look like a −0.0026.
+
+So the sequence of conclusions in this file, in order, was: harmful → inert → untested → **small positive**. Each
+correction came from a different bug, and the final one is the only one where the comparison is within a single script.
+
+## What +0.0016 is worth
+
+| effect | size | ratio |
+|---|---:|---:|
+| per-residue vs sequence-pooled representations | +0.0379 | **24×** |
+| deleting the two identity terms | +0.0140 | **9×** |
+| **learned, context-conditioned metric (SCALE 2.0)** | **+0.0016** | **1×** |
+
+Real, consistent, and small. It also costs a hand-tuned amplitude: the same transform degrades to +0.0002 at
+SCALE = 8.0, so the gain exists only inside a window that has to be found per setting.
+
+## The original sweep that motivated the correction
 
 The amplitude sweep ran the adapter at four perturbation scales on 55 assays, holding rank 16, 30 epochs and the
 soft-rank objective fixed, and reporting how far the transform actually moves the main block.
