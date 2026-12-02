@@ -45,6 +45,7 @@ N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 EPOCHS = int(sys.argv[3]) if len(sys.argv) > 3 else EPOCHS
 INNER = sys.argv[5] if len(sys.argv) > 5 else "huber"   # "huber" | "spearman"
+SCALE = float(sys.argv[6]) if len(sys.argv) > 6 else SCALE
 RANK = int(sys.argv[4]) if len(sys.argv) > 4 else RANK
 
 
@@ -188,7 +189,11 @@ def main():
                 if not np.isfinite(r):
                     continue
                 bn = float(sum(float(w.detach().abs().sum()) for w in adapter.parameters()))
-                rows.append({"assay": assay, "scheme": scheme, "fold": f, "r": r, "b_norm": bn})
+                with torch.no_grad():
+                    delta = adapter(ctx[itr])
+                    rel = float(delta.norm() / (mainz[itr].norm() + 1e-8))
+                rows.append({"assay": assay, "scheme": scheme, "fold": f, "r": r,
+                             "b_norm": bn, "rel": rel})
         if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
@@ -196,8 +201,9 @@ def main():
     per = df.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
     score = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
     bn = float(np.mean([x["b_norm"] for x in rows])) if rows else float("nan")
-    print(f"  SHARD {OFFSET} adapter inner={INNER} {score:.6f} ({per.shape[0]} assays) | mean |B|1 {bn:.6f}",
-          flush=True)
+    rl = float(np.mean([x["rel"] for x in rows])) if rows else float("nan")
+    print(f"  SHARD {OFFSET} adapter scale={SCALE} inner={INNER} {score:.6f} ({per.shape[0]} assays) "
+          f"| |B|1 {bn:.4f} | rel perturbation {rl:.6f}", flush=True)
     print("ADAPTER_DONE", flush=True)
 
 
