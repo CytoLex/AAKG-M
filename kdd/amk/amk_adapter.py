@@ -53,12 +53,12 @@ class Adapter(nn.Module):
     def __init__(self, ctx_dim, rank, out_dim, hidden=64):
         super().__init__()
         self.enc = nn.Sequential(nn.Linear(ctx_dim, hidden), nn.GELU(), nn.Linear(hidden, rank))
-        self.B = nn.Linear(rank, out_dim, bias=False)
+        self.B = nn.Linear(rank, rank, bias=False)
         nn.init.zeros_(self.B.weight)
-        self.register_buffer("P", torch.randn(out_dim, out_dim) / np.sqrt(out_dim))
+        self.register_buffer("P", torch.randn(rank, out_dim) / np.sqrt(rank))
 
     def forward(self, ctx):
-        return (self.B(self.enc(ctx)) @ self.P) * SCALE
+        return ((self.B(self.enc(ctx)) @ self.P) * SCALE)
 
 
 def gauss(a, b):
