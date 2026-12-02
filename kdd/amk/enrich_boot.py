@@ -18,17 +18,21 @@ print(f"assays {len(per)} | configs {sorted(per.columns)}", flush=True)
 
 
 def agg(v, u, c):
-    s = pd.DataFrame({"v": v, "u": u, "c": c})
-    return s.groupby(["u", "c"])["v"].mean().groupby(level=1).mean().mean()
+    s = pd.DataFrame({"v": np.asarray(v, dtype=float), "u": np.asarray(u).astype(str),
+                      "c": np.asarray(c).astype(str)})
+    return float(s.groupby(["u", "c"])["v"].mean().groupby(level=1).mean().mean())
 
 
-u, cat = per["UniProt_ID"].values, per["coarse_selection_type"].values
+u = per["UniProt_ID"].astype(str).to_numpy()
+cat = per["coarse_selection_type"].astype(str).to_numpy()
 print(f"  base on all {len(per)}: {agg(per['base'].values, u, cat):.6f}", flush=True)
 rng = np.random.default_rng(20261203)
 for cfg in [c for c in per.columns if c not in ("base", "site_only")]:
     both = per.dropna(subset=["base", cfg])
-    b, m = both["base"].values, both[cfg].values
-    ub, cb = both["UniProt_ID"].values, both["coarse_selection_type"].values
+    b = both["base"].to_numpy(float)
+    m = both[cfg].to_numpy(float)
+    ub = both["UniProt_ID"].astype(str).to_numpy()
+    cb = both["coarse_selection_type"].astype(str).to_numpy()
     idx = np.arange(len(both))
     diffs = []
     for _ in range(N_BOOT):
