@@ -42,16 +42,18 @@ CONFIGS = (("random", "huber"), ("pos", "spearman"))
 
 
 def pair_d2(a, b, u_a=None, u_b=None, dim=None, coeffs=None):
-    """||x-y||^2 + sum_k c_k (proj_k(x) - proj_k(y))^2 / d.
+    """||x-y||^2 + sum_k c_k (proj_k(x) - proj_k(y))^2 / d, expanded to avoid an (n, m, rank) tensor.
 
-    Linear in c, so the identity (c = 0) is not a saddle: d/da of the objective is non-zero there. Parameterising the
-    metric as I + U U^T instead makes the objective quadratic in U, whose gradient at U = 0 is exactly zero -- that is
-    why the previous run never moved.
+    Linear in c, so the identity (c = 0) is not a saddle. Writing the metric as I + U U^T instead makes the objective
+    quadratic in U, whose gradient at U = 0 is exactly zero -- which is why that run never moved.
     """
     d = (a.square().sum(1)[:, None] + b.square().sum(1)[None, :] - 2 * a @ b.T).clamp_min(0)
-    if u_a is not None:
-        p = (u_a.square().sum(1)[:, None] + u_b.square().sum(1)[None, :] - 2 * u_a @ u_b.T).clamp_min(0)
-        d = d + (p * coeffs).sum(2) / dim if coeffs is not None else d + p.mean(1, keepdim=True) * 0
+    if u_a is not None and coeffs is not None:
+        ua2 = (u_a.square() * coeffs).sum(1)
+        ub2 = (u_b.square() * coeffs).sum(1)
+        cross = (u_a * coeffs) @ u_b.T
+        extra = (ua2[:, None] + ub2[None, :] - 2 * cross).clamp_min(0)
+        d = d + extra / dim
     return d
 
 
