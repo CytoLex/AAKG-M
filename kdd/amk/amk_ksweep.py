@@ -99,7 +99,7 @@ def main():
             sidx = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
             srow = np.array([sidx.get(m, -1) for m in mutant[keep]])
             ok = np.where(srow >= 0)[0]
-            if len(ok) < 40:
+            if len(ok) < 10:
                 skipped.append((assay, f"only {len(ok)} joined rows"))
                 continue
             row, srow = row[ok], srow[ok]
@@ -115,7 +115,7 @@ def main():
                 for f in range(5):
                     tr = np.where(fold != f)[0]
                     te = np.where(fold == f)[0]
-                    if len(tr) < 40 or len(te) < 8:
+                    if len(tr) < 10 or len(te) < 3:
                         continue
                     yy = y_all[tr]
                     yz = torch.from_numpy((yy - yy.mean()) / (yy.std() + 1e-12)).to(DEV)

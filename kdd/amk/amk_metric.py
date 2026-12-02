@@ -100,7 +100,7 @@ def main():
         sidx = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
         srow = np.array([sidx.get(m, -1) for m in mutant[keep]])
         ok = np.where(srow >= 0)[0]
-        if len(ok) < 40:
+        if len(ok) < 10:
             continue
         row, srow = row[ok], srow[ok]
         y_all = y_all[keep][ok]
@@ -113,7 +113,7 @@ def main():
             for f in range(5):
                 tr = np.where(fold != f)[0]
                 te = np.where(fold == f)[0]
-                if len(tr) < 40 or len(te) < 8:
+                if len(tr) < 10 or len(te) < 3:
                     continue
                 yy = y_all[tr]
                 yz = torch.from_numpy((yy - yy.mean()) / (yy.std() + 1e-12)).to(DEV).float()
@@ -184,7 +184,11 @@ def main():
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
     df.to_csv(f"/tmp/metric_{OFFSET}.csv", index=False)
-    print(f"rows {len(df)} | assays {df.assay.nunique()}", flush=True)
+    covered = set(df["assay"].unique())
+    missing = [a for a in names if a not in covered]
+    print(f"rows {len(df)} | assays covered {len(covered)} of {len(names)} | missing {len(missing)}", flush=True)
+    if missing:
+        print(f"  missing: {missing[:12]}", flush=True)
     for cfg, g in df.groupby("cfg"):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
         sc = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
