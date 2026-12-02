@@ -161,10 +161,14 @@ def main():
                     if len(torch.unique(target)) < 3:
                         continue
                     if INNER == "spearman":
-                        # differentiable rank correlation: Pearson on the ranks of prediction and target, negated.
-                        # This is the metric the outer evaluation actually reports, unlike the Huber surrogate.
-                        pr = torch.argsort(torch.argsort(pred)).float()
-                        tr_ = torch.argsort(torch.argsort(target)).float()
+                        # Differentiable rank correlation. argsort has no gradient, so the ranks are approximated by
+                        # soft ranks: the number of elements x is greater than, with the step replaced by a sigmoid.
+                        # Pearson on those soft ranks is a smooth surrogate for Spearman.
+                        def soft_rank(v, tau=0.1):
+                            d = v[:, None] - v[None, :]
+                            return torch.sigmoid(d / tau).sum(1)
+                        pr = soft_rank(pred)
+                        tr_ = soft_rank(target.detach())
                         pr = (pr - pr.mean()) / (pr.std() + 1e-8)
                         tr_ = (tr_ - tr_.mean()) / (tr_.std() + 1e-8)
                         loss = -(pr * tr_).mean()
