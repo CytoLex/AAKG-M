@@ -66,7 +66,7 @@ def main():
         print(f"  {name:14s} {score:.6f}  ridge={lam:<7g} assays={joined.shape[0]}", flush=True)
     ref_names = [n for n in CONFIGS if n in out and not n.endswith("_units")]
     if "shipped_AMK" in out and "release_AMK" in out:
-        a, b = out["release_AMK"]["_units"], out["shipped_AMK"]["_units"]
+        a, b = out["release_AMK_units"], out["shipped_AMK_units"]
         common = a.index.intersection(b.index)
         d = (a.loc[common] - b.loc[common]).dropna()
         if len(d):
@@ -76,7 +76,8 @@ def main():
             lo, hi = np.percentile(boots, [2.5, 97.5])
             out["paired"] = {"n": int(len(d)), "diff": float(d.mean()), "ci": [float(lo), float(hi)]}
             print(f"  release - shipped: {d.mean():+.6f} [{lo:+.6f}, {hi:+.6f}] on {len(d)} units", flush=True)
-    Path("/tmp/release_amk.json").write_text(json.dumps(out, indent=2, default=float))
+    clean = {k: v for k, v in out.items() if not k.endswith("_units")}
+    Path("/tmp/release_amk.json").write_text(json.dumps(clean, indent=2, default=float))
     print("AGG_DONE", flush=True)
 
 
