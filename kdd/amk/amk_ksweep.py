@@ -166,7 +166,10 @@ def main():
         except Exception as e:
             skipped.append((assay, f"{type(e).__name__} {str(e)[:60]}"))
     df = pd.DataFrame(rows)
-    df.to_csv(f"/tmp/ksweep_{OFFSET}.csv", index=False)
+    import os as _os
+    _out = Path(_os.environ.get("AAKG_OUT", "/tmp"))
+    _out.mkdir(parents=True, exist_ok=True)
+    df.to_csv(f"{_out}/ksweep_{OFFSET}.csv", index=False)
     print(f"rows {len(df)} | assays covered {df.assay.nunique()} | skipped {len(skipped)}", flush=True)
     if skipped and OFFSET == 0:
         for s in skipped[:6]:
