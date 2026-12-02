@@ -125,7 +125,8 @@ def main():
                 tgt_te = y_all[te]
                 zero = torch.zeros(mainz.shape[1], RANK, device=DEV)
                 with torch.no_grad():
-                    bp = krr(mainz[itr], zero, sidez[itr], mainz[ite], zero, sidez[ite], yz, dim).cpu().numpy()
+                    bp = krr(mainz[itr], mainz[itr] @ zero, sidez[itr],
+                             mainz[ite], mainz[ite] @ zero, sidez[ite], yz, dim).cpu().numpy()
                 if len(np.unique(bp)) >= 3 and len(np.unique(tgt_te)) >= 3:
                     rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": "baseline",
                                  "r": spearmanr(bp, tgt_te).correlation})
