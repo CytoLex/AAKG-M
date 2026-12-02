@@ -41,20 +41,27 @@ LR = float(sys.argv[5]) if len(sys.argv) > 5 else 5e-3
 CONFIGS = (("random", "huber"), ("pos", "spearman"))
 
 
-def pair_d2(a, b, u_a=None, u_b=None, dim=None):
+def pair_d2(a, b, u_a=None, u_b=None, dim=None, coeffs=None):
+    """||x-y||^2 + sum_k c_k (proj_k(x) - proj_k(y))^2 / d.
+
+    Linear in c, so the identity (c = 0) is not a saddle: d/da of the objective is non-zero there. Parameterising the
+    metric as I + U U^T instead makes the objective quadratic in U, whose gradient at U = 0 is exactly zero -- that is
+    why the previous run never moved.
+    """
     d = (a.square().sum(1)[:, None] + b.square().sum(1)[None, :] - 2 * a @ b.T).clamp_min(0)
     if u_a is not None:
-        d = d + (u_a.square().sum(1)[:, None] + u_b.square().sum(1)[None, :] - 2 * u_a @ u_b.T).clamp_min(0)
+        p = (u_a.square().sum(1)[:, None] + u_b.square().sum(1)[None, :] - 2 * u_a @ u_b.T).clamp_min(0)
+        d = d + (p * coeffs).sum(2) / dim if coeffs is not None else d + p.mean(1, keepdim=True) * 0
     return d
 
 
-def kfun(a, b, u_a, u_b, dim):
-    return torch.exp(-0.5 * pair_d2(a, b, u_a, u_b) / dim)
+def kfun(a, b, u_a, u_b, dim, coeffs=None):
+    return torch.exp(-0.5 * pair_d2(a, b, u_a, u_b, dim, coeffs) / dim)
 
 
-def krr(xs, us, ss, xq, uq, sq, y, dim):
-    g = (kfun(xs, xs, us, us, dim) + kfun(ss, ss, None, None, ss.shape[1])) / 2
-    gq = (kfun(xq, xs, uq, us, dim) + kfun(sq, ss, None, None, ss.shape[1])) / 2
+def krr(xs, us, ss, xq, uq, sq, y, dim, coeffs=None):
+    g = (kfun(xs, xs, us, us, dim, coeffs) + kfun(ss, ss, None, None, ss.shape[1])) / 2
+    gq = (kfun(xq, xs, uq, us, dim, coeffs) + kfun(sq, ss, None, None, ss.shape[1])) / 2
     reg = g + LAM_RIDGE * torch.eye(g.shape[0], device=g.device, dtype=g.dtype)
     alpha = torch.cholesky_solve(y[:, None], torch.linalg.cholesky(reg))
     return (gq @ alpha).ravel()
@@ -123,18 +130,21 @@ def main():
                 mainz = (main_all - m_mean) / m_std
                 sidez = (side_all - s_mean) / s_std
                 tgt_te = y_all[te]
-                zero = torch.zeros(mainz.shape[1], RANK, device=DEV)
+                g = torch.Generator(device="cpu").manual_seed(7)
+                W = torch.randn(mainz.shape[1], RANK, generator=g).to(DEV)
+                W = W / W.norm(dim=0, keepdim=True)
                 with torch.no_grad():
-                    bp = krr(mainz[itr], mainz[itr] @ zero, sidez[itr],
-                             mainz[ite], mainz[ite] @ zero, sidez[ite], yz, dim).cpu().numpy()
+                    bp = krr(mainz[itr], mainz[itr] @ W, sidez[itr],
+                             mainz[ite], mainz[ite] @ W, sidez[ite], yz, dim,
+                             torch.zeros(RANK, device=DEV)).cpu().numpy()
                 if len(np.unique(bp)) >= 3 and len(np.unique(tgt_te)) >= 3:
                     rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": "baseline",
                                  "r": spearmanr(bp, tgt_te).correlation})
                 positions = pos_all[itr].cpu().numpy()
                 uniq = np.unique(positions)
                 for split, loss_kind in CONFIGS:
-                    U = torch.zeros(mainz.shape[1], RANK, device=DEV, requires_grad=True)
-                    opt = torch.optim.Adam([U], lr=LR)
+                    A = torch.zeros(RANK, device=DEV, requires_grad=True)
+                    opt = torch.optim.Adam([A], lr=LR)
                     torch.manual_seed(1234 + f)
                     for ep in range(EPOCHS):
                         rng = np.random.default_rng(ep * 31 + f)
@@ -154,9 +164,9 @@ def main():
                             break
                         si = torch.as_tensor(np.where(s_mask)[0])
                         qi = torch.as_tensor(np.where(q_mask)[0])
-                        xs, us = mainz[itr][si], mainz[itr][si] @ U
-                        xq, uq = mainz[itr][qi], mainz[itr][qi] @ U
-                        pred = krr(xs, us, sidez[itr][si], xq, uq, sidez[itr][qi], yz[si], dim)
+                        xs, us = mainz[itr][si], mainz[itr][si] @ W
+                        xq, uq = mainz[itr][qi], mainz[itr][qi] @ W
+                        pred = krr(xs, us, sidez[itr][si], xq, uq, sidez[itr][qi], yz[si], dim, A)
                         tq = yz[qi]
                         if len(torch.unique(tq)) < 3:
                             continue
@@ -164,23 +174,23 @@ def main():
                             loss = nn.functional.huber_loss(pred, tq, delta=1.0)
                         else:
                             loss = 1.0 - soft_spearman(pred, tq)
-                        loss = loss + PENALTY * (U.square().sum() / dim)
+                        loss = loss + PENALTY * A.square().sum()
                         opt.zero_grad()
                         loss.backward()
                         opt.step()
                         if ep in (0, 20, 40, EPOCHS - 1):
                             print(f"    {assay[:22]}/{scheme[:9]}/f{f} {split}_{loss_kind} ep{ep:3d} "
-                                  f"U_norm {float(U.detach().norm()):.4e} loss {float(loss):.4f}", flush=True)
+                                  f"|a| {float(A.detach().abs().sum()):.4e} loss {float(loss):.4f}", flush=True)
                     with torch.no_grad():
-                        xs, us = mainz[itr], mainz[itr] @ U
-                        xq, uq = mainz[ite], mainz[ite] @ U
-                        pred = krr(xs, us, sidez[itr], xq, uq, sidez[ite], yz, dim).cpu().numpy()
+                        xs, us = mainz[itr], mainz[itr] @ W
+                        xq, uq = mainz[ite], mainz[ite] @ W
+                        pred = krr(xs, us, sidez[itr], xq, uq, sidez[ite], yz, dim, A).cpu().numpy()
                     if len(np.unique(pred)) >= 3 and len(np.unique(tgt_te)) >= 3:
                         r = spearmanr(pred, tgt_te).correlation
                         if np.isfinite(r):
                             rows.append({"assay": assay, "scheme": scheme, "fold": f,
                                          "cfg": f"{split}_{loss_kind}", "r": r,
-                                         "u_norm": float(U.detach().norm())})
+                                         "a_norm": float(A.detach().abs().sum())})
         if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
@@ -194,8 +204,8 @@ def main():
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
         sc = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
         print(f"  SHARD {OFFSET} {cfg:18s} {sc:.6f} ({per.shape[0]} assays)", flush=True)
-    if "u_norm" in df:
-        print("  median U norm: " + str(float(df["u_norm"].dropna().median())), flush=True)
+    if "a_norm" in df:
+        print("  median |a|: " + str(float(df["a_norm"].dropna().median())), flush=True)
     print("METRIC_DONE", flush=True)
 
 
