@@ -149,8 +149,11 @@ def main():
                 positions = pos_all[itr].cpu().numpy()
                 uniq = np.unique(positions)
                 for split, loss_kind in CONFIGS:
-                    A = torch.zeros(RANK, device=DEV, requires_grad=True)
-                    opt = torch.optim.Adam([A], lr=LR)
+                    # a = softplus(b) >= 0, so the distance stays a valid squared Euclidean distance and the Gram
+                    # matrix is PSD. Starting b well negative makes the initial a small; the gradient through softplus
+                    # is small there but non-zero, unlike the quadratic parameterisation which was exactly flat.
+                    B = torch.full((RANK,), -5.0, device=DEV, requires_grad=True)
+                    opt = torch.optim.Adam([B], lr=LR)
                     torch.manual_seed(1234 + f)
                     for ep in range(EPOCHS):
                         rng = np.random.default_rng(ep * 31 + f)
@@ -172,6 +175,7 @@ def main():
                         qi = torch.as_tensor(np.where(q_mask)[0])
                         xs, us = mainz[itr][si], mainz[itr][si] @ W
                         xq, uq = mainz[itr][qi], mainz[itr][qi] @ W
+                        A = torch.nn.functional.softplus(B)
                         pred = krr(xs, us, sidez[itr][si], xq, uq, sidez[itr][qi], yz[si], dim, A)
                         tq = yz[qi]
                         if len(torch.unique(tq)) < 3:
@@ -186,17 +190,18 @@ def main():
                         opt.step()
                         if ep in (0, 20, 40, EPOCHS - 1):
                             print(f"    {assay[:22]}/{scheme[:9]}/f{f} {split}_{loss_kind} ep{ep:3d} "
-                                  f"|a| {float(A.detach().abs().sum()):.4e} loss {float(loss):.4f}", flush=True)
+                                  f"|a| {float(A.detach().sum()):.4e} loss {float(loss):.4f}", flush=True)
                     with torch.no_grad():
                         xs, us = mainz[itr], mainz[itr] @ W
                         xq, uq = mainz[ite], mainz[ite] @ W
-                        pred = krr(xs, us, sidez[itr], xq, uq, sidez[ite], yz, dim, A).cpu().numpy()
+                        pred = krr(xs, us, sidez[itr], xq, uq, sidez[ite], yz, dim,
+                                   torch.nn.functional.softplus(B)).cpu().numpy()
                     if len(np.unique(pred)) >= 3 and len(np.unique(tgt_te)) >= 3:
                         r = spearmanr(pred, tgt_te).correlation
                         if np.isfinite(r):
                             rows.append({"assay": assay, "scheme": scheme, "fold": f,
                                          "cfg": f"{split}_{loss_kind}", "r": r,
-                                         "a_norm": float(A.detach().abs().sum())})
+                                         "a_sum": float(torch.nn.functional.softplus(B).detach().sum())})
         if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
@@ -210,8 +215,8 @@ def main():
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
         sc = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
         print(f"  SHARD {OFFSET} {cfg:18s} {sc:.6f} ({per.shape[0]} assays)", flush=True)
-    if "a_norm" in df:
-        print("  median |a|: " + str(float(df["a_norm"].dropna().median())), flush=True)
+    if "a_sum" in df:
+        print("  median sum(a): " + str(float(df["a_sum"].dropna().median())), flush=True)
     print("METRIC_DONE", flush=True)
 
 
