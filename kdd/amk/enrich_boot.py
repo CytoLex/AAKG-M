@@ -26,7 +26,7 @@ u, cat = per["UniProt_ID"].values, per["coarse_selection_type"].values
 print(f"  base on all {len(per)}: {agg(per['base'].values, u, cat):.6f}", flush=True)
 rng = np.random.default_rng(20261203)
 for cfg in [c for c in per.columns if c not in ("base", "site_only")]:
-    both = per[["base", cfg]].dropna()
+    both = per.dropna(subset=["base", cfg])
     b, m = both["base"].values, both[cfg].values
     ub, cb = both["UniProt_ID"].values, both["coarse_selection_type"].values
     idx = np.arange(len(both))
