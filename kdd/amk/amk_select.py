@@ -172,14 +172,17 @@ def main():
                 if inner.sum() < 10 or (~inner).sum() < 10:
                     inner = rng.random(len(tr)) < 0.5
                 a_i, b_i = itr[torch.as_tensor(inner)], itr[torch.as_tensor(~inner)]
-                best, best_sub = -2.0, cands[0]
+                scored = []
                 for sub in cands:
                     pr = run(sub, blk, a_i, b_i, yz[torch.as_tensor(inner)], xyz, pos_idx)
                     if pr is None or len(np.unique(pr)) < 3:
                         continue
                     r = spearmanr(pr, y_all[tr][~inner]).correlation
-                    if np.isfinite(r) and r > best:
-                        best, best_sub = float(r), sub
+                    if np.isfinite(r):
+                        scored.append((float(r), sub))
+                scored.sort(reverse=True, key=lambda t: t[0])
+                best, best_sub = (scored[0][0], scored[0][1]) if scored else (-2.0, cands[0])
+                shortlist = [sub for _, sub in scored[:3]]
                 pred = run(best_sub, blk, itr, ite, yz, xyz, pos_idx)
                 if pred is None or len(np.unique(pred)) < 3:
                     continue
@@ -194,6 +197,19 @@ def main():
                                  "has_spatial": int("spatial" in best_sub), "has_main": int("main" in best_sub),
                                  "has_side": int("side" in best_sub), "r": float(r),
                                  "n_train": len(tr)})
+                if len(shortlist) > 1:
+                    preds = []
+                    for sub in shortlist:
+                        pp = run(sub, blk, itr, ite, yz, xyz, pos_idx)
+                        if pp is None or len(np.unique(pp)) < 3:
+                            continue
+                        preds.append(pp)
+                    if len(preds) > 1 and len(np.unique(tgt)) >= 3:
+                        avg = np.mean([pd.Series(p).rank().to_numpy() for p in preds], 0)
+                        rr = spearmanr(avg, tgt).correlation
+                        if np.isfinite(rr):
+                            rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": "top3_avg",
+                                         "r": float(rr)})
                 for fixed_name, fixed in (("all", cands[-1]), ("two", cands[0])):
                     pr = run(fixed, blk, itr, ite, yz, xyz, pos_idx)
                     if pr is None or len(np.unique(pr)) < 3 or len(np.unique(tgt)) < 3:
