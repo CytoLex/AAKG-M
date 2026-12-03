@@ -160,6 +160,7 @@ def main():
                 blk_names = ["main", "side", "struct"] if struct_b is not None else ["main", "side"]
                 blk_vals = {"main": main_b, "side": side_b, "struct": struct_b, "site": site_b}
                 for cfg in ("equal", "learned"):
+                    names_cfg = blk_names
                     if cfg == "equal":
                         w = [1.0 / len(names_cfg)] * len(names_cfg)
                         gtr = []
