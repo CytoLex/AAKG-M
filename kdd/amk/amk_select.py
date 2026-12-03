@@ -34,6 +34,8 @@ REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 AA = "ACDEFGHIKLMNPQRSTVWY"
+import os as _os
+SEED = int(_os.environ.get("AAKG_SEED", "0"))
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 _reuse_file = R / "kdd_out" / "struct_reuse" / "donor_map.json"
 REUSE = {}
@@ -120,7 +122,7 @@ def main():
     ref = pd.read_csv(REF).set_index("DMS_id")
     names = sorted(p.stem for p in SITE650.glob("*.npz") if (SITE / p.stem / "features.pt").is_file())
     assays = names[OFFSET:OFFSET + N_ASSAY]
-    print(f"this shard {len(assays)} | ridge {LAM}", flush=True)
+    print(f"this shard {len(assays)} | ridge {LAM} | seed {SEED}", flush=True)
     rows = []
     for k, assay in enumerate(assays):
         fp = torch.load(SITE / assay / "features.pt", map_location="cpu", weights_only=False)
@@ -184,7 +186,7 @@ def main():
                 yz = torch.from_numpy((yy - yy.mean()) / (yy.std() + 1e-12)).to(DEV).float()
                 pos_tr = pos_idx[tr]
                 uniq = np.unique(pos_tr)
-                rng = np.random.default_rng(7 + f)
+                rng = np.random.default_rng(7 + f + 1000 * SEED)
                 perm = rng.permutation(uniq)
                 inner = np.isin(pos_tr, perm[:max(1, len(perm) // 2)])
                 if inner.sum() < 10 or (~inner).sum() < 10:
@@ -244,7 +246,7 @@ def main():
     df = pd.DataFrame(rows)
     out = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239/kdd_out")
     out.mkdir(exist_ok=True)
-    df.to_csv(out / f"select_{OFFSET}.csv", index=False)
+    df.to_csv(out / f"select_{OFFSET}_s{SEED}.csv", index=False)
     print(f"rows {len(df)} | assays {df.assay.nunique()}", flush=True)
     for cfg, g in df.groupby("cfg"):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
