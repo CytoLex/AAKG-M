@@ -144,9 +144,9 @@ def main():
                         blocks["site650"] = site_b
                     else:
                         blocks["main"] = main_all
-                        if cfg in ("plus_site", "plus_both"):
+                        if cfg in ("plus_site", "plus_both", "plus_both_emb"):
                             blocks["site650"] = site_b
-                        if cfg in ("plus_delta", "plus_both"):
+                        if cfg in ("plus_delta", "plus_both", "plus_both_emb"):
                             blocks["delta650"] = delta_b
                     if cfg in ("plus_emb", "plus_both_emb") and emb_b is not None:
                         blocks["emb650"] = emb_b
