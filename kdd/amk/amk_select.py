@@ -35,6 +35,23 @@ SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 AA = "ACDEFGHIKLMNPQRSTVWY"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
+_reuse_file = R / "kdd_out" / "struct_reuse" / "donor_map.json"
+REUSE = {}
+if _reuse_file.is_file():
+    import json as _json
+    REUSE = _json.loads(_reuse_file.read_text())
+
+
+def struct_file(assay):
+    p = STRUCT / assay / "probability.pt"
+    if p.is_file():
+        return p
+    d = REUSE.get(assay, {}).get("donor")
+    if d:
+        q = STRUCT / d / "probability.pt"
+        if q.is_file():
+            return q
+    return None
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 LAM = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
 SPATIAL_SIGMAS = (5.0, 10.0, 20.0)
@@ -133,9 +150,10 @@ def main():
                "site": site650[torch.as_tensor(keep[ok])]}
         xyz = None
         pos_idx = pos_site[row]
-        if (STRUCT / assay / "probability.pt").is_file():
+        sf = struct_file(assay)
+        if sf is not None:
             try:
-                st = torch.load(STRUCT / assay / "probability.pt", map_location="cpu", weights_only=False)
+                st = torch.load(sf, map_location="cpu", weights_only=False)
                 q = torch.as_tensor(np.asarray(st["q"], np.float64)).float().to(DEV)
                 blk["struct"] = structural(q, pos_idx, [m[0] for m in mutant], [m[-1] for m in mutant])
                 xy = torch.as_tensor(np.asarray(st["xyz"], np.float64)).float().to(DEV)
