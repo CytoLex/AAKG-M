@@ -39,13 +39,17 @@ wild-type and mutant amino acids. Deleting both raises the official metric by 0.
 kernel normalisation (+0.0140 matched against +0.0155 confounded) and across an independent implementation. A shrinkage
 control — reducing their magnitude uniformly — is monotonically worse, so the problem is the term rather than its strength.
 
-**What we did not include, and why.** Keeping the closed-form fit, we tried to learn the metric itself: a low-rank,
-context-conditioned transform of the mutation representation, initialised at zero so the model starts exactly at the
-regression above. At the amplitude the design implies, the transform moves the prediction by a fraction of a percent and
-the metric does not move at all; sweeping the amplitude raises the score by at most **+0.0016**, positive in all four
-shards, and degrades when the amplitude is set too high. Six times smaller than the identity deletion and twenty-four
-times smaller than the representation choice, we report it as a negative result about where the information in this model
-actually sits.
+**What we did not include, and why.** Keeping the closed-form fit, we tried to learn the metric itself. Four
+implementation defects had to be removed before the attempt was measurable at all: a dense projection costing 2.7e10 flops
+per forward pass, a metric parameterised as `I + UUᵀ` whose gradient at the identity is exactly zero -- so the parameters
+never moved -- a factor-of-dimension mismatch that made a coefficient of 0.14 change the score by 5e-7, and unconstrained
+coefficients that broke positive-definiteness. With the metric written linearly in its coefficients on fixed unit probes,
+both terms normalised to parity and coefficients constrained non-negative, the parameters do move (median total
+coefficient 0.6, a perturbation of the same order as the base distance) and the change is **negative**:
+**−0.0016** under a position-isolated split with a rank objective and **−0.0022** under a random split with squared error,
+with **all eight configurations below the baseline they start from**. We report this as a negative result about where the
+information in this model actually sits: the closed-form fit at this sample size has no room for a learned geometry, and
+the gains available come from what the kernel is fed rather than from what it learns.
 
 **Result.** On 216 assays, the official evaluation script reports **0.639** for this predictor, against 0.623 for the
 configuration we had been using and 0.599 for the sequence-pooled alternative. Across split schemes it is 0.757 / 0.623 /
