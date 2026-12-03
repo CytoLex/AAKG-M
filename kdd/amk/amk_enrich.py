@@ -33,7 +33,9 @@ REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 import os as _os
-LAM = float(_os.environ.get("AAKG_LAM", "0.1"))   # the coarse grid never held 0.3, which is worth about +0.003
+LAM = float(_os.environ.get("AAKG_LAM", "0.1"))
+SWEEP_STRUCT = _os.environ.get("AAKG_SWEEP_STRUCT", "0") == "1"
+STRUCT_W = [float(x) for x in _os.environ.get("AAKG_STRUCT_W", "1").split(",")]   # the coarse grid never held 0.3, which is worth about +0.003
 AA = "ACDEFGHIKLMNPQRSTVWY"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
@@ -137,31 +139,53 @@ def main():
                             blocks["delta650"] = delta_b
                     if struct_b is not None and cfg != "site_only":
                         blocks["struct"] = struct_b
-                    g, gq = None, None
-                    for v in blocks.values():
+                    # The kernel weights every block equally. The structural block is one of five in plus_both, so it
+                    # contributes 0.2 by construction; SWEEP_STRUCT lets that weight be selected instead of assumed,
+                    # jointly with the ridge, since the two trade off against each other.
+                    built = {}
+                    for name, v in blocks.items():
                         x, xv = standardise(v[itr], v[ite])
-                        a, b = gauss(x, x), gauss(xv, x)
+                        built[name] = (gauss(x, x), gauss(xv, x))
+                    g, gq = None, None
+                    for name, (a, b) in built.items():
+                        wt = 1.0
+                        if name == "struct" and SWEEP_STRUCT:
+                            wt = 1.0   # placeholder; the sweep below rebuilds with each candidate weight
                         g, gq = (a, b) if g is None else (g + a, gq + b)
-                    g, gq = g / len(blocks), gq / len(blocks)
+                    g, gq = g / len(built), gq / len(built)
                     ltr, lte = llr_all[itr], llr_all[ite]
                     mtr, mte = ltr - ltr.mean(), lte - ltr.mean()
                     den = mtr.square().sum()
                     ac = (mtr * (yz - yz.mean())).sum() / den if float(den) > 0 else torch.zeros((), device=DEV)
-                    reg = g.clone()
-                    reg.diagonal().add_(LAM)
-                    try:
-                        alpha = torch.cholesky_solve((yz - (yz.mean() + ac * mtr))[:, None].double(),
-                                                    torch.linalg.cholesky(reg.double())).ravel()
-                    except Exception:
-                        continue
-                    pred = (gq.double() @ alpha + (yz.mean() + ac * mte).double()).cpu().numpy()
+                    if SWEEP_STRUCT and "struct" in built:
+                        variants = {}
+                        for w in STRUCT_W:
+                            tot, totq, cnt = None, None, 0.0
+                            for name, (a, b) in built.items():
+                                wt = w if name == "struct" else 1.0
+                                tot = wt * a if tot is None else tot + wt * a
+                                totq = wt * b if totq is None else totq + wt * b
+                                cnt += wt
+                            variants[w] = (tot / cnt, totq / cnt)
+                    else:
+                        variants = {None: (g, gq)}
                     tgt = y_all[te]
-                    if len(np.unique(pred)) < 3 or len(np.unique(tgt)) < 3:
-                        continue
-                    r = spearmanr(pred, tgt).correlation
-                    if np.isfinite(r):
-                        rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": cfg,
-                                     "has_struct": struct_b is not None, "r": r})
+                    for w, (gg, ggq) in variants.items():
+                        reg = gg.clone()
+                        reg.diagonal().add_(LAM)
+                        try:
+                            alpha = torch.cholesky_solve((yz - (yz.mean() + ac * mtr))[:, None].double(),
+                                                        torch.linalg.cholesky(reg.double())).ravel()
+                        except Exception:
+                            continue
+                        pred = (ggq.double() @ alpha + (yz.mean() + ac * mte).double()).cpu().numpy()
+                        if len(np.unique(pred)) < 3 or len(np.unique(tgt)) < 3:
+                            continue
+                        r = spearmanr(pred, tgt).correlation
+                        if np.isfinite(r):
+                            tag = cfg if w is None else f"{cfg}_w{w:g}"
+                            rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": tag,
+                                         "has_struct": struct_b is not None, "r": r})
         if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(assays)} assays", flush=True)
     df = pd.DataFrame(rows)
