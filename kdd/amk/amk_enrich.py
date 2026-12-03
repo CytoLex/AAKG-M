@@ -33,9 +33,7 @@ REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 import os as _os
-import os
-LAM = float(os.environ.get("KRR_LAM", "0.1"))
-AA = "ACDEFGHIKLMNPQRSTVWY"
+LAM = float(_os.environ.get("AAKG_LAM", "0.1"))
 SWEEP_STRUCT = _os.environ.get("AAKG_SWEEP_STRUCT", "0") == "1"
 STRUCT_W = [float(x) for x in _os.environ.get("AAKG_STRUCT_W", "1").split(",")]   # the coarse grid never held 0.3, which is worth about +0.003
 AA = "ACDEFGHIKLMNPQRSTVWY"
