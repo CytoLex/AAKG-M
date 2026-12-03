@@ -197,18 +197,21 @@ def main():
                                  "has_spatial": int("spatial" in best_sub), "has_main": int("main" in best_sub),
                                  "has_side": int("side" in best_sub), "r": float(r),
                                  "n_train": len(tr)})
-                if len(shortlist) > 1:
-                    preds = []
-                    for sub in shortlist:
-                        pp = run(sub, blk, itr, ite, yz, xyz, pos_idx)
-                        if pp is None or len(np.unique(pp)) < 3:
+                per_cand = {}
+                for sub in [x for _, x in scored]:
+                    pp = run(sub, blk, itr, ite, yz, xyz, pos_idx)
+                    if pp is None or len(np.unique(pp)) < 3:
+                        continue
+                    per_cand[sub] = pd.Series(pp).rank().to_numpy()
+                ranked = [per_cand[x] for _, x in scored if x in per_cand]
+                if len(ranked) > 1 and len(np.unique(tgt)) >= 3:
+                    for tag, k in (("top3_avg", 3), ("top5_avg", 5), ("allcand_avg", len(ranked))):
+                        sel = ranked[:k]
+                        if len(sel) < 2:
                             continue
-                        preds.append(pp)
-                    if len(preds) > 1 and len(np.unique(tgt)) >= 3:
-                        avg = np.mean([pd.Series(p).rank().to_numpy() for p in preds], 0)
-                        rr = spearmanr(avg, tgt).correlation
+                        rr = spearmanr(np.mean(sel, 0), tgt).correlation
                         if np.isfinite(rr):
-                            rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": "top3_avg",
+                            rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": tag,
                                          "r": float(rr)})
                 for fixed_name, fixed in (("all", cands[-1]), ("two", cands[0])):
                     pr = run(fixed, blk, itr, ite, yz, xyz, pos_idx)
