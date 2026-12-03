@@ -38,29 +38,32 @@ def agg(v, u, c):
 
 u = per["UniProt_ID"].astype(str).to_numpy()
 cat = per["coarse_selection_type"].astype(str).to_numpy()
-for c in ("two", "all", "selected", "Kermut"):
+for c in ("two", "all", "selected", "top3_avg", "Kermut"):
     if c in per:
         m = per[c].to_numpy(float)
         ok = np.isfinite(m)
         print(f"  {c:10s} {agg(m[ok], u[ok], cat[ok]):.6f}  ({int(ok.sum())} assays)", flush=True)
 
 rng = np.random.default_rng(20261204)
-for target in ("all", "Kermut"):
-    if target not in per:
+for source in ("selected", "top3_avg"):
+    if source not in per:
         continue
-    a = per["selected"].to_numpy(float)
-    t = per[target].to_numpy(float)
-    ok = np.isfinite(a) & np.isfinite(t)
-    idx = np.where(ok)[0]
-    diffs = []
-    for _ in range(N_BOOT):
-        pick = rng.choice(idx, size=len(idx), replace=True)
-        d = agg(a[pick], u[pick], cat[pick]) - agg(t[pick], u[pick], cat[pick])
-        if np.isfinite(d):
-            diffs.append(d)
-    diffs = np.array(diffs)
-    lo, hi = np.percentile(diffs, [2.5, 97.5])
-    pt = agg(a[ok], u[ok], cat[ok]) - agg(t[ok], u[ok], cat[ok])
-    print(f"  selected - {target:7s}: {pt:+.6f}  CI [{lo:+.6f}, {hi:+.6f}]  "
-          f"P(>0) {float((diffs > 0).mean()):.3f}  n={int(ok.sum())}", flush=True)
+    for target in ("all", "Kermut"):
+        if target not in per:
+            continue
+        a = per[source].to_numpy(float)
+        t = per[target].to_numpy(float)
+        ok = np.isfinite(a) & np.isfinite(t)
+        idx = np.where(ok)[0]
+        diffs = []
+        for _ in range(N_BOOT):
+            pick = rng.choice(idx, size=len(idx), replace=True)
+            d = agg(a[pick], u[pick], cat[pick]) - agg(t[pick], u[pick], cat[pick])
+            if np.isfinite(d):
+                diffs.append(d)
+        diffs = np.array(diffs)
+        lo, hi = np.percentile(diffs, [2.5, 97.5])
+        pt = agg(a[ok], u[ok], cat[ok]) - agg(t[ok], u[ok], cat[ok])
+        print(f"  {source:9s} - {target:7s}: {pt:+.6f}  CI [{lo:+.6f}, {hi:+.6f}]  "
+              f"P(>0) {float((diffs > 0).mean()):.3f}  n={int(ok.sum())}", flush=True)
 print("BOOT_SELECT_DONE", flush=True)
