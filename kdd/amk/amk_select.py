@@ -143,14 +143,17 @@ def main():
                     xyz = xy
             except Exception:
                 pass
-        cands = [("main", "side")]
+        # The first run always included main and side. This one lets the selection drop side, which is only nine
+        # dimensions and may not be paying for itself, and lets it keep the sequence block without it.
+        cands = [("main", "side"), ("main",)]
         if "struct" in blk:
-            cands.append(("main", "side", "struct"))
-        cands.append(("main", "side", "site"))
+            cands += [("main", "side", "struct"), ("main", "struct"), ("side", "struct")]
+        cands += [("main", "side", "site"), ("main", "site")]
         if "struct" in blk:
-            cands.append(("main", "side", "struct", "site"))
+            cands += [("main", "side", "struct", "site"), ("main", "struct", "site")]
             if xyz is not None:
-                cands.append(("main", "side", "struct", "site", "spatial"))
+                cands += [("main", "side", "struct", "site", "spatial"), ("main", "struct", "spatial")]
+        cands = [c for c in cands if all(b in blk or b == "spatial" for b in c)]
         for scheme in SCHEMES:
             fold = np.asarray(e[scheme], np.int64)[keep][ok]
             for f in range(5):
@@ -188,7 +191,8 @@ def main():
                     rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": "selected",
                                  "nblocks": len(best_sub), "has_site": int("site" in best_sub),
                                  "has_struct": int("struct" in best_sub),
-                                 "has_spatial": int("spatial" in best_sub), "r": float(r),
+                                 "has_spatial": int("spatial" in best_sub), "has_main": int("main" in best_sub),
+                                 "has_side": int("side" in best_sub), "r": float(r),
                                  "n_train": len(tr)})
                 for fixed_name, fixed in (("all", cands[-1]), ("two", cands[0])):
                     pr = run(fixed, blk, itr, ite, yz, xyz, pos_idx)
@@ -211,7 +215,8 @@ def main():
         print(f"  SHARD {OFFSET} {cfg:9s} {sc:.6f} ({per.shape[0]} assays)", flush=True)
     sel = df[df.cfg == "selected"]
     if len(sel):
-        print(f"  mean blocks chosen {sel['nblocks'].mean():.2f} | struct {sel['has_struct'].mean():.2f} | "
+        print(f"  mean blocks {sel['nblocks'].mean():.2f} | main {sel['has_main'].mean():.2f} | "
+              f"side {sel['has_side'].mean():.2f} | struct {sel['has_struct'].mean():.2f} | "
               f"site {sel['has_site'].mean():.2f} | spatial {sel['has_spatial'].mean():.2f}", flush=True)
         q = sel.dropna(subset=["n_train"]).groupby(pd.qcut(sel["n_train"], 4, duplicates="drop"))["nblocks"].mean()
         print("  blocks chosen by training-set size quartile: " + str({str(i): round(float(v), 2) for i, v in q.items()}),
