@@ -32,7 +32,9 @@ STRUCT = R / "cytolex-structure-D-full217-20261006-v1" / "probabilities"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-LAM, AA = 0.1, "ACDEFGHIKLMNPQRSTVWY"
+import os as _os
+LAM = float(_os.environ.get("AAKG_LAM", "0.1"))   # the coarse grid never held 0.3, which is worth about +0.003
+AA = "ACDEFGHIKLMNPQRSTVWY"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 CONFIGS = ("base", "plus_site", "plus_delta", "plus_both", "site_only")
