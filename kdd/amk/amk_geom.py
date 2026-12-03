@@ -220,7 +220,7 @@ def main():
                     if obs:
                         hit = sum(1 for pos, w in obs.items() if pseq.get(pos) == w)
                         if hit / len(obs) >= 0.90:
-                            geom_b = geometry(coords, burial_counts(coords), list(mutant))
+                            geom_b = geometry(coords, burial_counts(coords), list(mutant)).to(DEV)
         except Exception:
             geom_b = None
         struct_b = None
