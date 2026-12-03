@@ -24,7 +24,6 @@ import torch
 from scipy.stats import spearmanr
 
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
-POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
 SITE650 = R / "cytolex-aakg-s-1030-v1" / "emb650_site217"
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
@@ -39,7 +38,8 @@ STRUCT_W = [float(x) for x in _os.environ.get("AAKG_STRUCT_W", "1").split(",")] 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-CONFIGS = ("base", "plus_site", "plus_delta", "plus_both", "site_only")
+CONFIGS = ("base", "plus_site", "plus_delta", "plus_both", "site_only", "plus_emb", "plus_both_emb")
+POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
 
 
 def standardise(tr, ev):
@@ -109,6 +109,17 @@ def main():
         side_all = sraw["side"].float().to(DEV)[st6]
         site_b = site650[k6]
         delta_b = site650[k6] - wt650[k6]
+        # mean-pooled ESM-2 over the whole variant: a coarser view of the same protein, never used as an addition
+        emb_b = None
+        try:
+            pz = np.load(POOLED / f"{assay}.npz", allow_pickle=True)
+            p_mut = np.asarray(pz["mutant"]).astype(str)
+            pidx = {m: i for i, m in enumerate(p_mut)}
+            prow = np.array([pidx.get(m, -1) for m in mutant])
+            if (prow >= 0).all():
+                emb_b = torch.from_numpy(np.asarray(pz["mut"], np.float32)[prow]).to(DEV)
+        except Exception:
+            emb_b = None
         struct_b = None
         if (STRUCT / assay / "probability.pt").is_file():
             try:
@@ -137,6 +148,8 @@ def main():
                             blocks["site650"] = site_b
                         if cfg in ("plus_delta", "plus_both"):
                             blocks["delta650"] = delta_b
+                    if cfg in ("plus_emb", "plus_both_emb") and emb_b is not None:
+                        blocks["emb650"] = emb_b
                     if struct_b is not None and cfg != "site_only":
                         blocks["struct"] = struct_b
                     # The kernel weights every block equally. The structural block is one of five in plus_both, so it
