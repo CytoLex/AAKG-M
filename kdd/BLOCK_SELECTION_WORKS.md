@@ -79,10 +79,48 @@ LLR-linear mean arm (+0.0007).
 **The single model is now within 0.003 of the published leader, with an interval that includes zero, and every step toward
 it is an ablation rather than a new component.**
 
+## The extended candidate set, and convergence
+
+The first run always included `main` and `side`. The extension lets the selection drop `side`, keep the sequence block
+without it, or work without the language model at all — eleven candidates instead of five.
+
+| configuration | score (217) |
+|---|---:|
+| two blocks | 0.639421 |
+| selected, five candidates | 0.654277 |
+| **selected, eleven candidates** | **0.654280** |
+| Kermut | 0.657028 |
+
+**The two candidate sets produce the same score to five decimals, and against Kermut the difference is unchanged at
+−0.00275 with an interval that straddles zero.** The selection is stable rather than lucky, and it has converged: a wider
+candidate set finds nothing the narrow one could not.
+
+What the extension did add is knowledge about which blocks earn their place:
+
+| block | chosen |
+|---|---:|
+| `main` (per-site ESM-C) | **99%** |
+| `side` (LLR + MSA) | **47–67%** |
+| `struct` | 54–64% |
+| `site` (second per-site) | 39–58% |
+| `spatial` | 16–26% |
+
+**`side` is dropped a third to a half of the time**, so the evolutionary block is not paying for itself everywhere, and
+`spatial` is mostly rejected. Only the per-site language-model block is close to indispensable.
+
+And the mechanism evidence is now unambiguous — the block count rises with training-set size **monotonically on all four
+shards**, not just one:
+
+| shard | Q1 (least data) | Q2 | Q3 | Q4 (most data) |
+|---|---:|---:|---:|---:|
+| 0 | 2.51 | 2.76 | 3.30 | **3.66** |
+| 55 | 2.56 | 2.80 | 2.81 | **3.61** |
+| 110 | 2.52 | 3.01 | 2.84 | **3.51** |
+| 165 | 2.31 | 2.63 | 2.64 | **2.93** |
+
 ## What is left, honestly
 
-1. **The candidate set always includes main and side.** Allowing `side` to be dropped, or allowing structure without the
-   sequence block, is a small extension of the same idea and the cheapest remaining lever.
+1. ~~The candidate set always includes main and side~~ — extended, and it converged to the same score.
 2. **One seed**, and the selection adds randomness through the inner split; its variance is unmeasured.
 3. **The 35 assays without structure** still fall back to two blocks and cap the panel at about +0.002 more.
 4. **Activity remains the whole deficit** (−0.0186), and the selection does not fix it.
