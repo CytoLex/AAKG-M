@@ -38,17 +38,17 @@ def agg(v, u, c):
 
 u = per["UniProt_ID"].astype(str).to_numpy()
 cat = per["coarse_selection_type"].astype(str).to_numpy()
-for c in ("two", "all", "selected", "top3_avg", "Kermut"):
+for c in ("two", "all", "selected", "top3_avg", "top5_avg", "allcand_avg", "Kermut"):
     if c in per:
         m = per[c].to_numpy(float)
         ok = np.isfinite(m)
         print(f"  {c:10s} {agg(m[ok], u[ok], cat[ok]):.6f}  ({int(ok.sum())} assays)", flush=True)
 
 rng = np.random.default_rng(20261204)
-for source in ("selected", "top3_avg"):
+for source in ("selected", "top3_avg", "top5_avg", "allcand_avg"):
     if source not in per:
         continue
-    for target in ("all", "Kermut"):
+    for target in ("Kermut",):
         if target not in per:
             continue
         a = per[source].to_numpy(float)
