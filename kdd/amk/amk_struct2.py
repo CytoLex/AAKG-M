@@ -33,7 +33,8 @@ STRUCT = R / "cytolex-structure-D-full217-20261006-v1" / "probabilities"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-LAM = 0.1
+import os
+LAM = float(os.environ.get("KRR_LAM", "0.1"))
 AA = "ACDEFGHIKLMNPQRSTVWY"
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 OFFSET = int(sys.argv[2]) if len(sys.argv) > 2 else 0
