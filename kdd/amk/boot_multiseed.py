@@ -31,11 +31,18 @@ for (assay, scheme), g in b.groupby(["assay", "scheme"]):
         kr.append({"assay": assay, "r": r})
 kerm = pd.DataFrame(kr).groupby("assay")["r"].mean().rename("Kermut")
 
+# Each file holds one shard, so a seed's full panel is the concatenation of its four shards. Concatenating file-wise
+# instead leaves every assay NaN outside its own shard, which silently produces meaningless aggregates.
 seeds = []
-for f in sorted(SRC.glob("select_*_s*.csv")):
-    d = pd.read_csv(f)
-    seeds.append((f.name, d[d.cfg == "top5_avg"].groupby("assay")["r"].mean()))
-print(f"seed files: {[n for n, _ in seeds]}", flush=True)
+seed_ids = sorted({int(f.stem.rsplit("_s", 1)[1]) for f in SRC.glob("select_*_s*.csv")})
+for sd in seed_ids:
+    files = sorted(SRC.glob(f"select_*_s{sd}.csv"))
+    if not files:
+        continue
+    d = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    per = d[d.cfg == "top5_avg"].groupby("assay")["r"].mean()
+    seeds.append((f"seed{sd}", per))
+    print(f"  seed {sd}: {len(files)} shard files, {len(per)} assays", flush=True)
 if len(seeds) < 2:
     print("need at least two seeds", flush=True)
     raise SystemExit
