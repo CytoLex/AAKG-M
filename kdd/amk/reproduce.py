@@ -113,6 +113,17 @@ tab = per_seed[sorted(per_seed)[0]]
 tab = tab.join(kerm_unit.set_index(["assay", "scheme"]).rename(columns={"Kermut": "K"}), how="left")
 
 banner("PRIMARY RESULT")
+# Average the per-assay results across the three inner-split seeds before aggregating. Reporting one seed would be
+# cherry-picking; the spread across seeds is shown above and belongs in the claim.
+stack = []
+for sd in sorted(per_seed):
+    t = per_seed[sd]
+    stack.append(t["top5_avg"].rename(f"s{sd}"))
+multi = pd.concat(stack, axis=1)
+tab["top5_avg"] = multi.mean(axis=1)
+print(f"  seed-averaged over {len(stack)} seeds; per-seed spread "
+      f"{max(aggregate(*per_assay(per_seed[s], 'top5_avg')[:3]) for s in per_seed) - min(aggregate(*per_assay(per_seed[s], 'top5_avg')[:3]) for s in per_seed):.6f}",
+      flush=True)
 mv, u, cat, idx_a = per_assay(tab, "top5_avg")
 kv_a = tab["K"].groupby(level=0).mean().reindex(idx_a).to_numpy(float)
 ok = np.isfinite(mv) & np.isfinite(kv_a)
