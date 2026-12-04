@@ -56,7 +56,17 @@ for assay in picks:
             continue
         pred = pd.read_csv(out_path)
         joined = dms.merge(pred, on="mutant", how="inner").dropna(subset=["predicted_fitness"])
-        rho = spearmanr(joined["predicted_fitness"], joined["DMS_score"]).correlation
+        # per-fold Spearman, then mean over folds -- the official protocol, not one pooled correlation
+        fold_rhos = []
+        for f, g in joined.groupby("fold_random_5"):
+            if len(g) < 8 or len(np.unique(g["predicted_fitness"])) < 3 or len(np.unique(g["DMS_score"])) < 3:
+                continue
+            fr = spearmanr(g["predicted_fitness"], g["DMS_score"]).correlation
+            if np.isfinite(fr):
+                fold_rhos.append(fr)
+        rho = float(np.mean(fold_rhos))
+        pooled = spearmanr(joined["predicted_fitness"], joined["DMS_score"]).correlation
+        print(f"    per-fold mean {rho:.6f} | pooled {pooled:.6f} | folds {len(fold_rhos)}", flush=True)
         row = released[(released.assay == assay) & (released.scheme == "fold_random_5")]
         ref_val = float(row["method"].iloc[0]) if len(row) else float("nan")
         print(f"  {assay}: wrapper {rho:.6f} | released {ref_val:.6f} | "
