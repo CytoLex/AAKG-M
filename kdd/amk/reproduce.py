@@ -83,8 +83,16 @@ for sd in sorted(frames):
 
 
 def aggregate(values, u, c):
+    """Official order: mean over split schemes per assay, then mean within (UniProt, category), then over categories."""
     s = pd.DataFrame({"v": np.asarray(values, float), "u": np.asarray(u).astype(str), "c": np.asarray(c).astype(str)})
     return float(s.groupby(["u", "c"])["v"].mean().groupby(level=1).mean().mean())
+
+
+def per_assay(tab, col):
+    """Average the three split schemes per assay first, as the official metric does, and attach the grouping keys."""
+    d = tab[col].groupby(level=0).mean().to_frame("v")
+    d = d.join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna(subset=["UniProt_ID"])
+    return d["v"].to_numpy(float), d["UniProt_ID"].to_numpy(), d["coarse_selection_type"].to_numpy(), d.index
 
 
 banner("PANEL SCORE, BY CONFIGURATION AND SEED")
@@ -92,41 +100,35 @@ per_seed = {}
 for sd in sorted(frames):
     d = pd.concat(frames[sd], ignore_index=True)
     t = d.groupby(["cfg", "assay", "scheme"])["r"].mean().unstack(0)
-    t = t.join(ref[["UniProt_ID", "coarse_selection_type"]], on="assay").dropna(subset=["UniProt_ID"])
     per_seed[sd] = t
     row = []
     for cfg in ("selected", "top5_avg"):
         if cfg in t:
-            row.append(f"{cfg} {aggregate(t[cfg].to_numpy(float), t['UniProt_ID'], t['coarse_selection_type']):.6f}")
+            v, uu, cc, _ = per_assay(t, cfg)
+            f = np.isfinite(v)
+            row.append(f"{cfg} {aggregate(v[f], uu[f], cc[f]):.6f}")
     print(f"  seed {sd}: " + " | ".join(row), flush=True)
 
 tab = per_seed[sorted(per_seed)[0]]
 tab = tab.join(kerm_unit.set_index(["assay", "scheme"]).rename(columns={"Kermut": "K"}), how="left")
-pk = tab["K"].groupby(level=0).mean()
-print(f"\n  Kermut, same folds                        "
-      f"{aggregate(pk.reindex(tab.index.get_level_values(0)).to_numpy(float), tab['UniProt_ID'],
-                   tab['coarse_selection_type']):.6f}", flush=True)
 
 banner("PRIMARY RESULT")
-main = tab["top5_avg"]
-u = tab["UniProt_ID"].to_numpy()
-cat = tab["coarse_selection_type"].to_numpy()
-kv = tab["K"].to_numpy(float)
-ok = np.isfinite(main.to_numpy(float)) & np.isfinite(kv)
-mv = main.to_numpy(float)
-print(f"  method (top-5 averaged), 217 assays       {aggregate(mv[ok], u[ok], cat[ok]):.6f}", flush=True)
-print(f"  Kermut, same folds                        {aggregate(kv[ok], u[ok], cat[ok]):.6f}", flush=True)
+mv, u, cat, idx_a = per_assay(tab, "top5_avg")
+kv_a = tab["K"].groupby(level=0).mean().reindex(idx_a).to_numpy(float)
+ok = np.isfinite(mv) & np.isfinite(kv_a)
+print(f"  method (top-5 averaged), {int(ok.sum())} assays   {aggregate(mv[ok], u[ok], cat[ok]):.6f}", flush=True)
+print(f"  Kermut, same folds                        {aggregate(kv_a[ok], u[ok], cat[ok]):.6f}", flush=True)
 rng = np.random.default_rng(20261204)
 idx = np.where(ok)[0]
 diffs = []
 for _ in range(N_BOOT):
     pick = rng.choice(idx, size=len(idx), replace=True)
-    d = aggregate(mv[pick], u[pick], cat[pick]) - aggregate(kv[pick], u[pick], cat[pick])
+    d = aggregate(mv[pick], u[pick], cat[pick]) - aggregate(kv_a[pick], u[pick], cat[pick])
     if np.isfinite(d):
         diffs.append(d)
 diffs = np.array(diffs)
 lo, hi = np.percentile(diffs, [2.5, 97.5])
-pt = aggregate(mv[ok], u[ok], cat[ok]) - aggregate(kv[ok], u[ok], cat[ok])
+pt = aggregate(mv[ok], u[ok], cat[ok]) - aggregate(kv_a[ok], u[ok], cat[ok])
 print(f"  difference                                {pt:+.6f}", flush=True)
 print(f"  95% interval over assays                  [{lo:+.6f}, {hi:+.6f}]", flush=True)
 print(f"  fraction of resamples positive            {float((diffs > 0).mean()):.3f}", flush=True)
