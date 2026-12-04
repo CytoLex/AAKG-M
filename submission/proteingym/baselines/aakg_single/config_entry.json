@@ -1,0 +1,9 @@
+{
+  "aakg-single": {
+    "input_score_name": "predictions_fitness",
+    "label_name": "labels_fitness",
+    "location": "aakg_single",
+    "key": "mutated_sequence",
+    "model_type": "Embeddings - Augmented"
+  }
+}
