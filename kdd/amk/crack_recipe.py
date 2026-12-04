@@ -19,7 +19,7 @@ R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-25310854
 CACHE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 SEQ = R / "wt_fasta" / "target_seq.json"
-M600 = Path("/inspire/hdd/project/scientific-evidence-protocol/tangkezheng-253108540239/aakg_esmc_600m")
+M600 = Path("/inspire/hdd/project/scientific-evidence-protocol/tangkezheng-253108540239/biohub_esmc_600m")
 ASSAY = sys.argv[1] if len(sys.argv) > 1 else "MAFG_MOUSE_Tsuboyama_2023_1K1V"
 AA = "ACDEFGHIKLMNPQRSTVWY"
 
