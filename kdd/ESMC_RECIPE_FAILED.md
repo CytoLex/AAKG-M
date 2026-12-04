@@ -72,3 +72,48 @@ five library blockers cleared, and one decisive negative result.
 **Effort not spent on the thing that would have unblocked it: finding the original extraction code.** Every step here tried
 to reconstruct rather than recover, and reconstruction failed at the first real test. If this route is resumed, the first
 task is to locate that pipeline, not to try another assembly.
+
+
+---
+
+## Addendum: the recovery lead, and where it stalled
+
+After the reconstruction failed, the follow-up was to search the wider filesystem for the original pipeline rather than
+try another assembly. That found something useful and then stalled on installation.
+
+### The lead
+
+ProteinGym's own repository contains an **`evoscale` baseline** at
+`cytolex-aakg-s-1030-v1/proteingym_repo/proteingym/baselines/evoscale/compute_fitness.py`, and it scores mutations with
+ESM-C through the **`esm` package**, not through transformers:
+
+```python
+from esm.models.esmc import ESMC
+from esm.sdk.api import ESMProtein, LogitsConfig
+```
+
+with `model_type` options `esmc_300M`, `esmc_600M` and `esm3_open`, and a `window_size=1024` for long sequences.
+
+**That is almost certainly the route the cache came from**, and it explains two things that had looked unrelated: why the
+transformers port of ESM-C produced activations that matched nothing, and why the legacy `.pth` weights
+(`data/weights/esmc_600m_2024_12_v0.pth`, 2.2 GB, downloaded earlier) exist at all --- the `esm` package needs that format,
+which is exactly why its README points at it.
+
+### Where it stalled
+
+The `esm` package does not install from the available pypi mirror: `ModuleNotFoundError: No module named 'esm'` after the
+install, with its dependency resolution unmet. Two further obstacles would follow it: `ESMC.from_pretrained` takes a model
+name and resolves it through `huggingface_hub`, not a local path, so it needs `HF_ENDPOINT=https://hf-mirror.com`; and this
+container's CUDA driver (12080) is older than the installed torch expects, so the model would run on CPU.
+
+**None of those is fundamental** --- the mirror route works, the `.pth` weights are on disk, and one 41-residue sequence on
+CPU is trivial. It is an environment problem, and the next attempt should install `esm` from source or with
+`--no-deps` plus manual dependencies.
+
+### What this changes about the verdict
+
+**The reconstruction is still negative and still closed.** But the question "was the featurisation recoverable" is now
+**open with a specific answer pending**: the pipeline is identifiable (the evoscale baseline), and the only question is
+whether the `esm` package can be made to load in this environment.
+
+That is a materially better position than "the recipe is unrecoverable", and it is where the route should be picked up.
