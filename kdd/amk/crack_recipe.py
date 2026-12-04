@@ -41,8 +41,18 @@ def main():
     cfg = json.loads((M600 / "config.json").read_text())
     print("config keys with layer/hidden:", {k: v for k, v in cfg.items()
                                              if "layer" in k or "hidden" in k or "d_model" in k}, flush=True)
-    from transformers import AutoModelForMaskedLM
-    model = AutoModelForMaskedLM.from_pretrained(str(M600), trust_remote_code=True).eval()
+    from transformers import AutoModelForMaskedLM, AutoTokenizer
+    # the biohub checkpoint ships a remote-code shim that needs the esm package; transformers has a native ESMC port,
+    # so load without trust_remote_code and fall back to installing esm only if that fails
+    try:
+        model = AutoModelForMaskedLM.from_pretrained(str(M600)).eval()
+        tok = AutoTokenizer.from_pretrained(str(M600))
+    except Exception as e:
+        print("native port failed:", type(e).__name__, str(e)[:90], flush=True)
+        import subprocess
+        subprocess.run(["pip", "install", "-q", "esm"], check=False)
+        model = AutoModelForMaskedLM.from_pretrained(str(M600), trust_remote_code=True).eval()
+        tok = AutoTokenizer.from_pretrained(str(M600), trust_remote_code=True)
     try:
         model = model.to("cuda")
         dev = "cuda"
@@ -52,9 +62,6 @@ def main():
     d_model = getattr(model.config, "hidden_size", None) or getattr(model.config, "d_model", None)
     print(f"model: {n_layers} layers, d_model {d_model}, device {dev}", flush=True)
 
-    # tokenise the wild-type sequence as ESM-C expects
-    from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(str(M600), trust_remote_code=True)
     ids = tok(seq, return_tensors="pt").to(dev)
     with torch.no_grad():
         out = model(**ids, output_hidden_states=True)
