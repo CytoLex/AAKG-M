@@ -1,4 +1,9 @@
-"""Reproduce the reported number, with its provenance, in one command.
+"""REGENERATE the per-assay results from the raw experiment outputs on the cluster.
+
+This is the maintenance script, not the release reproduction. It reads the stored per-assay result files under
+the shared project filesystem and prints the same provenance block. **A reader checking the reported number does
+not need this and cannot run it** -- use `reproduce_selfcontained.py`, which works from
+`kdd/per_assay/final_method_vs_kermut.csv` and needs nothing else.
 
 Prints everything a reader needs to check the claim without reading any other document: the panel size and coverage, the
 fallback, the ridge strength, the seed, the per-assay results the panel number is aggregated from, the per-category and
@@ -7,7 +12,7 @@ per-split breakdown, and the paired bootstrap against Kermut recomputed on ident
 Works from the stored per-assay results, which are the release artefact. Regenerating them from raw features is the job of
 the experiment scripts; this script is what makes the number checkable.
 
-Usage: python3 reproduce.py <kdd_out dir>
+Usage (on the cluster only): python3 regenerate_on_cluster.py <kdd_out dir>
 """
 import sys
 from pathlib import Path

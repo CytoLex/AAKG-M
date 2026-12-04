@@ -11,13 +11,16 @@
 | `UniProt_ID`, `coarse_selection_type` | grouping keys for the official aggregation |
 
 **This file is the release artefact for the reported number.** `kdd/amk/reproduce_selfcontained.py` computes everything from
-it with no further inputs:
+it with no further inputs, verified from a fresh clone:
 
 ```
 python3 kdd/amk/reproduce_selfcontained.py
 ```
 
 which prints the panel score, the paired bootstrap against Kermut, and the breakdowns by split scheme and by category.
+
+`kdd/amk/regenerate_on_cluster.py` is the maintenance script that rebuilds this artefact from the raw experiment outputs on
+the shared cluster filesystem. A reader does not need it and cannot run it.
 
 ## What the numbers are
 
