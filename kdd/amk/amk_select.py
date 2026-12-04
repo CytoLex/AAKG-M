@@ -37,6 +37,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 AA = "ACDEFGHIKLMNPQRSTVWY"
 import os as _os
 SEED = int(_os.environ.get("AAKG_SEED", "0"))
+INNER_REPS = int(_os.environ.get("AAKG_INNER_REPS", "3"))
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
 _reuse_file = R / "kdd_out" / "struct_reuse" / "donor_map.json"
 REUSE = {}
@@ -199,20 +200,24 @@ def main():
                 yz = torch.from_numpy((yy - yy.mean()) / (yy.std() + 1e-12)).to(DEV).float()
                 pos_tr = pos_idx[tr]
                 uniq = np.unique(pos_tr)
-                rng = np.random.default_rng(7 + f + 1000 * SEED)
-                perm = rng.permutation(uniq)
-                inner = np.isin(pos_tr, perm[:max(1, len(perm) // 2)])
-                if inner.sum() < 10 or (~inner).sum() < 10:
-                    inner = rng.random(len(tr)) < 0.5
-                a_i, b_i = itr[torch.as_tensor(inner)], itr[torch.as_tensor(~inner)]
-                scored = []
-                for sub in cands:
-                    pr = run(sub, blk, a_i, b_i, yz[torch.as_tensor(inner)], xyz, pos_idx)
-                    if pr is None or len(np.unique(pr)) < 3:
-                        continue
-                    r = spearmanr(pr, y_all[tr][~inner]).correlation
-                    if np.isfinite(r):
-                        scored.append((float(r), sub))
+                acc = {}
+                for rep in range(INNER_REPS):
+                    rng = np.random.default_rng(7 + f + 1000 * SEED + 97 * rep)
+                    perm = rng.permutation(uniq)
+                    inner = np.isin(pos_tr, perm[:max(1, len(perm) // 2)])
+                    if inner.sum() < 10 or (~inner).sum() < 10:
+                        inner = rng.random(len(tr)) < 0.5
+                    a_i, b_i = itr[torch.as_tensor(inner)], itr[torch.as_tensor(~inner)]
+                    for sub in cands:
+                        pr = run(sub, blk, a_i, b_i, yz[torch.as_tensor(inner)], xyz, pos_idx)
+                        if pr is None or len(np.unique(pr)) < 3:
+                            continue
+                        r = spearmanr(pr, y_all[tr][~inner]).correlation
+                        if np.isfinite(r):
+                            acc.setdefault(sub, []).append(float(r))
+                scored = [(float(np.mean(v)), sub) for sub, v in acc.items() if len(v) == INNER_REPS]
+                if not scored:
+                    scored = [(float(np.mean(v)), sub) for sub, v in acc.items()]
                 scored.sort(reverse=True, key=lambda t: t[0])
                 best, best_sub = (scored[0][0], scored[0][1]) if scored else (-2.0, cands[0])
                 shortlist = [sub for _, sub in scored[:3]]
