@@ -27,6 +27,7 @@ from scipy.stats import spearmanr
 
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
 SITE650 = R / "cytolex-aakg-s-1030-v1" / "emb650_site217"
+POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 STRUCT = R / "cytolex-structure-D-full217-20261006-v1" / "probabilities"
@@ -138,6 +139,10 @@ def main():
         if len(keep) < 10:
             continue
         mutant, y_all = e_mut[keep], y650[keep]
+        pn = np.load(POOLED / f"{assay}.npz", allow_pickle=True)
+        p_mut = np.asarray(pn["mutant"]).astype(str)
+        p_idx = {m: i for i, m in enumerate(p_mut)}
+        pooled_all = torch.from_numpy(np.asarray(pn["mut"], np.float32)).to(DEV)
         row = np.array([idx[m] for m in mutant])
         sraw = torch.load(SIDE / f"{assay}.pt", map_location="cpu", weights_only=False)
         sidx = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
@@ -147,9 +152,12 @@ def main():
             continue
         mutant, y_all = mutant[ok], y_all[ok]
         row = row[ok]
+        prow = np.array([p_idx.get(m, -1) for m in mutant])
         blk = {"main": main_all[torch.as_tensor(row)],
                "side": sraw["side"].float().to(DEV)[torch.as_tensor(srow[ok])],
                "site": site650[torch.as_tensor(keep[ok])]}
+        if (prow >= 0).all():
+            blk["pool"] = pooled_all[torch.as_tensor(prow)]
         xyz = None
         pos_idx = pos_site[row]
         sf = struct_file(assay)
@@ -169,8 +177,13 @@ def main():
         if "struct" in blk:
             cands += [("main", "side", "struct"), ("main", "struct"), ("side", "struct")]
         cands += [("main", "side", "site"), ("main", "site")]
+        if "pool" in blk:
+            cands += [("main", "side", "pool"), ("main", "pool"), ("side", "pool")]
         if "struct" in blk:
             cands += [("main", "side", "struct", "site"), ("main", "struct", "site")]
+            if "pool" in blk:
+                cands += [("main", "side", "struct", "pool"), ("main", "struct", "pool"),
+                          ("main", "pool", "site")]
             if xyz is not None:
                 cands += [("main", "side", "struct", "site", "spatial"), ("main", "struct", "spatial")]
         cands = [c for c in cands if all(b in blk or b == "spatial" for b in c)]
@@ -215,7 +228,7 @@ def main():
                                  "nblocks": len(best_sub), "has_site": int("site" in best_sub),
                                  "has_struct": int("struct" in best_sub),
                                  "has_spatial": int("spatial" in best_sub), "has_main": int("main" in best_sub),
-                                 "has_side": int("side" in best_sub), "r": float(r),
+                                 "has_side": int("side" in best_sub), "has_pool": int("pool" in best_sub), "r": float(r),
                                  "n_train": len(tr)})
                 per_cand = {}
                 for sub in [x for _, x in scored]:
@@ -256,7 +269,7 @@ def main():
     if len(sel):
         print(f"  mean blocks {sel['nblocks'].mean():.2f} | main {sel['has_main'].mean():.2f} | "
               f"side {sel['has_side'].mean():.2f} | struct {sel['has_struct'].mean():.2f} | "
-              f"site {sel['has_site'].mean():.2f} | spatial {sel['has_spatial'].mean():.2f}", flush=True)
+              f"site {sel['has_site'].mean():.2f} | pool {sel['has_pool'].mean():.2f} | spatial {sel['has_spatial'].mean():.2f}", flush=True)
         q = sel.dropna(subset=["n_train"]).groupby(pd.qcut(sel["n_train"], 4, duplicates="drop"))["nblocks"].mean()
         print("  blocks chosen by training-set size quartile: " + str({str(i): round(float(v), 2) for i, v in q.items()}),
               flush=True)
