@@ -134,13 +134,31 @@ def main():
                     except Exception:
                         continue
                     kern = (gq.double() @ alpha).cpu().numpy()
-                    probe = (Z[ite] @ w).detach().cpu().numpy()
-                    # blend: the probe as one more block
-                    gb = (g + gauss(probe[None, :].repeat(len(tr), 1), probe[None, :].repeat(len(tr), 1))) if False else None
+                    Ztr, Zte = Z[itr], Z[ite]
+                    probe_tr = (Ztr @ w).detach()
+                    probe_te = (Zte @ w).detach().cpu().numpy()
+                    # The probe is fitted on OTHER assays, so it is information the per-assay kernel cannot have. The
+                    # question is whether it adds as a prior mean: fit a, b on the target's training rows only, then
+                    # centre the kernel on it.
+                    pc = probe_tr - probe_tr.mean()
+                    denom = float(pc.square().sum())
+                    ac = float((pc * (yz - yz.mean())).sum() / denom) if denom > 1e-9 else 0.0
+                    m_tr = yz.mean() + ac * pc
+                    m_te = torch.from_numpy(yz.mean().item() + ac * (probe_te - float(probe_tr.mean()))).float().to(DEV)
+                    reg2 = g.clone().double(); reg2.diagonal().add_(0.3)
+                    try:
+                        alpha2 = torch.cholesky_solve((yz - m_tr).double()[:, None],
+                                                      torch.linalg.cholesky(reg2)).ravel()
+                        blended = (gq.double() @ alpha2).cpu().numpy() + m_te.double().cpu().numpy()
+                    except Exception:
+                        blended = None
                     tgt = y_a[te]
                     if len(np.unique(tgt)) < 3:
                         continue
-                    for name, pred in (("kernel", kern), ("probe", probe)):
+                    variants = [("kernel", kern), ("probe", probe_te)]
+                    if blended is not None:
+                        variants.append(("blended", blended))
+                    for name, pred in variants:
                         r = spearmanr(pred, tgt).correlation
                         if np.isfinite(r):
                             rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": name, "r": float(r)})
