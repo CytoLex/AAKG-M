@@ -25,10 +25,8 @@ SHIFT = -1
 WINDOW = 8
 
 
-def main():
-    assay = sys.argv[1]
-    out = Path(sys.argv[2])
-    out.mkdir(parents=True, exist_ok=True)
+def extract_one(assay, out, model=None):
+    """One assay, reusing a loaded model when the caller has one."""
     seq = json.loads(SEQ.read_text())[assay]
     side = torch.load(SIDE / f"{assay}.pt", map_location="cpu", weights_only=False)
     muts = [str(m) for m in side["mutants"]]
