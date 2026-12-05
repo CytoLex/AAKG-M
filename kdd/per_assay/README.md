@@ -1,17 +1,21 @@
 # Per-assay results for the final method against Kermut
 
-`final_method_vs_kermut.csv` — 3,249 rows, one per (assay, split scheme), 217 assays, three official splits.
+`final_method_vs_kermut.csv` — 3,249 rows, **one per (assay, split scheme, fold)**, 217 assays, three official
+splits, five folds. Six (assay, scheme) pairs carry four folds rather than five, which is why the row count is
+216 × 15 + 1 × 9 = 3,249 rather than 217 × 15.
 
 | column | content |
 |---|---|
 | `assay` | ProteinGym DMS identifier |
+| `fold` | not a column; each (assay, scheme) appears once per fold, so any aggregation must average the folds first |
 | `scheme` | `fold_random_5`, `fold_modulo_5` or `fold_contiguous_5` |
 | `method` | Spearman for this method on the held-out fold, **averaged across the three inner-split seeds** |
 | `Kermut` | Spearman for Kermut on the same variants and the same fold, recomputed from the released out-of-fold bundle |
 | `UniProt_ID`, `coarse_selection_type` | grouping keys for the official aggregation |
 
 **This file is the release artefact for the reported number.** `kdd/amk/reproduce_selfcontained.py` computes everything from
-it with no further inputs, verified from a fresh clone:
+it with no further inputs, verified from a fresh clone. It averages the folds within each (assay, scheme) before anything
+else, which is the official order:
 
 ```
 python3 kdd/amk/reproduce_selfcontained.py

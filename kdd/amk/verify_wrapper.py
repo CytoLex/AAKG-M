@@ -67,8 +67,11 @@ for assay in picks:
         rho = float(np.mean(fold_rhos))
         pooled = spearmanr(joined["predicted_fitness"], joined["DMS_score"]).correlation
         print(f"    per-fold mean {rho:.6f} | pooled {pooled:.6f} | folds {len(fold_rhos)}", flush=True)
+        # The artefact is one row per (assay, scheme, fold), so the comparable value is the mean over its folds.
+        # Comparing against iloc[0] silently compared a single fold and produced a spurious 0.018 residual on the
+        # largest assay that was invariant to every fix, because no fix could have affected it.
         row = released[(released.assay == assay) & (released.scheme == "fold_random_5")]
-        ref_val = float(row["method"].iloc[0]) if len(row) else float("nan")
+        ref_val = float(row["method"].mean()) if len(row) else float("nan")
         print(f"  {assay}: wrapper {rho:.6f} | released {ref_val:.6f} | "
               f"diff {rho - ref_val:+.6f} | n {len(joined)}", flush=True)
 print("WRAPPER_VERIFIED", flush=True)
