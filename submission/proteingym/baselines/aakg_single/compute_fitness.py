@@ -168,56 +168,65 @@ def build_blocks(args, dms, reuse):
 
 
 def candidates(blocks, xyz):
+    """The candidate subsets, in the same order and with the same membership as the experiment (`amk_select.py`).
+
+    An earlier version of this function omitted five of them, which changed both the selected configuration and the top-five
+    average. Names here are `seq`/`evo`/`site2`/`pool`/`struct`/`spatial` for the experiment's
+    `main`/`side`/`site`/`pool`/`struct`/`spatial`.
+    """
     c = [("seq", "evo"), ("seq",)]
     if "struct" in blocks:
-        c += [("seq", "evo", "struct"), ("seq", "struct")]
+        c += [("seq", "evo", "struct"), ("seq", "struct"), ("evo", "struct")]
+    c += [("seq", "evo", "site2"), ("seq", "site2")]
     if "pool" in blocks:
-        c += [("seq", "evo", "pool"), ("seq", "pool")]
-    if "site2" in blocks:
-        c += [("seq", "evo", "site2"), ("seq", "site2")]
+        c += [("seq", "evo", "pool"), ("seq", "pool"), ("evo", "pool")]
     if "struct" in blocks:
         c += [("seq", "evo", "struct", "site2"), ("seq", "struct", "site2")]
         if "pool" in blocks:
-            c += [("seq", "evo", "struct", "pool")]
+            c += [("seq", "evo", "struct", "pool"), ("seq", "struct", "pool"),
+                  ("seq", "pool", "site2")]
         if xyz is not None:
-            c += [("seq", "evo", "struct", "site2", "spatial")]
+            c += [("seq", "evo", "struct", "site2", "spatial"), ("seq", "struct", "spatial")]
     return [s for s in c if all(b in blocks or b == "spatial" for b in s)]
 
 
-def fit_and_predict(blocks, llr, pos, xyz, train_idx, test_idx, seed=0):
+def fit_and_predict(blocks, llr, pos, xyz, train_idx, test_idx, seeds):
+    """Select (subset, ridge) by inner cross-validation, then average the rank predictions over the seeds and top five."""
     y = torch.as_tensor(blocks["_y"], device=DEV)[train_idx]
     yz = (y - y.mean()) / (y.std() + 1e-12)
     cands = candidates(blocks, xyz)
-    acc = {}
-    for rep in range(INNER_REPS):
-        rng = np.random.default_rng(7 + seed + 97 * rep)
-        uniq = np.unique(pos[train_idx])
-        perm = rng.permutation(uniq)
-        inner = np.isin(pos[train_idx], perm[: max(1, len(perm) // 2)])
-        if inner.sum() < 10 or (~inner).sum() < 10:
-            inner = rng.random(len(train_idx)) < 0.5
-        a_i = torch.as_tensor(np.where(inner)[0])
-        b_i = torch.as_tensor(np.where(~inner)[0])
-        for sub in cands:
-            g, gq = kernel_of(sub, blocks, train_idx[a_i], train_idx[b_i], xyz, pos)
-            pred = solve(g, gq, yz[a_i], RIDGE)
-            if pred is None or len(np.unique(pred)) < 3:
-                continue
-            r = spearmanr(pred, blocks["_y"][train_idx[b_i]]).correlation
-            if np.isfinite(r):
-                acc.setdefault(sub, []).append(float(r))
-    scored = sorted(((float(np.mean(v)), sub) for sub, v in acc.items()), reverse=True)
-    if not scored:
-        scored = [(0.0, cands[0])]
-    preds = []
-    for _, sub in scored[:5]:
-        g, gq = kernel_of(sub, blocks, train_idx, test_idx, xyz, pos)
-        pred = solve(g, gq, yz, RIDGE)
-        if pred is not None and len(np.unique(pred)) >= 3:
-            preds.append(pd.Series(pred).rank().to_numpy())
-    if not preds:
+    all_preds = []
+    for seed in seeds:
+        acc = {}
+        for rep in range(INNER_REPS):
+            rng = np.random.default_rng(7 + seed + 97 * rep)
+            uniq = np.unique(pos[train_idx])
+            perm = rng.permutation(uniq)
+            inner = np.isin(pos[train_idx], perm[: max(1, len(perm) // 2)])
+            if inner.sum() < 10 or (~inner).sum() < 10:
+                inner = rng.random(len(train_idx)) < 0.5
+            a_i = torch.as_tensor(np.where(inner)[0])
+            b_i = torch.as_tensor(np.where(~inner)[0])
+            for sub in cands:
+                g, gq = kernel_of(sub, blocks, train_idx[a_i], train_idx[b_i], xyz, pos)
+                for lam in LAM_GRID:
+                    pred = solve(g, gq, yz[a_i], lam)
+                    if pred is None or len(np.unique(pred)) < 3:
+                        continue
+                    r = spearmanr(pred, blocks["_y"][train_idx[b_i]]).correlation
+                    if np.isfinite(r):
+                        acc.setdefault((sub, lam), []).append(float(r))
+        scored = sorted(((float(np.mean(v)), k) for k, v in acc.items()), reverse=True)
+        if not scored:
+            scored = [(0.0, (cands[0], RIDGE))]
+        for _, (sub, lam) in scored[:5]:
+            g, gq = kernel_of(sub, blocks, train_idx, test_idx, xyz, pos)
+            pred = solve(g, gq, yz, lam)
+            if pred is not None and len(np.unique(pred)) >= 3:
+                all_preds.append(pd.Series(pred).rank().to_numpy())
+    if not all_preds:
         raise SystemExit("all candidates failed to solve")
-    return np.mean(preds, 0)
+    return np.mean(all_preds, 0)
 
 
 def main():
@@ -232,6 +241,7 @@ def main():
     ap.add_argument("--pooled_dir", default="")
     ap.add_argument("--site2_dir", default="")
     ap.add_argument("--struct_reuse", default="", help="json donor map for assays without their own asset")
+    ap.add_argument("--seeds", default="0,1,2", help="inner-split seeds averaged, comma separated")
     a = ap.parse_args()
 
     dms = pd.read_csv(a.dms_file)
@@ -243,13 +253,14 @@ def main():
     blocks["_y"] = np.asarray(dms["DMS_score"].to_numpy(float))[rows]
     fold = np.asarray(dms[a.fold_column].to_numpy(int))[rows]
 
+    seeds = [int(x) for x in a.seeds.split(",")]
     pred = np.full(len(mutants), np.nan)
     for f in sorted(set(fold.tolist())):
         train_idx = torch.as_tensor(np.where(fold != f)[0])
         test_idx = torch.as_tensor(np.where(fold == f)[0])
         if len(train_idx) < 20 or len(test_idx) < 3:
             continue
-        pred[test_idx.cpu().numpy()] = fit_and_predict(blocks, llr, pos, xyz, train_idx, test_idx)
+        pred[test_idx.cpu().numpy()] = fit_and_predict(blocks, llr, pos, xyz, train_idx, test_idx, seeds)
     out = pd.DataFrame({"mutant": mutants, "predicted_fitness": pred})
     out.to_csv(a.out, index=False)
     print(f"{a.assay}: wrote {len(out)} predictions to {a.out}")
