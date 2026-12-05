@@ -161,6 +161,7 @@ def main():
             blk["pool"] = pooled_all[torch.as_tensor(prow)]
         xyz = None
         pos_idx = pos_site[row]
+        dist_b = None
         sf = struct_file(assay)
         if sf is not None:
             try:
@@ -170,6 +171,11 @@ def main():
                 xy = torch.as_tensor(np.asarray(st["xyz"], np.float64)).float().to(DEV)
                 if xy.shape[0] > int(pos_idx.max()):
                     xyz = xy
+                    # global structural context: nearest residues in 3D plus the spread of distances to the whole chain
+                    dmat = (xy[torch.as_tensor(pos_idx)][:, None, :] - xy[None, :, :]).norm(dim=2)
+                    nearest = torch.sort(dmat, 1).values[:, 1:9]
+                    dist_b = torch.cat([nearest, dmat.mean(1, keepdim=True), dmat.std(1, keepdim=True)], 1)
+                    blk["dist"] = dist_b
             except Exception:
                 pass
         # The first run always included main and side. This one lets the selection drop side, which is only nine
@@ -180,6 +186,9 @@ def main():
         cands += [("main", "side", "site"), ("main", "site")]
         if "pool" in blk:
             cands += [("main", "side", "pool"), ("main", "pool"), ("side", "pool")]
+        if "dist" in blk:
+            cands += [("main", "side", "dist"), ("main", "dist"),
+                      ("main", "side", "struct", "dist")]
         if "struct" in blk:
             cands += [("main", "side", "struct", "site"), ("main", "struct", "site")]
             if "pool" in blk:
