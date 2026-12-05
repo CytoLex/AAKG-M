@@ -14,7 +14,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import torch
 
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
@@ -56,7 +55,7 @@ def main():
     off = L - len(seq)
     print(f"d_model {d}, tokens {L}, offset {off}", flush=True)
 
-    feats = np.zeros((n, 9 * d), np.float16)
+    feats = torch.zeros(n, 9 * d, dtype=torch.float16)
     for i, mm in enumerate(muts):
         s = list(seq)
         for p in str(mm).split(":"):
@@ -78,11 +77,11 @@ def main():
         blocks = [site_wt, site_mut, site_mut - site_wt,
                   win_wt, win_mut, win_mut - win_wt,
                   win_mut - win_wt, win_mut - win_wt, win_mut - win_wt]
-        feats[i] = torch.cat(blocks).numpy().astype(np.float16)
+        feats[i] = torch.cat(blocks).to(torch.float16)
         if (i + 1) % 100 == 0:
             print(f"  {i+1}/{n}", flush=True)
-    path = out / f"{assay}.npy"
-    np.save(path, feats)
+    path = out / f"{assay}.pt"
+    torch.save(feats, path)
     print(f"saved {path} shape {feats.shape}", flush=True)
     print("EXTRACT_DONE", flush=True)
 
