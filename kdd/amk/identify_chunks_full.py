@@ -104,6 +104,19 @@ def main():
             views[(li, shift, "mut")] = (ii, at)
             views[(li, shift, "wt")] = (ii, wtv)
             views[(li, shift, "delta")] = (ii, at - wtv)
+            # neighbourhood means: the cache's own encoder X uses +/-4 windows, so the remaining six chunks are
+            # plausibly the same three views averaged over a local window
+            for k in (1, 2, 4, 8):
+                acc, accw = [], []
+                for i in ii:
+                    lo, hi = max(0, posv[i] + shift - k), min(L, posv[i] + shift + k + 1)
+                    acc.append(M[i, lo:hi, :].mean(0))
+                    accw.append(W[lo:hi, :].mean(0))
+                nbhd = torch.stack(acc).float()
+                nbw = torch.stack(accw).float()
+                views[(li, shift, f"nbhd{k}_mut")] = (ii, nbhd)
+                views[(li, shift, f"nbhd{k}_wt")] = (ii, nbw)
+                views[(li, shift, f"nbhd{k}_delta")] = (ii, nbhd - nbw)
     print("views", len(views), flush=True)
 
     print("\nchunk  view        layer shift  cos", flush=True)
