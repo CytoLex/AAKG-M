@@ -35,7 +35,7 @@ SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-PROJ = 256          # fixed random projection width
+PROJ = int(os.environ.get("AAKG_PROJ", "256"))   # fixed random projection width; 256 was a lossy view, sweep it
 LAM_PROBE = 1.0     # ridge on the cross-assay pool
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 
@@ -62,7 +62,7 @@ def main():
     rng = np.random.default_rng(20261205)
 
     # one fixed projection shared by every assay, so the probe lives in one basis
-    P = torch.from_numpy(rng.standard_normal((10368, PROJ)).astype(np.float32) / np.sqrt(10368)).to(DEV)
+    P = torch.from_numpy(rng.standard_normal((10368, PROJ)).astype(np.float32) / np.sqrt(PROJ)).to(DEV)
 
     # build the cross-assay pool once: every assay except the targets of this shard
     poolX, poolY = [], []
