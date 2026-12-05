@@ -12,6 +12,24 @@ per held-out fold then averaged, which is the official protocol.
 **The wrapper works.** Every score lands in the published range for its assay, none is implausible, and no fold fails to
 solve.
 
+## After the three fixes the bias disappears but the verification does not pass
+
+The candidate list was missing five subsets, the ridge was fixed rather than selected per fold, and only one inner-split seed
+was averaged. All three are now fixed and the same three assays rerun:
+
+| assay | wrapper | released | difference | before the fixes |
+|---|---:|---:|---:|---:|
+| SR43C_ARATH | 0.941337 | 0.944352 | **−0.0030** | −0.0081 |
+| FKBP3_HUMAN | 0.878531 | 0.866373 | **+0.0122** | −0.0056 |
+| KKA2_KLEPN | 0.809636 | 0.827503 | **−0.0179** | −0.0171 |
+
+**The systematic downward bias is gone** — one assay is now within seed noise at −0.003, and the signs are mixed. That is
+progress and it is not a pass. Two of three remain outside what seed variation explains, and the largest assay is unchanged
+at −0.018 through both fixes, which suggests its residual has a different cause.
+
+**The differences are now bidirectional, which is more consistent with configuration variance than with a bug** — but
+"consistent with" is not "shown to be", and I have not identified the remaining cause.
+
 ## It is not an exact reproduction, and the residual is only partly explained
 
 `compute_fitness.py` averages over **one** inner-split seed; the released artefact averages over **three**. That accounts
@@ -40,7 +58,7 @@ aggregation-order error has produced a plausible but wrong number, and the secon
 |---|---|---|
 | `compute_fitness.py` written | yes | yes |
 | runs end to end on real assays | no | **yes, three assays** |
-| reproduces the released numbers | — | **within 0.006 to 0.017, not exactly** |
+| reproduces the released numbers | — | **within ±0.018, signs mixed, one of three inside seed noise** |
 | Dockerfile, model card, feature shipping | no | no |
 
 **The wrapper is a working predictor and a faithful description of the method. It is not yet a verified reproduction**, and
@@ -52,6 +70,8 @@ the model card must not claim that it reproduces 0.663235 until the residual is 
 2. Port the per-fold ridge selection from the experiment rather than fixing 0.3.
 3. Diff the candidate subset list against `amk_select.py`.
 4. Re-run these three assays plus two of the smallest; the residual should fall below seed noise (about 0.003) on every one.
+   **Steps 1-3 are done; the residual is now −0.003 / +0.012 / −0.018. KKA2's is invariant to the fixes, so look there
+   first** — it is the largest assay at 4960 variants, and the position split inside a fold behaves differently at that size.
 
 If it does not, the honest conclusion is that the released numbers came from a configuration the wrapper does not fully
 describe — and that would need saying before any submission.

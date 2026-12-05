@@ -7,10 +7,6 @@ aggregate Spearman cannot express. The second is **the boundary** — the regres
 regime at parity. For a practitioner the boundary is worth more than the mean: it is the difference between
 trusting a ranking on a familiar assay family and being surprised on a new one.
 
-Three AI challenges are tackled: small-data learning, where the question is regularisation rather than capacity;
-distribution shift, which is why the field reached for adaptive weighting; and representation, where the signal
-lives in the difference between two sequences.
-
 Three challenges arise from using AI here. Wet-lab validation is the binding constraint, and this paper places its
 claims at the ranking rather than the bench. Assay data is heterogeneous in ways metadata does not capture, so a
 category-averaged metric can look stable while individual assays move sharply both ways. And the ecosystem rewards

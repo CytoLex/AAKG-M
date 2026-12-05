@@ -55,6 +55,11 @@ Run on our submitted score file, the benchmark's own evaluation script reports *
 **0.657** for Kermut \cite{kermut} — a lead of **+0.035** — with 0.778 / 0.671 / 0.626 across the three fold schemes.
 That output is included with the submission, so the number is the benchmark's rather than ours.
 
+The strongest expert is also competitive on its own: **AMK alone reaches 0.663 on 217 assays against Kermut's 0.657 on
+identical folds**, +0.006 with a 95\% interval of [$-0.006$, $+0.014$] and 134 assays won to 83 lost. The interval includes
+zero, so this is a reproducible lead rather than a demonstrated improvement, and it reverses on the contiguous split
+($-0.013$).
+
 ## 4.4 What the ablation rules out
 
 Two ablations agree: **co-distillation from the fusion** lifts the expert by +0.0136 but leaves the fusion at
