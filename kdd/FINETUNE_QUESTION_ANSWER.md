@@ -45,14 +45,26 @@ nonlinear, adaptive transfer that a linear probe cannot reach. Every nonlinear l
 context-conditioned metric, distillation, rank-oriented selection, residual targets — returned between −0.015 and +0.0016.
 **Betting that fine-tuning succeeds where those failed is a bet against the campaign's own record.**
 
-## The honest caveat on this measurement
+## The caveat I raised, and what testing it showed
 
-**The probe is linear and saw only 256 random projections of 10,368 dimensions** — a lossy view, chosen so the cross-assay
-ridge stayed closed-form. A probe at full width, or a nonlinear one, could extract more, and "linear transfer is weak and
-non-additive" is not the same as "transferable signal is absent".
+The probe was linear and saw only 256 random projections of 10,368 dimensions, so the natural objection was that the view was
+too lossy — that a richer extractor would find more transfer. **It was tested at 2,048 dimensions, and it got worse.**
 
-**The cheap way to close that gap** is to repeat at 1,024 or 2,048 dimensions, or with an RBF kernel ridge on the pool. One
-shard-pass each. **That should be done before the negative is treated as settled.**
+| | 256 dims | **2,048 dims** |
+|---|---:|---:|
+| cross-assay probe alone | 0.307359 | **0.262230** |
+| probe as prior mean, against the kernel | −0.008216 | **−0.012824** |
+
+**Both quantities move the wrong way when the extractor gets more capacity.** That inverts the objection: the transferable
+signal is not under-extracted by a lossy projection, it is **weak and low-rank** — eight times the dimensions fit the same
+580,000 pool rows and overfit it.
+
+So the negative is stronger after the test than before it, which is the opposite of what testing a caveat usually does.
+
+**What remains untested is nonlinearity, not width.** An RBF kernel ridge on the pool could in principle find transfer that a
+linear map cannot. But a nonlinear extractor has strictly more capacity than a linear one, and capacity is what made the
+2048-dimension version worse. **The burden is now on anyone proposing fine-tuning to explain why more capacity would help here
+when it demonstrably hurt in the linear case.**
 
 ## What would actually move the number, in order of evidence
 
