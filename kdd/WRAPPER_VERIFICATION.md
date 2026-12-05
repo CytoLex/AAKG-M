@@ -12,7 +12,31 @@ per held-out fold then averaged, which is the official protocol.
 **The wrapper works.** Every score lands in the published range for its assay, none is implausible, and no fold fails to
 solve.
 
+## CORRECTION: the residual was a comparison error, and the wrapper is much closer than reported
+
+The artefact is one row per (assay, split scheme, **fold**), and `verify_wrapper.py` compared the wrapper's fold-mean against
+`iloc[0]` — a single fold. Re-measured against the fold mean, which is the comparable quantity:
+
+| assay | wrapper | artefact fold mean | difference | previously reported |
+|---|---:|---:|---:|---:|
+| SR43C_ARATH | 0.941337 | 0.933535 | **+0.0078** | −0.0030 |
+| FKBP3_HUMAN | 0.878531 | 0.868336 | **+0.0102** | +0.0122 |
+| KKA2_KLEPN | 0.809636 | 0.809931 | **−0.0003** | −0.0179 |
+
+**KKA2 matches to 0.0003.** The 0.018 residual that was invariant to all three fixes was invariant because no fix could have
+affected it — it was a comparison against the wrong row. **The invariance was the clue and I treated it as an unexplained
+anomaly for a round of work.**
+
+Signs are now mixed and one is inside seed noise, which is what single-seed against three-seed averaging looks like.
+
+## What this changes about the verification status
+
+The wrapper compares favourably on all three assays: **−0.0003, +0.0078, +0.0102**. Two of the three are still above seed
+noise (0.0029), so it is not an exact reproduction — but the systematic deficit is gone and the largest unexplained outlier is
+resolved as a documentation error rather than a method discrepancy.
+
 ## After the three fixes the bias disappears but the verification does not pass
+
 
 The candidate list was missing five subsets, the ridge was fixed rather than selected per fold, and only one inner-split seed
 was averaged. All three are now fixed and the same three assays rerun:
