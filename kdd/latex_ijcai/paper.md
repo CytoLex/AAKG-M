@@ -166,6 +166,7 @@ plausibly use. **All six are neutral or negative.**
 | block weights estimated globally | hierarchical shrinkage | $-0.0014$ |
 | cross-assay supervised prior on 500{,}000 labels | meta-learning across tasks | $-0.0013$ to $-0.0060$ |
 | spatial distance kernel | Kermut's own ablation | $-0.0016$ |
+| contrastive projection across assays, 10.9M parameters | cross-assay representation learning | $-0.0636$ |
 
 **One explanation covers all eight, and the pattern that supports it is monotone in capacity.** Three block weights are already
 too many; a rank-16 metric perturbation is worse; half a million parameters would not be different in kind. **At a few hundred
@@ -195,6 +196,12 @@ help.
 **That is the paper's finding.** It is not that these mechanisms are wrong; several are standard and well motivated. It is that
 a supervised protein-fitness task with a few hundred labels per assay supports a discrete choice and not an estimate, and the
 one positive exception is the one that respects that boundary by learning elsewhere.
+
+The one capacity increase that is not negative is on the other side of the ledger. **Replacing the frozen 600M backbone with a
+6B one — ten times the parameters in the same position, same recipe — is worth $+0.005$ over 73 assays**, and the sign is
+stable at three of four matched kernel length scales, so it is not a smoothing artefact. **Ten times the parameters is worth
+less than the side block ($+0.0123$), less than the structural context ($+0.0069$), and an eighth of reading the model
+per-residue ($+0.040$).** A larger *model* is not a larger *idea*.
 
 ## 6 What the ranker is worth
 

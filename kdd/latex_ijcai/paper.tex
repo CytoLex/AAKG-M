@@ -261,6 +261,12 @@ help.
 a supervised protein-fitness task with a few hundred labels per assay supports a discrete choice and not an estimate, and the
 one positive exception is the one that respects that boundary by learning elsewhere.
 
+The one capacity increase that is not negative is on the other side of the ledger. \textbf{Replacing the frozen 600M backbone with a
+6B one --- ten times the parameters in the same position, same recipe --- is worth \(+0.005\) over 73 assays}, and the sign is
+stable at three of four matched kernel length scales, so it is not a smoothing artefact. \textbf{Ten times the parameters is worth
+less than the side block (\(+0.0123\)), less than the structural context (\(+0.0069\)), and an eighth of reading the model
+per-residue (\(+0.040\)).} A larger \emph{model} is not a larger \emph{idea}.
+
 
 \begin{figure}[t]
 \centering
@@ -494,6 +500,7 @@ block weights estimated per fold & ensemble selection & \$-0.0016\$ \\
 block weights estimated globally & hierarchical shrinkage & \$-0.0014\$ \\
 cross-assay supervised prior on 500{,}000 labels & meta-learning across tasks & \$-0.0013\$ to \$-0.0060\$ \\
 spatial distance kernel & Kermut's own ablation & \$-0.0016\$ \\
+contrastive projection across assays, 10.9M parameters & cross-assay representation learning & \$-0.0636\$ \\
 \hline
 \end{tabular}
 \end{table}

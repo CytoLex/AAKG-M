@@ -76,12 +76,6 @@ representation has been measured on the same panel under the same protocol:
 **Every entry is negative, and the most heavily supervised is the most negative** — the opposite of what a capacity-limited
 model would show, which is what makes this a statement about information rather than optimisation.
 
-The same ordering holds when capacity is added to the representation instead of to the adaptation. Replacing the 600M frozen
-backbone with a 6B one — ten times the parameters, same position, same recipe, ten times nothing at the input — is worth
-**+0.005** over 73 assays, **and the sign is stable at three of four matched kernel length scales**, so it is not a smoothing
-artefact. **Ten times the parameters is worth less than adding the side block (+0.0123), less than the structural context
-(+0.0069), and an eighth of reading the model per-residue instead of as a pooled vector (+0.040).**
-
 **An expert's value is its disagreement, not its accuracy.** Measuring this directly: each of the five experts
 in the bundle is added to the pool formed by the other four, under the nested-constant protocol, and its marginal
 value compared with its standalone score and with its disagreement from that pool.
