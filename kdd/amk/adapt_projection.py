@@ -150,6 +150,8 @@ def main():
         d_ = (a_.square().sum(1)[:, None] + b_.square().sum(1)[None, :] - 2 * a_ @ b_.T).clamp_min(0)
         return torch.exp(-0.5 * d_ / max(b_.shape[1], 1))
 
+    solve.warned = False
+
     def solve(sub, blk_, tr_, te_, y_):
         g_ = gq_ = None
         for n_ in sub:
@@ -161,7 +163,15 @@ def main():
         reg_ = g_.clone(); reg_.diagonal().add_(LAM)
         try:
             al_ = torch.cholesky_solve(y_[:, None].double(), torch.linalg.cholesky(reg_.double())).ravel()
-        except Exception:
+        except Exception as exc:
+            if not solve.warned:
+                solve.warned = True
+                print(f"    first solve failure: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+                print(f"    block shapes " + ", ".join(f"{k}={tuple(v.shape)}" for k, v in blk_.items()), flush=True)
+                print(f"    finite: " + ", ".join(f"{k}={bool(torch.isfinite(v).all())}" for k, v in blk_.items()),
+                      flush=True)
+                print(f"    gram finite {bool(torch.isfinite(g_).all())} "
+                      f"| sqrt scale {float(g_.diagonal().mean()):.6f}", flush=True)
             return None
         return (gq_.double() @ al_).cpu().numpy()
 
