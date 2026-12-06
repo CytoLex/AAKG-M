@@ -167,4 +167,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import traceback
+    try:
+        main()
+    except Exception as exc:
+        tb = traceback.extract_tb(exc.__traceback__)
+        where = f"{Path(tb[-1].filename).name}:{tb[-1].lineno} in {tb[-1].name}" if tb else "?"
+        print(f"FATAL {type(exc).__name__} at {where}: {str(exc)[:280]}", flush=True)
+        raise SystemExit(1)
