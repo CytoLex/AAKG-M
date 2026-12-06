@@ -59,6 +59,9 @@ class Proj(nn.Module):
     def hidden(self, x):
         return self.net[1](self.net[0](x))
 
+    def forward(self, x):
+        return self.net(x)
+
 
 def stdm(tr, ev):
     c, s = tr.mean(0), tr.std(0, unbiased=False)
