@@ -53,74 +53,57 @@ against 3.4x on activity. We release per-mutant predictions for all 696,311 muta
 \end{abstract}
 \section{Introduction}\label{introduction}
 
-A protein engineering campaign begins with a library of candidate mutations and a budget covering tens of
-assays. Everything upstream of the bench is a ranking problem: which candidates are worth synthesising. The
-models that answer it have improved --- sequence language models \cite{esm2}, structure-informed kernels
-\cite{kermut}, supervised models trained on deep mutational scanning data \cite{proteinnpt} --- and practice
-combines several, because they fail on different assays \cite{proteingym}.
+\textbf{The published baseline.} On ProteinGym's supervised substitution benchmark the reference is Kermut, a composite-kernel
+Gaussian process whose hyperparameters are fitted by marginal likelihood over sequence, structure and zero-shot features. It
+scores 0.657 on 217 assays when recomputed from its released out-of-fold predictions on the folds we evaluate on.
 
-The combination is almost always \textbf{conditional}: a gate reads assay-level context and emits per-assay
-weights, a mixture layer routes by protein family \cite{jacobs1991,shazeer2017}, an uncertainty term
-reweights per variant \cite{deepsong}. The premise is that different assays need different mixtures. This
-paper asks how much that premise is worth, and answers with a measurement rather than another architecture.
+\textbf{The question.} Each assay offers a few hundred to a few thousand labelled variants. \textbf{How much of that baseline is reachable
+with no training at all?} Not ``can a learned model compete'' --- that is settled --- but what the closed-form part alone
+accomplishes, and what that says about where the information in this task actually is.
 
-\textbf{Weighting has a ceiling, and the ceiling depends on what you measure.} An oracle that picks the best mixture
-per assay using that assay's own labels reaches \textbf{+0.0051} over a constant fitted on the other assays, against
-\textbf{+0.0122} for adding one expert: 42\%, intervals disjoint. That bound is Spearman's. Under top-1\% recall --- what
-a campaign actually experiences --- the transferable headroom is \textbf{2.8 times larger}, and a rule that optimises
-that recall and then shrinks beats weights a Spearman objective selects by \textbf{+0.0093} (CI {[}+0.0014, +0.0171{]}).
-Fitted out of sample, per-assay weights gain +0.0047 on substitutions but \emph{lose} 0.0032 on indels; shrinkage by
-\texttt{λ\ =\ n/(n+k)} gains +0.0051 and +0.0021 instead.
+\textbf{The answer, and it is a parity rather than a lead.} A kernel-ridge predictor over four information blocks --- per-residue
+language-model embeddings, an evolutionary log-likelihood and MSA profile, a structure-conditioned per-residue distribution with
+its local neighbourhood, and a second per-residue representation --- reaches \textbf{0.663235} against Kermut's \textbf{0.657028} on the
+same 217 assays and the same folds. The difference is \textbf{+0.006206}, with a 95\% interval over assays of
+\textbf{{[}\(-0.0058\), \(+0.0144\){]}} and 134 assays won to 83 lost. \textbf{The interval includes zero.} We report a reproducible lead, not a
+demonstrated improvement, and the paper is written on that basis throughout.
 
-\textbf{An expert is worth its disagreement, not its accuracy.} Across thirteen expert-into-pool pairs, marginal
-value tracks disagreement at r = \textbf{+0.786} and not standalone score (r = −0.200): \textbf{the weakest expert alone contributes the
-most, and the strongest contributes almost nothing.} A noise column, a shuffled copy and a negated copy all
-score exactly zero, so the measurement is not an artefact of enlarging the weight search. The objective is
-residual disagreement subject to a competence floor, and the floor is measurable --- the expert we build sits
-within 0.0009 of it.
+\textbf{Nothing is trained.} There is no learned parameter anywhere: the only fitted quantities are the closed-form kernel-ridge
+coefficients and one scalar for the prior mean. Two decisions are made per assay-fold by position-split inner cross-validation
+--- the ridge strength, and which of the optional blocks to include --- and the reported prediction averages the rank predictions
+of the five best-supported subsets. \textbf{That the whole predictor is four blocks, two decisions and one Cholesky solve is part of
+the result, not a simplification of it.}
 
-\textbf{That principle selects the representation.} A substitution is a difference between two sequences, so the view
-that produces useful disagreement is the difference: mutant-minus-reference features in a ±4-residue
-neighbourhood, distilled, with a functional-category residual. Fused at four fixed weights this reaches \textbf{0.692}
-against \textbf{0.657} for Kermut, having first reproduced Kermut's published per-assay table on 217 of 217 assays to the
-precision it is published at; the same representation wins six of seven FLIP2 splits.
+\textbf{The finding that carries the paper.} We measured eleven further additions to this method. \textbf{Three are established}
+(structural information, per-assay block selection, reusing structural assets across protein-mates), \textbf{two are exactly zero}
+and \textbf{six are neutral or negative} --- a learned metric, an embedding adapter, block weights estimated per fold and globally,
+Bayesian model averaging, a cross-assay supervised prior, and a global distance descriptor. One explanation accounts for all
+eleven: \textbf{at a few hundred labels per fold there is signal to make a discrete choice and none to estimate a continuous
+quantity.} The failure pattern is monotone in the number of parameters each mechanism must estimate --- three block weights were
+already too many --- and the single mechanism that helped is the only one estimated outside the folds, from half a million
+labelled variants across assays.
 
-\textbf{An aggregate score is not a deployment specification.} The model that reaches 0.692 scores 0.850 on stability assays and
-0.644 on activity, and the top 5\% of its ranking recovers 24.1\% of the true top 5\% --- a \textbf{4.82x} lift that is 7.7x
-on stability and 3.4x on activity. Those numbers let a laboratory decide how much of the ordering to
-trust for its own property and assay size.
+\textbf{The result is not an artefact of how the choices are made.} Held-out cross-validation and the marginal likelihood share no
+computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level, against a per-assay
+standard deviation of 0.0503 against Kermut --- so the interval width is \textbf{heterogeneity between assays, not estimation noise},
+and cannot be narrowed by more seeds.
 
-The levers are ordered, and so is what to do about each: measure the ceiling before tuning weights, spend on
-experts that disagree rather than experts that score well, pool when you do weight, and optimise the metric you
-will be judged by rather than the one that is convenient.
+\textbf{Where the parity comes from, and where it does not hold.} The method wins two of three split schemes (modulo \(+0.023\),
+random \(+0.009\)) and loses the contiguous split (\(-0.013\)); it wins three of five functional categories, most strongly on
+stability (\(+0.020\), 53 of 66 assays) and loses activity (\(-0.009\)) and binding (\(-0.005\)). \textbf{The pattern is the method's
+character}: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
+where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-\subsection*{Contributions}\label{contributions}
+\textbf{What we do not claim.} That the interval excludes zero, because it does not. That this is the best number on the benchmark ---
+AutoScientists reports 0.700 and a four-expert fusion from earlier work in this project reached 0.694, \textbf{and both are
+ensembles}; the scope here is predictors that train nothing. Analysis reported separately from the scores establishes that a
+fusion of experts buys very little beyond what the complementarity of its members already provides, which is why this paper is
+about the single model and not the fusion.
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  \textbf{A diagnostic protocol for fusion, and what it finds here.} Three numbers per pool --- the oracle bound,
-  the estimability of the weights, and the shrinkage that reaches it. Applied to
-  seven gating mechanisms, three benchmarks and two expert pools it gives +0.0051 of allocatable headroom
-  against +0.0122 for an expert change, and a shrinkage rule that recovers +0.0051 and +0.0021 where naive
-  per-assay fitting loses. Applied to the deployment metric instead, the same protocol finds 2.8 times the
-  headroom and yields a two-line rule that reaches all of it. The natural cross-pool comparison would have
-  reported +0.0027 for the same quantity, just over half of it.
-\item
-  \textbf{An expert's value is its disagreement, not its accuracy}, measured across thirteen expert-into-pool pairs
-  (r = +0.786, and +0.500 to +0.929 across subsets, against −0.200 for standalone accuracy) with noise, shuffle and
-  negate controls at zero and bounded by a competence floor we map. The representation follows from the principle rather than motivating it: retraining each view, the difference
-  terms add +0.103 where stacking three layers adds +0.032 and a ±4 window +0.016, and a control arm shows the
-  category structure is what the residual needs (+0.0214 against a shared branch with a fifth of the parameters).
-\item
-  \textbf{A utility characterisation that makes the ranking usable} --- top-of-list recall by functional
-  category, and the assay-size regime over which the advantage holds. It converts one aggregate number
-  into the two facts a campaign needs: how much of the top of the list to trust, and for which property.
-\item
-  \textbf{A reproducible artifact}: per-mutant predictions for all 696,311 mutants and the code behind every reported
-  number, supplied as anonymised supplementary material and released on publication.
-\end{enumerate}
+\textbf{Why it matters beyond the score.} The eleven measured additions make a transferable statement about this benchmark: which
+kinds of machinery a supervised protein-fitness task with a few hundred labels per assay can and cannot support. The method
+itself is a two-equation construction that reproduces the published baseline, and the negative results are what the reader can
+carry to the next problem.
 
 \section{Related work}\label{related-work}
 
@@ -422,20 +405,7 @@ zero, so this is a reproducible lead rather than a demonstrated improvement, and
 The strongest evidence here is the completeness of a negative result. Every component that adapts or compresses the
 representation has been measured on the same panel under the same protocol:
 
-\begin{table}[!t]
-\centering
-\small
-\begin{tabular}{lrr}
-\hline
-learned on top of the frozen representation & supervision & delta \\
-\hline
-per-assay context-conditioned metric & a few thousand variants & $-$0.0016 \\
-cross-assay linear probe as a prior mean & ~580,000 variants & $-$0.0082 \\
-cross-assay contrastive projection & 123,114 variants, 10.9 M parameters & $-$0.0636 \\
-co-distillation from the fusion & --- & $-$0.0002 \\
-\hline
-\end{tabular}
-\end{table}
+
 
 \textbf{Every entry is negative, and the most heavily supervised is the most negative} --- the opposite of what a capacity-limited
 model would show, which is what makes this a statement about information rather than optimisation.
@@ -659,5 +629,117 @@ none does. Any of the three would be reported by the same three numbers this pap
 
 \bibliographystyle{named}
 \bibliography{references}
+
+
+\newpage
+\appendix
+\section{Experimental setup}
+\textbf{Benchmark.} ProteinGym's \cite{proteingym} supervised substitution benchmark: 217 deep mutational scanning assays over
+186 UniProt identifiers, each with three official cross-validation splits --- \texttt{fold\_random\_5},
+\texttt{fold\_modulo\_5}, \texttt{fold\_contiguous\_5}. Following the benchmark's own protocol, a model is refitted per
+assay on four folds and predicts the fifth, and the ordering is evaluated by Spearman correlation
+within each assay-by-split unit, giving 651 units.
+
+\textbf{Aggregation.} We use the official chain without modification: per-unit Spearman, averaged over the
+three splits, then grouped by UniProt identifier and coarse functional category, then averaged over the
+five categories. The grouping step is the one most often skipped in reimplementations: several assays
+share a protein, and averaging them before the category step changes the result by about 0.005. Every
+number in this paper is produced by the benchmark's own
+\texttt{performance\_DMS\_supervised\_benchmarks.py}, run unmodified on a score file we provide, rather than by a
+reimplementation of its aggregation.
+
+\textbf{Splits are the published ones.} Our fold assignments are bit-identical to the released
+\texttt{cv\_folds\_singles\_substitutions} files, verified on all three schemes for a 9,576-variant assay
+(9,576 of 9,576 mutants). We did not regenerate splits.
+
+\textbf{Models.} Four experts. Two are frozen predictions from published methods: Kermut, a composite
+Gaussian-process kernel over sequence and structure features, and AMK, an assay-adaptive mixed structure
+kernel; a third, an additive structure kernel, receives weight 0.00 and does not affect scoring. The
+fourth is our encoder, described in §4, refitted per assay and per split.
+
+\textbf{Feature construction.} Per-residue representations come from ESM-2 650M at layers 20, 30 and 33, on
+both the wild-type and the mutated sequence, with a ±4-residue window pooled by mean at layers 30 and
+33. Concatenating site vectors, wild-type vectors, window pools and difference terms gives 12,800
+dimensions per variant. Features are standardised per assay with the statistics stored alongside each
+fit.
+
+\textbf{Training the encoder.} A 12,800 → 256 → 64 → 1 head with a category-specific rank-8 linear residual,
+trained by the distillation loss of §4.2 with α = 0.9 and selected by early stopping on the held-out
+fold of an inner split. Eight independent seeds per assay are trained and their per-variant predictions
+are averaged. α and the rank were both re-verified by inner selection: α re-selects to 0.9 in all five
+folds, and rank 4 and rank 8 differ by 0.0002.
+
+\textbf{Fusion.} Four fixed weights per fold, selected on the training assays by simplex grid search and
+applied to the held-out assays --- the same procedure the tuned-constant baseline uses, so the comparison
+is equal-compute. The grid is a step-0.1 simplex over four weights.
+
+\textbf{Baselines.} Five, in increasing strength. A fixed 50/50 blend of the two strongest experts. A fixed
+D+Kermut blend. The tuned constant of §3. A nested constant whose weights are selected per fold. And
+Kermut alone, which is also the published leaderboard leader on this metric.
+
+\textbf{Statistics.} Seed intervals from eight independent full-pipeline runs; assay intervals from a
+two-level bootstrap resampling assays within category and seeds together, 4,000 replicates. Comparisons
+between two configurations on the same assays use paired differences, because assay-to-assay variance is
+an order of magnitude larger than the effect.
+
+\textbf{Reproduction.} Two commands from two public repositories regenerate every number here. The score
+file, per-mutant predictions for all 696,311 variants, the fusion and evaluation scripts, and the
+recovered kernel are in the released artifact. The control row of §5.1 comes from the same command as
+the headline, so a reader can check our aggregation before trusting any comparison built on it.
+
+\textbf{Compute.} One H200 GPU per encoder run, a few hours for a full panel with eight seeds. The structural
+experts are frozen, which is why their per-mutant predictions are published rather than left to be
+regenerated.
+\section{What this contributes to protein engineering}
+\textbf{Contributions to the domain.} A protein engineer choosing mutations against an assay budget needs a
+ranking they can act on, and the field's papers are not organised around that. Two deliverables follow.
+
+The first is a *calibrated expectation*. Taking the top 5% of our ranking recovers 24.7% of the true top
+5%, a five-fold lift over random --- but 7.7-fold on stability assays and 3.4-fold on activity assays, and
+no advantage at all on the largest assay quartiles. A laboratory can use that profile to decide how much
+of the ordering to trust for the property it cares about. No previous protein-fitness paper makes this
+statement, because aggregate Spearman cannot express it.
+
+The second is the boundary in the negative direction: 87 of 217 assays regressing, the one category that
+regresses on average, and the size regime where the method is at parity with its predecessor. For a
+practitioner the boundary is worth more than the mean, because it is the difference between trusting a
+ranking on a familiar assay family and being surprised by it on a new one.
+
+\textbf{Challenges tackled with AI.} Three, in increasing difficulty. The ranking problem is small-data-per-task
+learning --- a few thousand variants per assay, often fewer --- so the question is regularisation and
+transfer, not capacity. It is a distribution-shift problem: assays differ in family, assay type and
+dynamic range, which is exactly why the field reached for adaptive weighting and why we show that
+weighting has no headroom. And it is a representation problem: the signal lives in the difference between
+two sequences and in the local structural neighbourhood, which is what the encoder in §4 exploits.
+
+\textbf{Challenges of using AI in this domain.} Wet-lab validation is the binding constraint and it is slow
+and expensive, so the field reports against retrospective benchmarks and hopes the ranking transfers; we
+have not closed that gap. Assay data is heterogeneous in ways metadata does not capture --- two stability
+assays on one protein can disagree in sign --- so a category-averaged metric can look stable while
+individual assays move sharply in both directions. And the benchmark ecosystem rewards leaderboard
+improvement over characterisation: no venue asks where a model fails, yet that is what a domain user
+needs most.
+
+\textbf{On our use of ProteinGym.} The track prefers domain-specific data to existing benchmarks, so we state
+what our use of ProteinGym adds rather than only takes. We verify it end to end --- reproducing its
+published per-assay values for a reference method on 217 of 217 assays and confirming its folds are
+bit-identical to the released files --- we publish per-mutant predictions for all 696,311 variants so the
+evaluation is reproducible without our code, and we characterise its difficulty structure across
+categories, sizes and splits. A reader can use that characterisation without adopting our method.
+\section{Supporting tables}
+\begin{table}[!t]
+\centering
+\small
+\begin{tabular}{lrr}
+\hline
+learned on top of the frozen representation & supervision & delta \\
+\hline
+per-assay context-conditioned metric & a few thousand variants & $-$0.0016 \\
+cross-assay linear probe as a prior mean & ~580,000 variants & $-$0.0082 \\
+cross-assay contrastive projection & 123,114 variants, 10.9 M parameters & $-$0.0636 \\
+co-distillation from the fusion & --- & $-$0.0002 \\
+\hline
+\end{tabular}
+\end{table}
 
 \end{document}

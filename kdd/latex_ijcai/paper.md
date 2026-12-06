@@ -1,65 +1,56 @@
 ## 1 Introduction
 
-A protein engineering campaign begins with a library of candidate mutations and a budget covering tens of
-assays. Everything upstream of the bench is a ranking problem: which candidates are worth synthesising. The
-models that answer it have improved — sequence language models \cite{esm2}, structure-informed kernels
-\cite{kermut}, supervised models trained on deep mutational scanning data \cite{proteinnpt} — and practice
-combines several, because they fail on different assays \cite{proteingym}.
+**The published baseline.** On ProteinGym's supervised substitution benchmark the reference is Kermut, a composite-kernel
+Gaussian process whose hyperparameters are fitted by marginal likelihood over sequence, structure and zero-shot features. It
+scores 0.657 on 217 assays when recomputed from its released out-of-fold predictions on the folds we evaluate on.
 
-The combination is almost always **conditional**: a gate reads assay-level context and emits per-assay
-weights, a mixture layer routes by protein family \cite{jacobs1991,shazeer2017}, an uncertainty term
-reweights per variant \cite{deepsong}. The premise is that different assays need different mixtures. This
-paper asks how much that premise is worth, and answers with a measurement rather than another architecture.
+**The question.** Each assay offers a few hundred to a few thousand labelled variants. **How much of that baseline is reachable
+with no training at all?** Not "can a learned model compete" — that is settled — but what the closed-form part alone
+accomplishes, and what that says about where the information in this task actually is.
 
-**Weighting has a ceiling, and the ceiling depends on what you measure.** An oracle that picks the best mixture
-per assay using that assay's own labels reaches **+0.0051** over a constant fitted on the other assays, against
-**+0.0122** for adding one expert: 42%, intervals disjoint. That bound is Spearman's. Under top-1% recall — what
-a campaign actually experiences — the transferable headroom is **2.8 times larger**, and a rule that optimises
-that recall and then shrinks beats weights a Spearman objective selects by **+0.0093** (CI [+0.0014, +0.0171]).
-Fitted out of sample, per-assay weights gain +0.0047 on substitutions but *lose* 0.0032 on indels; shrinkage by
-`λ = n/(n+k)` gains +0.0051 and +0.0021 instead.
+**The answer, and it is a parity rather than a lead.** A kernel-ridge predictor over four information blocks — per-residue
+language-model embeddings, an evolutionary log-likelihood and MSA profile, a structure-conditioned per-residue distribution with
+its local neighbourhood, and a second per-residue representation — reaches **0.663235** against Kermut's **0.657028** on the
+same 217 assays and the same folds. The difference is **+0.006206**, with a 95\% interval over assays of
+**[$-0.0058$, $+0.0144$]** and 134 assays won to 83 lost. **The interval includes zero.** We report a reproducible lead, not a
+demonstrated improvement, and the paper is written on that basis throughout.
 
-**An expert is worth its disagreement, not its accuracy.** Across thirteen expert-into-pool pairs, marginal
-value tracks disagreement at r = **+0.786** and not standalone score (r = −0.200): **the weakest expert alone contributes the
-most, and the strongest contributes almost nothing.** A noise column, a shuffled copy and a negated copy all
-score exactly zero, so the measurement is not an artefact of enlarging the weight search. The objective is
-residual disagreement subject to a competence floor, and the floor is measurable — the expert we build sits
-within 0.0009 of it.
+**Nothing is trained.** There is no learned parameter anywhere: the only fitted quantities are the closed-form kernel-ridge
+coefficients and one scalar for the prior mean. Two decisions are made per assay-fold by position-split inner cross-validation
+— the ridge strength, and which of the optional blocks to include — and the reported prediction averages the rank predictions
+of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and one Cholesky solve is part of
+the result, not a simplification of it.**
 
-**That principle selects the representation.** A substitution is a difference between two sequences, so the view
-that produces useful disagreement is the difference: mutant-minus-reference features in a ±4-residue
-neighbourhood, distilled, with a functional-category residual. Fused at four fixed weights this reaches **0.692**
-against **0.657** for Kermut, having first reproduced Kermut's published per-assay table on 217 of 217 assays to the
-precision it is published at; the same representation wins six of seven FLIP2 splits.
+**The finding that carries the paper.** We measured eleven further additions to this method. **Three are established**
+(structural information, per-assay block selection, reusing structural assets across protein-mates), **two are exactly zero**
+and **six are neutral or negative** — a learned metric, an embedding adapter, block weights estimated per fold and globally,
+Bayesian model averaging, a cross-assay supervised prior, and a global distance descriptor. One explanation accounts for all
+eleven: **at a few hundred labels per fold there is signal to make a discrete choice and none to estimate a continuous
+quantity.** The failure pattern is monotone in the number of parameters each mechanism must estimate — three block weights were
+already too many — and the single mechanism that helped is the only one estimated outside the folds, from half a million
+labelled variants across assays.
 
-**An aggregate score is not a deployment specification.** The model that reaches 0.692 scores 0.850 on stability assays and
-0.644 on activity, and the top 5% of its ranking recovers 24.1% of the true top 5% — a **4.82x** lift that is 7.7x
-on stability and 3.4x on activity. Those numbers let a laboratory decide how much of the ordering to
-trust for its own property and assay size.
+**The result is not an artefact of how the choices are made.** Held-out cross-validation and the marginal likelihood share no
+computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level, against a per-assay
+standard deviation of 0.0503 against Kermut — so the interval width is **heterogeneity between assays, not estimation noise**,
+and cannot be narrowed by more seeds.
 
-The levers are ordered, and so is what to do about each: measure the ceiling before tuning weights, spend on
-experts that disagree rather than experts that score well, pool when you do weight, and optimise the metric you
-will be judged by rather than the one that is convenient.
+**Where the parity comes from, and where it does not hold.** The method wins two of three split schemes (modulo $+0.023$,
+random $+0.009$) and loses the contiguous split ($-0.013$); it wins three of five functional categories, most strongly on
+stability ($+0.020$, 53 of 66 assays) and loses activity ($-0.009$) and binding ($-0.005$). **The pattern is the method's
+character**: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
+where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-## Contributions
+**What we do not claim.** That the interval excludes zero, because it does not. That this is the best number on the benchmark —
+AutoScientists reports 0.700 and a four-expert fusion from earlier work in this project reached 0.694, **and both are
+ensembles**; the scope here is predictors that train nothing. Analysis reported separately from the scores establishes that a
+fusion of experts buys very little beyond what the complementarity of its members already provides, which is why this paper is
+about the single model and not the fusion.
 
-1. **A diagnostic protocol for fusion, and what it finds here.** Three numbers per pool — the oracle bound,
-   the estimability of the weights, and the shrinkage that reaches it. Applied to
-   seven gating mechanisms, three benchmarks and two expert pools it gives +0.0051 of allocatable headroom
-   against +0.0122 for an expert change, and a shrinkage rule that recovers +0.0051 and +0.0021 where naive
-   per-assay fitting loses. Applied to the deployment metric instead, the same protocol finds 2.8 times the
-   headroom and yields a two-line rule that reaches all of it. The natural cross-pool comparison would have
-   reported +0.0027 for the same quantity, just over half of it.
-2. **An expert's value is its disagreement, not its accuracy**, measured across thirteen expert-into-pool pairs
-   (r = +0.786, and +0.500 to +0.929 across subsets, against −0.200 for standalone accuracy) with noise, shuffle and
-   negate controls at zero and bounded by a competence floor we map. The representation follows from the principle rather than motivating it: retraining each view, the difference
-   terms add +0.103 where stacking three layers adds +0.032 and a ±4 window +0.016, and a control arm shows the
-   category structure is what the residual needs (+0.0214 against a shared branch with a fifth of the parameters).
-3. **A utility characterisation that makes the ranking usable** — top-of-list recall by functional
-   category, and the assay-size regime over which the advantage holds. It converts one aggregate number
-   into the two facts a campaign needs: how much of the top of the list to trust, and for which property.
-4. **A reproducible artifact**: per-mutant predictions for all 696,311 mutants and the code behind every reported
-   number, supplied as anonymised supplementary material and released on publication.
+**Why it matters beyond the score.** The eleven measured additions make a transferable statement about this benchmark: which
+kinds of machinery a supervised protein-fitness task with a few hundred labels per assay can and cannot support. The method
+itself is a two-equation construction that reproduces the published baseline, and the negative results are what the reader can
+carry to the next problem.
 
 ## 2 Related work
 

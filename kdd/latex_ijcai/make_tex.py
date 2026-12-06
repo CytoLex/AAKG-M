@@ -104,7 +104,7 @@ def make_table(n):
 
 
 # ICML's page limit applies to the main body only, so the supporting tables live in the appendix.
-APPENDIX_TABLES = set()
+APPENDIX_TABLES = {3}   # the complete negative ledger: evidence for the thesis, but it does not fit the body
 _moved = []
 for n in range(1, len(tables) + 1):
     if n in APPENDIX_TABLES:
@@ -222,6 +222,6 @@ against 3.4x on activity. We release per-mutant predictions for all 696,311 muta
 """
 
 
-(LATEX / "paper.tex").write_text(PRE + tex_body + "\n" + BIB + "\n\\end{document}\n")
+(LATEX / "paper.tex").write_text(PRE + tex_body + "\n" + BIB + "\n" + APPENDIX + "\n\\end{document}\n")
 n_words = len(re.findall(r"[A-Za-z][A-Za-z'\-]+", md))
 print("paper.tex written: %d tables, 2 figures, %d words" % (len(tables), n_words))

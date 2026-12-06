@@ -75,3 +75,34 @@ The abstract now leads with the finding rather than the method:
 
 **Not yet done**: the complete ledger as a table. It needs about a quarter page and the paper has no slack, so it should
 replace prose in §4.4 rather than be added — and that is an editing decision worth making deliberately rather than late.
+
+
+---
+
+## Resolved: the raw MSAs are not there either
+
+The 135 `.a3m` files found on disk are named by **PDB chain** — `5YVQ_B.a3m`, `6D9F_B.a3m`, `5Z34_A.a3m` — and live under
+another project's runtime staging directory. **They are not the profiles behind the side block**, which is indexed by assay.
+
+So both halves of the MSA featurisation are missing: **the function and the inputs.** That is worse than the ESM-C case,
+where the weights existed and only the library had to be found.
+
+**The `fit → score` deliverable therefore cannot reproduce the side block by any route that uses what is on disk.** The three
+options stand, and the recommendation narrows to the first with a caveat:
+
+| route | cost | verdict |
+|---|---|---|
+| **rebuild the MSA pipeline from scratch** | runs an MSA search per assay, then eight statistics whose definitions are unknown | **the only route to a self-contained model**, and the least certain |
+| declare the MSA a required input | cheap | legitimate, weakens "runs on new inputs" |
+| ship without the side block | free | **0.634, below the leader** — do not do silently |
+
+**What makes the rebuild tractable rather than hopeless**: the 217 stored side blocks are a test target. Any reimplementation
+can be checked against them — 217 nine-dimensional vectors, whose per-column means and spreads are already visible. **A
+correct reimplementation reproduces them; an incorrect one does not, and the difference is visible without any modelling
+judgement.**
+
+**What makes it expensive**: an MSA search needs `hhblits` or `jackhmmer`, neither installed, plus a sequence database that is
+not in this tree. **That is infrastructure this project does not have.**
+
+**So the honest position on ProteinGym is unchanged in direction and firmer in size**: it is a follow-on requiring an MSA
+pipeline, not a one-week packaging task. **The paper does not depend on it and should go ahead.**
