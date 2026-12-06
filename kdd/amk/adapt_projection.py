@@ -166,7 +166,9 @@ def main():
         return (gq_.double() @ al_).cpu().numpy()
 
     rows = []
+    n_seen = n_skip = n_solved = 0
     for a in keys:
+        n_seen += 1
         d = data[a]
         blk = {"seq": d["x"].to(DEV)}
         sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
@@ -174,6 +176,7 @@ def main():
         srow = np.array([si.get(m, -1) for m in d["mut"]])
         okk = np.where(srow >= 0)[0]
         if len(okk) < 100:
+            n_skip += 1
             continue
         blk["evo"] = sraw["side"].float().to(DEV)[torch.as_tensor(srow[okk])]
         with torch.no_grad():
@@ -194,11 +197,17 @@ def main():
                 pr = solve(ver, blk, torch.as_tensor(tr_), torch.as_tensor(te_), y[torch.as_tensor(tr_)])
                 if pr is None or len(np.unique(pr)) < 3:
                     continue
+                n_solved += 1
                 r_ = _sp(pr, y[torch.as_tensor(te_)].numpy()).correlation
                 if np.isfinite(r_):
                     rh.append(r_)
             if rh:
                 rows.append({"assay": a, "cfg": "+".join(ver), "r": float(np.mean(rh))})
+    print(f"\nkernel loop: seen {n_seen}, skipped {n_skip}, solved {n_solved}, rows {len(rows)}", flush=True)
+    if not rows:
+        print("  no rows produced -- the loop never reached a successful solve", flush=True)
+        print("ADAPT_DONE", flush=True)
+        return
     df = pd.DataFrame(rows)
     print(f"\nkernel test over {df.assay.nunique()} assays", flush=True)
     for cfg, g in df.groupby("cfg"):
