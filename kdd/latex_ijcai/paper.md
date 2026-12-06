@@ -331,8 +331,18 @@ zero, so this is a reproducible lead rather than a demonstrated improvement, and
 
 ## 4.4 What the ablation rules out
 
-Two ablations agree: **co-distillation from the fusion** lifts the expert by +0.0136 but leaves the fusion at
-−0.0002, and **a residual expert** trained on the fusion's own error receives weight zero in every fold.
+The strongest evidence here is the completeness of a negative result. Every component that adapts or compresses the
+representation has been measured on the same panel under the same protocol:
+
+| learned on top of the frozen representation | supervision | delta |
+|---|---|---:|
+| per-assay context-conditioned metric | a few thousand variants | −0.0016 |
+| cross-assay linear probe as a prior mean | ~580,000 variants | −0.0082 |
+| cross-assay contrastive projection | 123,114 variants, 10.9 M parameters | −0.0636 |
+| co-distillation from the fusion | — | −0.0002 |
+
+**Every entry is negative, and the most heavily supervised is the most negative** — the opposite of what a capacity-limited
+model would show, which is what makes this a statement about information rather than optimisation.
 
 **An expert's value is its disagreement, not its accuracy.** Measuring this directly: each of the five experts
 in the bundle is added to the pool formed by the other four, under the nested-constant protocol, and its marginal
