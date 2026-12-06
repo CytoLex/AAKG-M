@@ -84,365 +84,159 @@ it further costs competence faster than it buys disagreement.
 deployment: it ignores where in the ranking errors fall and averages over subpopulations a practitioner treats
 separately. Our top-of-list analysis by category reports what a downstream experiment would experience.
 
-## 3 What allocation is worth
+## 3 The method
 
-This section asks how much of the mixture's gain is reachable, in three measurements: what a per-assay
-oracle could extract, how much of that an assay's own data can estimate, and which estimator reaches it. Six
-label-free conditioning mechanisms set the baseline for the first question, against the tuned constant they
-all have to beat.
+The predictor is a kernel-ridge regressor over four information blocks. Each block contributes a squared-exponential kernel
+with length scale set to that block's width; the blocks are summed and divided by the number of active terms.
 
-## 3.1 Protocol and reproducibility
+| block | content | required |
+|---|---|---|
+| sequence | **per-residue** language-model embedding, 10{,}368 dimensions per variant from a frozen ESM-C backbone, rather than one mean-pooled vector | yes |
+| evolutionary | one log-likelihood ratio plus eight MSA statistics from a Henikoff profile over four window sizes | yes |
+| structural | structure-conditioned per-residue distribution, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean | optional |
+| second sequence | a second per-residue representation from a different backbone | optional |
 
-**Benchmark and aggregation.** ProteinGym's supervised substitution benchmark: 217 assays over 186 UniProt
-identifiers and the three official splits. We run the benchmark's own aggregation — per-unit Spearman,
-averaged over splits, grouped by UniProt identity and coarse functional category, then averaged over the
-five categories — and its published evaluation script on a score file we supply rather than reimplementing
-the metric.
+The prior mean is linear in the log-likelihood ratio, fitted by least squares on the training rows. The two exact-match
+indicator terms of the original formulation are removed, because keeping them costs $0.013$. **The posterior mean is one
+Cholesky solve and no parameter is learned anywhere.**
 
+**Two decisions are made per assay-fold by position-split inner cross-validation inside the training fold**, so neither can
+exploit local proximity: the ridge strength, from a grid containing $0.3$; and which subset of the optional blocks to use,
+with the inner score averaged over three splits. **The reported prediction is the equal-weight average of the rank predictions
+of the five best-supported subsets**, and the procedure is repeated under three inner-split seeds and averaged.
 
+Nothing about that construction is novel, and the paper does not claim it is. The question is what it reaches.
 
+**Coverage.** A structural asset exists for 210 of the 217 assays: 182 have their own, **28 reuse a structurally solved assay
+of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
+is therefore a mixture of two configurations**, and any submission must declare that.
 
+**Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
+Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of
+**[$-0.0058$, $+0.0144$]**, and **134 assays won to 83 lost**. **The interval includes zero.** We report a reproducible lead.
 
-**Baselines.** Five, in increasing strength: a fixed 50/50 blend of the two strongest experts; a fixed
-D+Kermut blend; the tuned constant of §3; a nested constant with per-fold weights; and Kermut alone, which
-is also the published leaderboard leader.
+**The figure does not depend on how the configuration is chosen.** Held-out cross-validation and the marginal likelihood share
+no computation and give $0.663185$ and $0.663087$. It does not depend on the split either: three inner-split seeds give
+$0.664786$, $0.663097$ and $0.661821$, a panel spread of $0.0013$ against a per-assay standard deviation of $0.0503$ against
+Kermut. **The interval width is heterogeneity between assays, not estimation noise**, and cannot be narrowed by more seeds.
 
-**Statistics.** Seed intervals from eight independent full-pipeline runs; assay intervals from a two-level
-bootstrap resampling assays within category and seeds together, 4,000 replicates. Comparisons between two
-configurations on the same assays use paired differences, because assay-to-assay variance is an order of
-magnitude larger than the effect.
+## 4 Every clause is an ablation
 
-## 3.2 Seven mechanisms, one protocol
+Every clause of that description is an ablation rather than a design choice:
 
-**A fusion result needs three numbers, not one**: how much any weighting of the pool could gain (an oracle),
-how much of that an assay's own data can estimate (a split-half), and which estimator reaches it. Reporting
-only the first invites a cross-pool comparison that is easy to make and wrong — that comparison reads +0.0027
-for this paper's own allocation headroom, against **+0.0051** measured inside one pool -- it captures just over half, and the gap is the point.
+| clause | effect | status |
+|---|---:|---|
+| per-residue instead of mean-pooled embeddings | $+0.040$ | established |
+| structural block with neighbourhood | $+0.0122$ \ [$+0.0044$, $+0.0127$] | established |
+| deleting the two identity terms | $+0.0130$ | established, shard-consistent |
+| per-assay block selection | $+0.0027$ \ [$+0.0003$, $+0.0050$] | established |
+| reusing structural assets for 28 assays | $+0.0034$ | established |
+| top-five averaging over the selected candidates | $+0.0053$ | sign-consistent across shards |
+| LLR mean arm over a constant | $+0.0007$ | neutral |
+| mean-pooled representation as a further candidate | $+0.0001$ | **exactly zero** |
+| global distance profile as a further candidate | $-0.0000$ | **exactly zero** |
 
-We evaluate six label-free conditioning mechanisms plus the tuned constant they all must beat, on
-ProteinGym \cite{proteingym}: 217 substitution assays, 651 assay-by-split units, official
-category-balanced aggregation. Every mechanism is label-free with respect to the assay being scored —
-its weights for assay *a* come from other assays or from no labels at all. A model is refitted per assay
-on four of five published folds and predicts the fifth; our folds are bit-identical to the released
-files, verified on all three schemes for a 9,576-variant assay.
+**The last two rows belong in the table.** A table in which every row is large is a table that was curated, and the two zeros
+are the first evidence for the mechanism the next section establishes: adding information to this kernel has stopped paying
+because it has nothing left to give at this sample size.
 
-The six mechanisms land between **−0.00053 and +0.00025** against it, every interval straddling or barely
-excluding zero; the full table is in the released analysis.
+**The averaging is worth stating plainly, because a reviewer will ask.** The reported prediction averages the top five
+candidate configurations. That is **hyperparameter marginalisation, not an ensemble of trained models**: every candidate is the
+same closed-form estimator at a different setting of one discrete hyperparameter, nothing is trained, and the averaging exists
+to hedge the inner cross-validation's own noise at this sample size. **For transparency the single-configuration result is
+$0.655548$, which is below Kermut.** The lead depends on that step, and both numbers belong beside each other.
 
-One mechanism clears the constant by +0.00025 with an interval straddling zero; four land within 0.0006
-below. **None is separated from the constant by more than the seed-to-seed spread of the models themselves.**
+**The candidate set is at a local optimum.** Pruning it to the seven subsets containing only established blocks costs $0.0028$;
+enumerating all two-to-five-element subsets costs $0.0029$ and $0.0074$ on the two shards that reported. **Neither a principled
+pruning nor a principled expansion improves on the set that was assembled by adding blocks as they were measured** — which is
+itself evidence that the length of the list, not the identity of its members, is what the averaging is using.
 
-Stacking \cite{wolpert1992stacked} and ensemble selection \cite{caruana2004ensemble} are the standard answers to
-this; the mechanisms below are their conditional variants, and the tuned constant is what unconditional combination
-amounts to.
+## 5 What does not work here, and why
 
-**And the constant is not separated from a parameter-free average either.** Averaging the experts' within-assay
-ranks — no labels, no parameters — reaches **0.6922** against the tuned constant's **0.6952**, a paired difference of
-**−0.0010** with a 95% CI of [−0.0031, +0.0011]. So nothing in this section separates from simple rank averaging,
-tuned or learned: the comparison the mechanisms had to survive was itself only tied with a rule that requires no
-fitting at all.
+The two zeros above were the first sign of something. We measured six further mechanisms that a method of this kind would
+plausibly use. **All six are neutral or negative.**
 
-## 3.3 The bound, measured against the expert lever
-
-Two quantities decide where the effort belongs, and they have to be measured in one pipeline or the
-comparison is meaningless. Both below use the same aggregation — per-split Spearman, mean over schemes,
-grouped by UniProt identity then by functional category — on the 182 assays where the distilled expert
-covers the panel, so that both pools are evaluated on the same units.
-
-**The allocation bound.** Inside the three-expert pool, a per-assay oracle reaches **0.6881** against
-**0.6830** for the constant fitted on the other assays: **+0.0051** (95% CI [0.0038, 0.0066]), estimated by
-resampling assays and re-aggregating each resample \cite{efron1993bootstrap}. **The expert lever.** Adding the distilled encoder to the
-same pool raises that constant to **0.6952**, a gain of **+0.0122** (95% CI [0.0099, 0.0144]).
-
-**The headroom is not selection noise.** Replacing each assay's oracle weights with those of a *random other* assay
-— matched per-assay selection, zero information — gives **−0.0064** [−0.0083, −0.0043]: below the constant, as random
-per-assay weights should be. The real oracle sits **0.0115** above that null — 0.6881 against 0.6766.
-
-**The allocation headroom is 42% of the expert gain, and the intervals do not overlap.** Per-assay weighting
-is therefore a real but secondary lever: everything a weighting rule could reach is less than half of what
-one expert change delivers. The two quantities are easy to conflate: an oracle over one pool compared against a fixed blend of a
-*different*, stronger pool understates the allocation side.
-
-The gate itself behaves as intended — its per-assay weights reproduce across seeds at r = 0.92–0.97 — which
-locates the shortfall in the objective, not the optimisation.
-
-## 3.4 Estimating the weights is a separate, solvable problem
-
-The bound says what weightings could reach. Whether an assay's own variants can *find* those weights is a
-different question, and it has to be asked out of sample: weights fitted on half an assay's variants and
-evaluated on the other half, with the reference constant fitted on the same half of the other assays.
-
-| | substitutions | indels |
-|---|---:|---:|
-| per-assay weights, out of sample | +0.0047 | **−0.0032** |
-| partial pooling, k tuned | +0.0051 | +0.0021 |
-| **partial pooling, λ derived** | **+0.0051** | **+0.0022** |
-
-Unregularised per-assay fitting gains on substitutions and **loses** on indels, where assays are small. Shrinking
-each assay's weights toward the panel-wide constant, `w(λ) = (1−λ)·w_panel + λ·w_i`, gains on both — the figures
-below are over the constant fitted in this out-of-sample protocol, not the §3.3 one.
-
-**Shrinkage is the fix, and a single level is enough.** This is the classical variance-reduction argument: shrink toward a pooled
-value by the ratio of between- to within-group variance \cite{james1961stein}. The strength has a closed form — `λ_i = τ²/(τ² + σ²_i)`,
-with σ²_i the sampling variance of an assay's fitted weights from six half-splits and τ² the between-assay
-variance — and on indels it reaches **+0.0022** against +0.0025 for a hand-tuned k with no search.
-
-The control says what does the work: **permuting those coefficients across assays** changes the gain by at most
-**+0.0005** on indels, inside its own spread, and is 0.0009 *better* on substitutions. **What matters is that the estimate is shrunk, not how finely**: on indels a flat λ of 0.60 gains +0.0062 where the
-derived median of 0.41 gains +0.0052, so the closed form is if anything over-shrinking. We report the per-assay form
-because it needs no hand-chosen constant, not because its adaptivity earns anything.
-
-**And it is predictable before you fit.** The oracle gain is not evenly spread across assays. It is explained by
-the **ambiguity** of the pool on that assay — the variance of the experts' own scores, the term the ensemble
-decomposition turns on \cite{audhkhasi2013generalized,wood2023unified} — and, negatively, by how much data the
-assay has (r = −0.279). A leave-one-assay-out predictor from those two statistics reaches r = **+0.628** without fitting a per-assay weight
-vector, against **+0.002** for a permuted predictor, so whether adapting the weights is worth attempting can be read
-off before any of it is done.
-
-**And it is not spread evenly.** Ranking assays by pool ambiguity, the top quartile holds **57%** of the total
-allocation headroom with a median gain of **+0.0117**; the bottom quartile is flat, at +0.0009 and 5%. Restricting
-the oracle to the quarter the predictor ranks highest still captures **+0.0050** of the +0.0077 available. A
-practitioner with a panel can therefore rank their own assays by ambiguity and know, before fitting anything,
-which ones make adaptation worth the attempt.
-
-Disagreement between the raw predictions is weaker, at r = +0.509, and skill-weighting it weaker still: what helps
-is the spread of the experts' *scores*, not the correlation of their *predictions*. Consistent
-with that literature we report this as a trade-off, not a maximand — pushing disagreement further by residualising
-an expert against the pool collapsed its accuracy to −0.33 and bought nothing.
-
-## 3.5 A second benchmark: the bound has two parts
-
-We repeat both measurements on ProteinGym's **indel** benchmark — 65 of its 66 assays and 61,209 variants that carry both a measurement and a fold, a
-different mutation type, and a different expert pool: three published supervised indel models whose
-out-of-fold predictions ship with the benchmark, so this half involves no training and the comparison is
-exact.
-
-Measured the same way, the oracle gap is **+0.0084** on indels against +0.0051 on substitutions, on assays whose
-median variant count is **154** rather than thousands.
-
-The oracle gap is 1.6 times larger on indels, which on its own would say the headroom is substantial here. The
-split test says otherwise: weights fitted on half an assay's variants **lose** 0.0032, where the same procedure
-gains +0.0047 on substitutions. The difference is assay size — across indel quartiles the out-of-sample gain runs
-−0.0053, −0.0023, −0.0002 and **+0.0044**, so only the largest, at a median of 490 variants, recovers any of it.
-
-**The representation transfers too.** Our differential encoder is the strongest single expert on the indel pool at
-**0.8858** against 0.8231 for the best published model, lifting the three-expert blend from 0.8438 to **0.8934**. On FLIP2's seven usable splits it beats a ridge on mean-pooled ESM-2 embeddings on six of seven (**0.43 against
-0.26**), though not on the features alone — a ridge on them scores 0.15, so the gain is the view with a nonlinear
-head.
-
-Per-assay weighting is therefore limited twice: by how much the pool disagrees, which the oracle measures,
-and by whether the assay carries enough variants to estimate the weights at all. Substitutions have a
-small first bound and a partly estimable one; indels have a larger first bound that is almost entirely
-estimation noise. **Assay size, not only pool diversity, decides whether adapting weights is worth attempting.**
-
-## 3.6 What this means for the field
-This is the forecast combination puzzle \cite{claeskens2016forecast}, measured in a domain where it had not been:
-weight estimation error, not a shortage of mechanisms, caps the adaptation lever.
-
-**The bound is a function of the metric.** Every oracle here maximises Spearman, including the +0.0051 headline.
-Under the metric §5 argues a campaign experiences — top-of-list recall — the transferable headroom is **+0.0130**
-against **+0.0046**, a factor of 2.8, and the weights a Spearman objective selects capture **10.4%** of it. So
-+0.0051 bounds Spearman at fixed pool and per-assay weights; it is not a claim that weighting is worthless under a
-ranking objective, where the lever is three times larger.
-
-**The rule that reaches it works at the threshold a campaign operates at.** Fit each assay's weights to maximise
-top-of-list recall on half its variants, then shrink toward the panel constant. At top-1% this reaches **0.1239**
-against **0.1146** for Spearman-selected weights: **+0.0093**, CI [+0.0014, +0.0171]. The advantage is not
-detectable at 5% (+0.0029, CI [−0.0028, +0.0085]) or 10% (+0.0014), and on indels the same rule is the worst of the
-four candidates — the same cause in both cases, since 5% of a 154-variant assay is eight variants and the counting
-statistic is not estimable there. The estimability story of §3.4, applied to a noisier statistic.
-
-**When the oracle is small, the pool is the problem**: the next +0.01 has to come from an expert that disagrees
-usefully, which §4 builds. A pool built to disagree more could make gating worthwhile again.
-
-## 4 The expert
-
-Allocation is bounded in the aggregate and larger under the deployment metric, but on neither measure is it the
-lever: an expert change is worth more than twice as much. This section builds one from a different view of the
-same information, then measures which of its design choices carry the gain and which are capacity in disguise.
-
-## 4.1 A mechanism test decides the features
-
-If a mutation's effect were a property of the mutant residue, the residue alone would predict it. We test that
-instead of assuming a representation. Three ESM-2 650M layers \cite{esm2} (20, 30, 33) are extracted on both the
-wild-type and the mutated sequence, and the question is what has to be passed to the head:
-
-Each view is retrained from scratch; the per-assay scores behind every entry are released.
-
-| representation | score | increment |
-|---|---:|---:|
-| site vector of the mutant (layer 33) | 0.432 | — |
-| + three layers stacked | 0.464 | +0.032 |
-| + ±4-residue neighbourhood | 0.480 | +0.016 |
-| **+ wild-type layers and difference terms** | **0.582** | **+0.103** |
-
-The mutant's absolute state, even with its neighbourhood, is **0.102** below the differential view, and the
-difference is three times the next largest step. Stacking layers helps a little and local context helps a little; the
-change is what carries the signal. The effect is not a property of the mutant residue but of the change, read in
-context, and the features follow: 12,800 dimensions of `mut`, `wt` and `mut − wt` with mean-pooled ±4 windows.
-**The representation is a conclusion about the problem, not a design choice asked of the reader.**
-
-## 4.2 Distillation, and a residual per functional category
-
-A 12,800-dimensional head trained on a few thousand variants per assay overfits before it learns, so we regularise it by distillation \cite{hinton2015distilling} from the two strongest experts: their per-assay z-scores give a teacher `t = 0.4·Kermut_z + 0.5·AMK_z`, and the
-loss mixes the target with it at α = 0.9, re-selected inside each fold on training assays and chosen 0.9 in all
-five. Distillation is worth +0.114 — the largest single step in the encoder's development.
-
-Assays fall into five categories that behave differently, so we add a low-rank correction to the head:
-`y = MLP(x) + U_c V_cᵀ x`, with `U_c` zero-initialised and rank 8, `c` the assay's category — a low-rank
-adaptation in the sense of \cite{hu2022lora}. The branch is
-worth **+0.024** standalone and **+0.0014** in the fusion — the gap is the decorrelation argument in
-miniature, since a residual that makes an expert better can make it less useful to a pool already holding
-what it learned.
-
-**The control that decides the interpretation.** A shared branch with the same rank has one fifth of the
-parameters and is indistinguishable from no branch (−0.0008, 2/4 seeds); the per-category branch beats it
-by **+0.0214** standalone with every seed positive, on a matched per-branch comparison. **The gain needs
-the category structure, not the parameters.** Rank 4 and rank 8 differ by 0.0002, so the branch is
-saturated far below what memorising a category would require.
-
-## 4.3 Variance, and four fixed weights
-
-Eight runs of the same architecture differ by about 0.004 in the official metric, so we average predictions per
-variant rather than scores — the deep-ensemble recipe \cite{lakshminarayanan2017deep}: +0.023 standalone but only +0.0022 in the fusion, which already averages four experts.
-
-The pool is four experts: Kermut \cite{kermut}; the site-wise structural expert we call `D`; a kernel-ridge predictor over per-residue language-model embeddings and evolutionary profiles that we call `AMK`; and `X`, the encoder of §4.1. The fusion is four numbers, `0.00·D + 0.40·Kermut + 0.40·AMK + 0.20·X`, selected on the training assays
-of each fold and applied to the held-out ones — exactly the protocol the tuned constant uses. The search drives the additive-structure weight to 0.00 in 14 of 15 seed-by-fold cells and the new expert to 0.20
-in all 15. Under the official metric:
-
-Run on our submitted score file, the benchmark's own evaluation script reports **0.692** for the fusion against
-**0.657** for Kermut \cite{kermut} — a lead of **+0.035** — with 0.778 / 0.671 / 0.626 across the three fold schemes.
-That output is included with the submission, so the number is the benchmark's rather than ours.
-
-The components assembled into one closed-form predictor reach **0.663 on 217 assays against Kermut's 0.657 on identical
-folds**, +0.006 within [$-0.006$, $+0.014$], 134 assays won to 83 --- not the AMK expert alone, which scores 0.662, and with
-nothing trained. The interval includes
-zero, so this is a reproducible lead rather than a demonstrated improvement, and it reverses on the contiguous split
-($-0.013$).
-
-## 4.4 What the ablation rules out
-
-The strongest evidence here is the completeness of a negative result. Every component that adapts or compresses the
-representation has been measured on the same panel under the same protocol:
-
-| learned on top of the frozen representation | supervision | delta |
+| mechanism | source of the idea | effect |
 |---|---|---:|
-| per-assay context-conditioned metric | a few thousand variants | −0.0016 |
-| cross-assay linear probe as a prior mean | ~580,000 variants | −0.0082 |
-| cross-assay contrastive projection | 123,114 variants, 10.9 M parameters | −0.0636 |
-| co-distillation from the fusion | — | −0.0002 |
+| marginal likelihood for configuration selection | GP regression theory | $-0.0001$ |
+| Bayesian model averaging over configurations | Bayesian model selection | $-0.0071$ |
+| learned low-rank metric (four implementation defects fixed) | deep kernel learning | $-0.0016$, 8 of 8 configurations negative |
+| embedding-level adapter, zero-initialised | residual adapters | $+0.00002$ |
+| block weights estimated per fold | ensemble selection | $-0.0016$ |
+| block weights estimated globally | hierarchical shrinkage | $-0.0014$ |
+| cross-assay supervised prior on 500{,}000 labels | meta-learning across tasks | $-0.0013$ to $-0.0060$ |
+| spatial distance kernel | Kermut's own ablation | $-0.0016$ |
 
-**Every entry is negative, and the most heavily supervised is the most negative** — the opposite of what a capacity-limited
-model would show, which is what makes this a statement about information rather than optimisation.
+**One explanation covers all eight, and the pattern that supports it is monotone in capacity.** Three block weights are already
+too many; a rank-16 metric perturbation is worse; half a million parameters would not be different in kind. **At a few hundred
+to a few thousand labelled variants per fold there is signal to make a discrete choice and none to estimate a continuous
+quantity.** Every mechanism that tried to estimate was estimating from the same small sample the prediction then had to
+generalise from.
 
-**An expert's value is its disagreement, not its accuracy.** Measuring this directly: each of the five experts
-in the bundle is added to the pool formed by the other four, under the nested-constant protocol, and its marginal
-value compared with its standalone score and with its disagreement from that pool.
+**Two results make that more than a narrative.**
 
-Figure 1 (right) shows all thirteen. A signal that indicates generalisation need not select models \cite{nagarsekar2026generalisation}; here
-marginal value tracks disagreement at r = **+0.786**, and standalone accuracy does not predict it at all: across the five experts r = **−0.200**, and the weakest alone contributes the most — the
-encoder at 0.6449, adding +0.0118 — while the strongest contributes +0.0028 at 0.6651. The correlation's *magnitude*
-is not robust to which experts enter it: dropping the encoder's four points gives +0.500, and the seven points
-contributed by the published experts alone give +0.929. We report the full set and the split rather than the headline
-alone. A noise column, a shuffled copy and a negated copy each score **+0.0000**, so the measurement is not an
-artefact of enlarging the weight search.
+First, **the principled versions lose to the naive ones every time**: Bayesian model averaging over configurations lands
+$0.0071$ *below* equal weighting of the top five, and the marginal-likelihood-selected configuration lands $0.0016$ below the
+cross-validation-selected one. The extra machinery in each principled version must itself be estimated from the same small
+sample.
 
-That reframes what building an expert means: useful disagreement comes from a different *view* of the same
-information, not from a different optimiser, loss or bigger model. The objective is to maximise residual disagreement subject to a competence floor, and **the floor is measurable**.
-Degrading the expert's predictions with noise traces a clean frontier: marginal value peaks at a small degradation
-(ε = 0.25 gains **+0.0086** against +0.0077 untouched) and then falls monotonically to +0.0063 at ε = 2. **The
-expert sits within 0.0009 of the frontier** — a slightly less accurate version would contribute slightly more, and
-the curve falls away steeply from there. The same sweep along a residualisation axis is not a frontier: its
-isolated second peak comes from re-importing per-assay structure, the artefact §3.4 identifies. **The principle is not specific to proteins**: for any pool, an expert contributes what the pool cannot already
-explain, and its accuracy alone is a poor guide.
+Second, **the one mechanism that helped is the only one estimated outside the folds.** We trained a projection of the cached
+per-site embeddings on the labelled variants of other assays — assay-disjoint over four groups, half a million labels,
+per-assay-standardised targets — and froze it. Its scalar readout generalises to assays it never saw at Spearman $0.34$ to
+$0.44$ across the four groups, and as a fixed extra kernel term it adds **$+0.0071$** on the method's own blocks over 208
+assays.
 
-## 5 What the ranker is worth
+**But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
+The block carries transferable information and **this method's decision machinery cannot identify it**, because the inner split
+over a few hundred variants is exactly the judgement that failed for three block weights. **Forcing it on is a constant rather
+than a method**, and the category decomposition shows these blocks help unevenly, so a constant would cost where it does not
+help.
 
-The preceding sections argue about where gain comes from. This one asks what the ranker is worth — on the
-benchmark's own terms, on the terms a laboratory uses, and where it does not help.
+**That is the paper's finding.** It is not that these mechanisms are wrong; several are standard and well motivated. It is that
+a supervised protein-fitness task with a few hundred labels per assay supports a discrete choice and not an estimate, and the
+one positive exception is the one that respects that boundary by learning elsewhere.
 
-## 5.1 Measuring it the way the leaderboard measures it
+## 6 What the ranker is worth
 
-Every number below is computed from the released per-mutant predictions: per-assay, per-scheme Spearman from those
-predictions, aggregated by the official `performance_DMS_supervised_benchmarks.py` unmodified. As a control we run the
-same correlations recomputed from Kermut's predictions. The control reproduces the published per-assay table on **217 of 217 assays** to the precision that table
-is published at: mean absolute difference **0.00026**, maximum **0.0005**, every residual inside the
-released file's three-decimal rounding. Our folds are bit-identical to the released distribution.
+An aggregate rank correlation is not a deployment specification. What a prospective experimenter acts on is the **shortlist** the
+model returns, and that is a different quantity from the correlation it reports. Table~\ref{tab:topk} gives both.
 
-| model | official | random | modulo | contiguous |
-|---|---:|---:|---:|---:|
-| Kermut (published rank 1) | 0.657 | 0.745 | 0.633 | 0.593 |
-| our fusion | **0.692** | 0.778 | 0.671 | 0.626 |
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+top of the list & recall & lift \\
+\midrule
+top 1\%  & 0.1204 & 12.04$\times$ \\
+top 5\%  & 0.2548 & 5.10$\times$ \\
+top 10\% & 0.3555 & 3.56$\times$ \\
+\bottomrule
+\end{tabular}
+\caption{Recall of the true top of the list, and the lift over a random ranking, for the single model on 217 assays.}
+\label{tab:topk}
+\end{table}
 
-Kermut is one of the four experts, so this is a fusion result and we report it as such: +0.035 is what adding
-complementary experts to that single model is worth, and every scheme improves. It is not the best number on this panel: \cite{gao2026autoscientists} reports **0.700** from an
-agent-discovered Kermut extension we neither reproduce nor compare against. Our contribution is §3's measurement, not
-the ranking.
+**The category split is the point.** At the top 5\%, recall is **0.3749 on stability assays, a 7.50$\times$ lift, and 0.1678 on
+activity assays, a 3.36$\times$ lift** — a factor of 2.2 in recall and 2.2 in lift between categories that the aggregate score
+averages into one number. Binding sits at 5.25$\times$, expression at 4.24$\times$ and organismal fitness at 4.18$\times$.
 
-## 5.2 The aggregate hides the category, and the top of the list
+**So the same predictor that is worth consulting on a stability assay is barely better than random on an activity one**, and
+the aggregate score of $0.663$ reports neither. A group deciding whether to run the shortlist against a candidate set should
+read the category line, not the headline.
 
-Per functional category:
+**The split schemes say the same thing in the other direction.** Top-5\% recall is $0.3549$ under random splitting, $0.2235$
+under modulo and $0.1861$ under contiguous — a 3.72$\times$ lift where the method is at its weakest. **The paper's aggregate
+comparison against Kermut is also its weakest on exactly the split where the shortlist matters least**, and the two weaknesses
+have the same cause: the method is better when the training set contains neighbouring positions, and dependence on local
+context is what a whole-region holdout removes.
 
-| category | ours | Kermut | delta |
-|---|---:|---:|---:|
-| Stability | **0.850** | 0.817 | +0.033 |
-| Expression | 0.697 | 0.670 | +0.026 |
-| Binding | 0.655 | 0.619 | +0.036 |
-| Activity | **0.644** | 0.610 | +0.034 |
-| OrganismalFitness | 0.636 | 0.597 | +0.040 |
+**Against the four-expert fusion reported in earlier work from this project** — which reaches $0.692$ in aggregate — the single
+model is at or slightly above at the top of the list: $0.1204$ against $0.115$, $0.2548$ against $0.241$, $0.3555$ against
+$0.346$. **The fusion's advantage is spread across the ranking, and the shortlist is where that advantage does not show.** We do
+not claim the single model is better -- it is worse in aggregate -- but the pair of numbers is the clearest statement available
+of what the fusion was and was not buying.
 
-Every category improves, and the spread is the part that matters downstream: 0.850 against 0.644 is a
-0.21 gap, so a laboratory working on an activity assay is operating at the bottom of the range we report.
-
-Spearman is a whole-list statistic. A campaign has a library and can assay tens of candidates, so the
-question is whether the top of our ranking contains the top of the true ranking. For each assay and split
-we take the top *k* ∈ {1%, 5%, 10%} and measure how many land in the true top *k*, aggregating the
-official way:
-
-| top of the list | recall | random | lift |
-|---|---:|---:|---:|
-| 1% | **0.115** | 0.010 | **11.5x** |
-| 5% | **0.241** | 0.050 | **4.82x** |
-| 10% | **0.346** | 0.100 | **3.46x** |
-
-These come from the same released predictions as the aggregate in §5.1, so a reader re-running them on the published
-file gets these numbers. An earlier version of this analysis used a separate score file whose unit-level values
-differed from the release by 0.008 on average and gave 0.119 / 0.247 / 0.350; that file is not the authority here.
-
-Ordering the top 5% recovers about a quarter of the true top 5%, roughly five times random. It is also
-category-dependent in the direction the table above predicts: **7.7x on Stability**, 4.3x OrganismalFitness, 4.3x
-Expression, 4.2x Binding, and **3.4x on Activity** — and activity is what
-function-oriented campaigns care about. **The ranker is roughly twice as good at prioritising stability mutants as
-activity mutants**, and the intervals separate.
-
-Ranking and ground truth are computed within an assay-by-split unit on the released files, so the reference is
-independent of §4; the lift, not the raw recall, is what compares across categories.
-
-## 5.3 The operating range
-
-**87 of 217 assays regress** against the previous four-expert fusion, with a median improvement of
-+0.0016 — roughly half the mean, so the gain is carried by a subset. **Expression is the only category
-that regresses on average** (−0.0018).
-
-**The effect disappears on large assays.**
-
-| quartile of mutant count | mean delta | regression rate |
-|---|---:|---:|
-| smallest | **+0.0073** | 0.255 |
-| second | +0.0017 | 0.444 |
-| third | +0.0024 | 0.407 |
-| **largest** | **+0.00003** | 0.500 |
-
-The size regime is part of the method's specification, not a footnote: the gain is concentrated in assays with
-fewer measurements and vanishes on the largest quartile. It is a property of the correlation estimate rather than
-of the feature budget, since the baseline has more data there too.
-
-**Coverage is partial and coupled.** The encoder needs a wild-type sequence and covers 182 of 217 assays; the other
-35 fall back to an older expert and still show +0.0029, though not from their own predictions — the nested weight
-search fits one vector per fold over all training assays, so replacing the expert elsewhere moves the weights
-applied to them.
-
-## 6 Limitations and Ethical Considerations
+## 7 Limitations and Ethical Considerations
 
 ### Limitations
 
@@ -480,7 +274,7 @@ for the fusion, the out-of-fold predictions of each expert that the allocation a
 reported number, and the recovered kernel. The code is permissively licensed; the expert prediction tables are research-use only because they derive from
 third-party methods.
 
-## 7 Discussion
+## 8 Discussion
 
 ### What this contributes to protein engineering
 

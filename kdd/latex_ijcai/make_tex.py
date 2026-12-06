@@ -22,15 +22,12 @@ def body(name, end_marker="## Note"):
 sections = [
     ("## 1 Introduction", (KDD / "ijcai_sections" / "IJ1_INTRO.md").read_text().strip()),
     ("## 2 Related work", (KDD / "ijcai_sections" / "IJ2_RELATED.md").read_text().strip()),
-    ("## 3 What allocation is worth", (KDD / "ijcai_sections" / "IJ3_LEAD.md").read_text().strip()),
-    ("", (KDD / "ijcai_sections" / "IJ3A_PROTOCOL.md").read_text().strip()),
-    ("", (KDD / "ijcai_sections" / "IJ3B_MECHANISMS.md").read_text().strip()),
-    ("", (KDD / "ijcai_sections" / "IJ3D_INDELS.md").read_text().strip()),
-    ("", (KDD / "ijcai_sections" / "IJ3E_MEANING.md").read_text().strip()),
-    ("## 4 The expert", (KDD / "ijcai_sections" / "IJ4_EXPERT.md").read_text().strip()),
-    ("## 5 What the ranker is worth", (KDD / "ijcai_sections" / "IJ5_UTILITY.md").read_text().strip()),
-    ("## 6 Limitations and Ethical Considerations", (KDD / "ijcai_sections" / "IJ6_ETHICS.md").read_text().strip()),
-    ("## 7 Discussion", (KDD / "ijcai_sections" / "IJ7_DISCUSSION.md").read_text().strip()),
+    ("## 3 The method", (KDD / "ijcai_sections" / "IJ3_METHOD.md").read_text().strip()),
+    ("## 4 Every clause is an ablation", (KDD / "ijcai_sections" / "IJ4A_LADDER.md").read_text().strip()),
+    ("## 5 What does not work here, and why", (KDD / "ijcai_sections" / "IJ4B_FAILURES.md").read_text().strip()),
+    ("## 6 What the ranker is worth", (KDD / "ijcai_sections" / "IJ5_UTILITY.md").read_text().strip()),
+    ("## 7 Limitations and Ethical Considerations", (KDD / "ijcai_sections" / "IJ6_ETHICS.md").read_text().strip()),
+    ("## 8 Discussion", (KDD / "ijcai_sections" / "IJ7_DISCUSSION.md").read_text().strip()),
 ]
 out = []
 for title, txt in sections:
@@ -194,30 +191,35 @@ PRE = r"""\documentclass{article}
 \begin{document}
 \linenumbers
 
-\title{What Expert Fusion Can and Cannot Buy in Protein Fitness Prediction}
+\title{What a Few Hundred Labels Can and Cannot Buy in Protein Fitness Prediction}
 
 % Anonymous submission: no author block.
 \author{}
 \maketitle
 
 \begin{abstract}
-Protein engineering screens rank candidate mutations, and the field's models combine several predictors, each new
-one added because it scores well on its own. Both habits are worth less than they look. We measure the two levers
-directly on ProteinGym. A per-assay oracle bounds what any weighting of a fixed expert pool can capture at
-\textbf{+0.0051} over a constant fitted on the other assays, against \textbf{+0.0122} for adding one expert:
-allocation is 42\% of the expert lever, the intervals do not overlap, and the bound replicates on the indel
-benchmark. It is a bound under Spearman: under top-of-list recall, the metric a campaign experiences, the
-transferable headroom is 2.8 times larger and standard weights capture a tenth of it; at top-1\%, a threshold a
-campaign actually operates at, a rule that optimises that recall and then shrinks beats them by +0.0093. That loss is repairable —
-shrinkage toward the panel constant recovers the headroom without per-assay tuning — and it is concentrated: the
-top ambiguity quartile holds 57\% of it. The expert lever is disagreement, not accuracy. Across thirteen
-expert-into-pool pairs, marginal value tracks disagreement at r = \textbf{+0.786} while the weakest expert alone
-contributes the most and the strongest almost nothing, a measurement whose noise and shuffle controls each score
-zero. What a predictor may \emph{see} matters and how it is \emph{adapted} does not: per-residue rather than pooled
-reading is worth \textbf{+0.040} in an identical kernel and trains nothing, while nine mechanisms and three learned
-components up to ten million parameters return $-0.0016$ to $-0.064$. Six views of one frozen representation reach
-\textbf{0.663} against 0.657 for the published leader. The top 5\% recovers 24.1\% of the true top 5\%, 7.7x on stability
-against 3.4x on activity. We release per-mutant predictions for all 696,311 mutants.
+A supervised protein-fitness assay offers a few hundred to a few thousand labelled variants. The published baseline is a
+composite-kernel Gaussian process whose hyperparameters are fitted by marginal likelihood. We ask how much of it is reachable
+with \textbf{no training at all}, and we find that the answer is all of it that the measurement can resolve: a kernel-ridge
+predictor over per-residue language-model embeddings, an evolutionary profile and a structural environment reaches
+\textbf{0.663235} against \textbf{0.657028} on 217 ProteinGym assays and identical folds, a difference of $+0.006206$ with a
+95\% interval of $[-0.0058, +0.0144]$ and 134 assays won to 83 lost. \textbf{The interval includes zero.} We report a
+reproducible lead, not a demonstrated improvement, and every claim in the paper is bounded accordingly.
+
+The predictor has no learned parameter: four similarity blocks, two decisions made per assay-fold by inner cross-validation,
+and one Cholesky solve. \textbf{That this suffices is the result, and the reason it suffices is the paper's finding.} We measure
+eleven further additions. Three are established --- structural information, per-assay block selection, and reusing structural
+assets across protein-mates --- \textbf{two are exactly zero} and \textbf{six are neutral or negative}, and the failures are
+monotone in the number of parameters each mechanism must estimate. \textbf{At a few hundred labels per fold there is signal to
+make a discrete choice and none to estimate a continuous quantity.} The single mechanism that helped is the only one estimated
+outside the folds, from half a million labelled variants across assays; offered to this method's own selection it still gives
+nothing, because the machinery that makes the other blocks pay cannot identify it.
+
+The result does not depend on how the configuration is chosen --- held-out cross-validation and the marginal likelihood share no
+computation and agree to four decimals --- and does not depend on the split: three inner-split seeds spread $0.0013$ against a
+per-assay standard deviation of $0.0503$, so the interval is heterogeneity between assays and cannot be narrowed by more seeds.
+On the shortlist the model is usable on stability assays at $7.50\times$ over random and barely above chance on activity at
+$3.36\times$: \textbf{an aggregate rank correlation is not a deployment specification.}
 \end{abstract}
 """
 
