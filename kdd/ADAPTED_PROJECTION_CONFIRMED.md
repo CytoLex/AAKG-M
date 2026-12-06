@@ -62,11 +62,14 @@ to the 208-assay figures and should not be read as "adapt hurts without structur
 Offering the adapted block to the per-assay selection — the design that produced every established gain in this work — the
 gain disappears:
 
-| configuration | shard 0, 55 assays |
-|---|---:|
-| without adapt (current method) | 0.669381 |
-| **with adapt in the candidate pool** | **0.668772** |
-| **difference** | **−0.0006** |
+| configuration | shard 0 | shard 110 |
+|---|---:|---:|
+| without adapt (current method) | 0.669381 | 0.703110 |
+| **with adapt in the candidate pool** | **0.668772** | **0.702205** |
+| **difference** | **−0.0006** | **−0.0009** |
+
+**Two shards, both slightly negative.** The selection is recorded in the result files and shows which blocks it chose, but the
+score is what matters: **offered the choice, it does not gain.**
 
 **The +0.0071 exists only when the block is forced on. The selection cannot find it.**
 
