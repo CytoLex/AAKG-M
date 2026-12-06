@@ -13,6 +13,8 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+from pathlib import Path
+
 from scipy.stats import spearmanr
 
 R = "/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239"
@@ -26,7 +28,6 @@ AA = "ACDEFGHIKLMNPQRSTVWY"
 _reuse = __import__("json").loads(Path(REUSE).read_text()) if Path(REUSE).is_file() else {}
 POOLED = f"{R}/cytolex-aakg-s-1030-v1/emb650_full2"
 REF = f"{R}/cytolex-aakg-ablation-1103-v1/ref_slim.csv"
-from pathlib import Path
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 LAM = 0.3
 NG = 4
