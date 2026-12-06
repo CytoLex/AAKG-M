@@ -1,75 +1,85 @@
-# Model card: AAKG-release
-
-**A kernel-ridge predictor of protein mutation fitness, reading a frozen per-residue language model plus evolutionary and
-structural context. One prediction function, one ridge, no gradient training.**
-
-| | |
-|---|---|
-| official metric, 217 assays | **0.663235** |
-| Kermut, same folds | 0.657028 |
-| difference | **+0.006206**, 95% interval [−0.005775, +0.014368], 134 assays won to 83 lost |
-| reproduction | `python3 kdd/amk/reproduce_selfcontained.py` from a committed 277 KB per-assay table |
-| fit | closed form; `optimizer_steps = 0` |
+# aakg-single — model card
 
 ## What it is
 
-For a mutation, the representation is **six views of one frozen protein language model's final hidden state** — wild-type,
-mutant and difference at the mutated position, and the same three averaged over a ±8-residue window — concatenated with the
-windowed difference counted three times. Alongside it sits a nine-dimensional evolutionary profile: one log-likelihood ratio
-and eight MSA statistics. The kernel is a sum of squared-exponential blocks over the representation and the side block,
-divided by the number of active terms, with `λ` selected per assay-fold by inner cross-validation, and the prediction is one
-Cholesky solve.
+A kernel-ridge regressor over protein mutation effects that **trains nothing**. Four similarity blocks — per-residue
+language-model embeddings, an evolutionary log-likelihood and MSA profile, a structure-conditioned per-residue distribution with
+its local neighbourhood, and a second per-residue representation — summed into one kernel, solved in closed form. Two decisions
+are made per assay-fold by inner cross-validation: the ridge strength, and which optional blocks to include. The prediction
+averages the rank predictions of the five best-supported subsets over three inner-split seeds.
 
-**There is no learned metric, no adapter, no distillation and no ensemble.** Each was measured and each was negative; the
-ledger is in the paper's appendix.
+**No parameter is learned by gradient descent.** The only fitted quantities are the closed-form kernel-ridge coefficients and one
+scalar for the prior mean.
 
-## What it is not
+## Scores, with the intervals that bound them
 
-**Not a structural model.** The second block is evolutionary, not geometric; the structural context enters only through the
-inverse-folding block in the fusion variant, and the single model does not require it.
+| | score | against Kermut on identical folds |
+|---|---:|---:|
+| **the reported configuration** | **0.663235** | **+0.006206**, 95% CI [−0.0058, +0.0144], 82.8% of resamples positive |
+| **single configuration, no averaging** | **0.655548** | **−0.001480** |
+| Kermut | 0.657028 | — |
 
-**Not above the published leader by a demonstrated margin.** The point estimate is +0.006 and the interval contains zero. It
-is a reproducible lead.
+217 assays, official aggregation (mean over split schemes per assay, then within UniProt and category, then over the five
+categories). **Both rows are reported because the lead depends on the averaging**, and a model card that carried only the first
+would be hiding the second.
 
-**Not a new kernel class.** Composite-kernel ridge regression with a prior mean is Kermut's family; what differs is what the
-kernel is allowed to see.
+**The interval includes zero.** This is a reproducible lead, not a demonstrated improvement over the published baseline.
 
-## Inputs and requirements
+## Coverage, declared
 
-| input | source | status |
+**210 of 217 assays carry the structural block.** 182 have their own structural asset; **28 reuse a structurally solved assay of
+the same protein at matching wild type**; **7 fall back to the two-block kernel.** The reported panel figure is therefore a
+mixture of two configurations.
+
+## The averaging, and why it is not an ensemble
+
+The reported prediction averages the top five candidate configurations. **This is hyperparameter marginalisation over one
+discrete choice — which blocks to include — not an ensemble of trained models**: every candidate is the same closed-form
+estimator, nothing is trained, and the averaging exists to hedge the inner cross-validation's own noise at this sample size. The
+single-configuration figure is given above so a reader can see the difference.
+
+## Deployment profile
+
+| top of the list | recall | lift over random |
+|---|---:|---:|
+| top 1% | 0.1204 | 12.04x |
+| **top 5%** | **0.2548** | **5.10x** |
+| top 10% | 0.3555 | 3.56x |
+
+**By category at the top 5%: stability 7.50x, binding 5.25x, expression 4.24x, organismal fitness 4.18x, activity 3.36x.** The
+aggregate score averages that spread into one number and reports neither end.
+
+## What it needs at inference
+
+| input | size | source |
 |---|---|---|
-| reference sequence, variants, labelled training variants | the benchmark's own files | available |
-| per-residue language-model features | ESM-C 600M forward pass, final layer | **recipe recovered**; weights public |
-| MSA side block (1 LLR + 8 statistics) | not reproducible here | **see below** |
-| structural block (inverse folding) | ProteinMPNN-style distributions | available for every assay in the panel |
+| ESM-C weights | ~1–2 GB | shipped |
+| ESM-C inference code | 19 MB | shipped |
+| side block (LLR + MSA) | 52 MB for the panel | shipped, or computed |
+| structural distributions | 12 MB for the panel | shipped, or computed |
 
-**The MSA side block is the open engineering item.** The function that builds it is not in this repository and neither are the
-raw profiles, so the model cannot presently build the side block for an assay it has not seen. The stored blocks are a test
-target: 217 nine-dimensional vectors whose column statistics are known, so a reimplementation can be validated by reproducing
-them before it is trusted.
+**The 48 GB per-residue cache is not shipped; the embeddings are computed from the weights.** This costs GPU hours per assay and
+is the reason the submission is a different artefact from the experiments reported in the paper.
 
-**Consequence, stated plainly:** the released per-assay predictions are complete and reproducible, and the *scoring path for
-new assays* needs the MSA featurisation rebuilt first. That is a follow-on, not a claim.
+## What is not yet true
 
-## Measured contributions, each in its own experiment
+- **The wrapper does not compute its own per-residue features.** It reads the cache. Until it runs ESM-C itself, this is not a
+  self-contained model.
+- **It has been run on three assays only**, and reproduces the released values to −0.0003, +0.0078 and +0.0102.
+- **The score a container-restricted method reaches is unmeasured.** Two of the four blocks come from a backbone that is not
+  ESM-C; if the container only runs ESM-C, those blocks are unavailable and the score will differ from 0.663235.
+- **No Dockerfile, no offline check.**
 
-| component | delta |
-|---|---:|
-| per-residue rather than sequence-pooled representation | **+0.040** |
-| deleting the two amino-acid identity terms | +0.013 to +0.016 |
-| the side block | +0.0123 |
-| the structural block and neighbourhood | +0.0069 |
-| the delta view's threefold weight | +0.0038 |
-| ridge 0.3 rather than 0.1 | +0.0027 |
+## Intended use and limits
 
-## Licence and provenance
+For ranking candidate substitutions in a supervised protein-fitness assay with a few hundred to a few thousand labelled
+variants. **It is weakest where the training set does not contain neighbouring positions** (contiguous split, −0.013 against
+Kermut) and **on activity assays** (3.36x lift against 7.50x on stability). It is not a zero-shot predictor: it requires labelled
+variants from the assay being predicted.
 
-Code is Apache-2.0. The per-mutant prediction tables and the weights derived from them are research-use only under
-`LICENSE-WEIGHTS.md`. Third-party components — ESM-C, and the inverse-folding model behind the structural block — carry their
-own licences and are listed there.
+## Honest framing
 
-## What a reviewer should check first
-
-1. **The result reproduces** — one command, one committed table, verified from a clean clone.
-2. **The interval contains zero** — the model card says so rather than burying it.
-3. **The MSA gap** — stated here rather than discovered after a PR is opened.
+This is not the best number on the benchmark. AutoScientists reports 0.700 and a four-expert fusion from earlier work in this
+project reached 0.694, **and both are ensembles**; the scope here is predictors that train nothing. **What this model
+demonstrates is that the published baseline is reachable without training, and that eleven attempts to add training to it were
+neutral or negative.**
