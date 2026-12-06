@@ -91,3 +91,40 @@ If the true effect is near +0.006, **the 2.2-fold smoothing difference between t
 as the effect being measured.** The control running alongside is therefore no longer a sanity check on a large result — it is
 the only thing that can distinguish a small real gain from the length scale, and on these two shards the sign already flips
 between them.
+
+
+---
+
+# Five shards in: the effect is about +0.005 and the shards disagree by more than it
+
+| shard | n | 600M | 6B | difference |
+|---|---:|---:|---:|---:|
+| 0 | 26 | 0.572783 | 0.592645 | **+0.019862** |
+| 189 | 27 | 0.667579 | 0.660539 | **−0.007040** |
+| 32 | 5 | 0.638709 | 0.636868 | **−0.001841** |
+| 37 | 5 | 0.602343 | 0.618378 | **+0.016035** |
+| 47 | 5 | 0.770158 | 0.758815 | **−0.011343** |
+| **weighted, 68 assays** | | **0.631956** | **0.636965** | **+0.005009** |
+
+**The per-shard differences span −0.011 to +0.020, a range three times the pooled effect.** Every shard peaks at λ = 0.3 for
+both representations, which says the kernel is not mis-specified, but the sign of the comparison flips between shards of the
+same size drawn from the same panel.
+
+## What the numbers say
+
+**A pooled effect of about +0.005**, which — if it survives to the full panel — is real but **half the smallest effect this
+campaign has ever reported as established** (the structural block at +0.0069), and the same order as the assay heterogeneity
+the protocol paper documents (between-assay variance 0.0503 against seed variance 0.0029).
+
+**The 2.2-times smoothing difference is now the dominant confound.** The blocks are 9 × 1,152 and 9 × 2,560, and the kernel's
+length scale is proportional to block width, so the two representations are compared at different effective smoothing. **At
++0.005, that difference is the same size as the effect being measured.** The length-scale control is no longer a formality.
+
+## What this means for the paper
+
+**Nothing yet, and probably nothing at all.** A +0.005 backbone gain would move 0.663 to about 0.668 against 0.657 — still a
+lead whose interval very likely contains zero, and not a change in kind. **The paper's claim stays where it is.**
+
+**What it does confirm** is the protocol: the single shard that produced +0.020 would have been reported as a result by any
+run that stopped there, and this campaign's habit of writing the caveat before the other shards landed is the only reason it
+is not in the draft.
