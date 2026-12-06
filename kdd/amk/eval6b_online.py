@@ -89,10 +89,30 @@ def main():
     m = ESMC.from_pretrained(MODEL).eval().to(DEV)
 
     def emb(text):
+        # single-sequence path, kept as the fallback
         tok = m.encode(ESMProtein(sequence=text))
         with torch.no_grad():
             o = m.logits(tok, LogitsConfig(sequence=True, return_hidden_states=True))
         return o.hidden_states[LAYER][0].float().cpu()
+
+    def emb_batch(texts, bs=24):
+        """All variants of one assay have the same length, so they batch without padding.
+
+        The single-sequence path runs one forward pass per variant, which leaves the GPU idle between calls; batching is the
+        whole difference between a shard taking two hours and taking twenty minutes.
+        """
+        out = []
+        for i in range(0, len(texts), bs):
+            chunk = texts[i:i + bs]
+            toks = [m.encode(ESMProtein(sequence=t)) for t in chunk]
+            ids = torch.cat([t.sequence for t in toks], 0)
+            try:
+                with torch.no_grad():
+                    hs = m.forward(sequence_tokens=ids, return_hidden_states=True).hidden_states
+                out.append(hs[LAYER].float().cpu())
+            except Exception:
+                out.extend([emb(t)[None] for t in chunk])      # fall back if the batched signature differs
+        return torch.cat(out, 0)
 
     rows = []
     for k, assay in enumerate(mine):
@@ -114,15 +134,19 @@ def main():
             wt = emb(seq)
             L, d = wt.shape
             o = L - len(seq)
-            blk = torch.zeros(len(sub), 9 * d, dtype=torch.float16)
-            for i, mm in enumerate(sub):
-                s = list(seq)
+            texts = []
+            for mm in sub:
+                ch = list(seq)
                 for p in str(mm).split(":"):
                     try:
-                        s[int(p[1:-1]) - 1] = p[-1]
+                        ch[int(p[1:-1]) - 1] = p[-1]
                     except Exception:
                         pass
-                mut = emb("".join(s))
+                texts.append("".join(ch))
+            muts_all = emb_batch(texts)
+            blk = torch.zeros(len(sub), 9 * d, dtype=torch.float16)
+            for i, mm in enumerate(sub):
+                mut = muts_all[i]
                 try:
                     pos = int(str(mm).split(":")[0][1:-1]) + o + SHIFT
                 except Exception:
