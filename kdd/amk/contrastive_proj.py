@@ -112,7 +112,7 @@ def score(main, side, y, tr, te, lam):
     except Exception:
         return None
     pred = (gq.double() @ a).cpu().numpy()
-    tgt = y[te].numpy()
+    tgt = y[te].detach().cpu().numpy()
     if len(set(tgt.tolist())) < 3:
         return None
     r = spearmanr(pred, tgt).correlation
