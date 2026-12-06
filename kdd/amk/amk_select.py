@@ -62,6 +62,22 @@ LAM = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
 SPATIAL_SIGMAS = (5.0, 10.0, 20.0)
 
 
+def topk_recall(pred, truth, fracs=(0.01, 0.05, 0.10)):
+    """Fraction of the true top-`frac` that is inside the predicted top-`frac`."""
+    out = {}
+    n = len(truth)
+    truth = np.asarray(truth)
+    pred = np.asarray(pred)
+    for f in fracs:
+        k = max(1, int(round(n * f)))
+        if k >= n:
+            continue
+        true_top = set(np.argsort(-truth)[:k].tolist())
+        pred_top = set(np.argsort(-pred)[:k].tolist())
+        out[f] = len(true_top & pred_top) / k
+    return out
+
+
 def std_fit(tr, ev):
     c, s = tr.mean(0), tr.std(0, unbiased=False)
     ok = s > 0
