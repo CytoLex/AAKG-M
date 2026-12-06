@@ -19,6 +19,11 @@ R = "/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239"
 SITE = f"{R}/cytolex-kernel-full217-20261003-v1/features/esmc"
 SIDE = f"{R}/cytolex-kernel-full217-20261003-v1/side"
 SITE2 = f"{R}/cytolex-aakg-s-1030-v1/emb650_site217"
+STRUCT = f"{R}/cytolex-structure-D-full217-20261006-v1/probabilities"
+SITE_C = f"{R}/cytolex-kernel-full217-20261003-v1/features/esmc"
+REUSE = f"{R}/kdd_out/struct_reuse/donor_map.json"
+AA = "ACDEFGHIKLMNPQRSTVWY"
+_reuse = __import__("json").loads(Path(REUSE).read_text()) if Path(REUSE).is_file() else {}
 POOLED = f"{R}/cytolex-aakg-s-1030-v1/emb650_full2"
 REF = f"{R}/cytolex-aakg-ablation-1103-v1/ref_slim.csv"
 from pathlib import Path
@@ -47,8 +52,30 @@ def load(a):
     if (srow < 0).any():
         ok = np.where(srow >= 0)[0]
         srow, x, y, e_mut = srow[ok], x[torch.as_tensor(ok)], y[ok], e_mut[ok]
-    return {"x": x, "y": y, "evo": sraw["side"].float()[torch.as_tensor(srow)],
-            "fold": np.asarray(s2["fold_random_5"], np.int64)}
+    d = {"x": x, "y": y, "evo": sraw["side"].float()[torch.as_tensor(srow)],
+         "fold": np.asarray(s2["fold_random_5"], np.int64)}
+    fp = torch.load(f"{SITE_C}/{a}/features.pt", map_location="cpu", weights_only=False)
+    fidx = {str(m): i for i, m in enumerate(fp["mutants"])}
+    frow = np.array([fidx.get(m, -1) for m in e_mut])
+    if (frow < 0).any():
+        return d
+    d["site"] = torch.from_numpy(np.asarray(s2["emb"], np.float32))[torch.as_tensor(range(len(frow)))] if False else x
+    p_ = f"{STRUCT}/{a}/probability.pt"
+    if not Path(p_).is_file() and a in _reuse:
+        p_ = f"{STRUCT}/{_reuse[a]['donor']}/probability.pt"
+    if Path(p_).is_file():
+        st = torch.load(p_, map_location="cpu", weights_only=False)
+        q = torch.log(torch.as_tensor(np.asarray(st["q"], np.float64)).float().clamp_min(1e-9))
+        pi = torch.as_tensor(np.asarray(fp["positions"], np.int64)[frow])
+        site = q[pi]
+        w = torch.as_tensor([AA.index(m[0]) for m in e_mut]).long()
+        mu = torch.as_tensor([AA.index(m[-1]) for m in e_mut]).long()
+        llr = site.gather(1, mu[:, None]) - site.gather(1, w[:, None])
+        nb = torch.zeros_like(site)
+        for off in range(-4, 5):
+            nb = nb + q[(pi + off).clamp(0, q.shape[0] - 1)]
+        d["struct"] = torch.cat([site, llr, nb / 9.0], 1)
+    return d
 
 
 class Proj(nn.Module):
@@ -128,9 +155,12 @@ def main():
             x = (x - x.mean(0)) / (x.std(0) + 1e-6)
             enc = m.hidden(x)
         blk = {"seq": d["x"].to(DEV), "evo": d["evo"].to(DEV), "adapt": enc}
+        if "struct" in d:
+            blk["struct"] = d["struct"].to(DEV)
         y = torch.tensor((d["y"] - d["y"].mean()) / (d["y"].std() + 1e-12), dtype=torch.float32, device=DEV)
         fold = d["fold"]
-        for ver in (["seq", "evo"], ["seq", "evo", "adapt"]):
+        base = ["seq", "evo", "struct"] if "struct" in blk else ["seq", "evo"]
+        for ver in (base, base + ["adapt"]):
             rh = []
             for f in range(5):
                 tr = np.where(fold != f)[0]
