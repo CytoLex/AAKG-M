@@ -9,7 +9,7 @@ subsection answers them in the domain's terms.
 **Contributions to the domain.** A protein engineer choosing mutations against an assay budget needs a
 ranking they can act on, and the field's papers are not organised around that. Two deliverables follow.
 
-The first is a *calibrated expectation*. Taking the top 5% of our ranking recovers 24.7% of the true top
+The first is a *calibrated expectation*. Taking the top 5% of our ranking recovers 24.1% of the true top
 5%, a five-fold lift over random — but 7.7-fold on stability assays and 3.4-fold on activity assays, and
 no advantage at all on the largest assay quartiles. A laboratory can use that profile to decide how much
 of the ordering to trust for the property it cares about. No previous protein-fitness paper makes this

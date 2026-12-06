@@ -410,7 +410,7 @@ file gets these numbers. An earlier version of this analysis used a separate sco
 differed from the release by 0.008 on average and gave 0.119 / 0.247 / 0.350; that file is not the authority here.
 
 Ordering the top 5% recovers about a quarter of the true top 5%, roughly five times random. It is also
-category-dependent in the direction the table above predicts: **7.8x on Stability**, 4.3x OrganismalFitness, 4.3x
+category-dependent in the direction the table above predicts: **7.7x on Stability**, 4.3x OrganismalFitness, 4.3x
 Expression, 4.2x Binding, and **3.4x on Activity** — and activity is what
 function-oriented campaigns care about. **The ranker is roughly twice as good at prioritising stability mutants as
 activity mutants**, and the intervals separate.
