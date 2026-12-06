@@ -135,9 +135,77 @@ def main():
                     rhos.append(r)
         print(f"  group {g}: held-out readout Spearman mean {np.mean(rhos):.4f} over {len(rhos)} assays", flush=True)
         proj[g] = model
-    torch.save({g: {k: v.cpu() for k, v in m.state_dict().items()} for g, m in proj.items()},
-               "/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239/kdd_out/adapt_proj.pt")
-    print("ADAPT_PROJ_DONE", flush=True)
+    # ---- kernel test: does the adapted geometry help as a candidate block? ----
+    from scipy.stats import spearmanr as _sp
+
+    def std(t_, e_):
+        c, sd = t_.mean(0), t_.std(0, unbiased=False)
+        ok = sd > 0
+        sd = torch.where(ok, sd, torch.ones_like(sd))
+        return (torch.where(ok, (t_ - c) / sd, torch.zeros_like(t_)),
+                torch.where(ok, (e_ - c) / sd, torch.zeros_like(e_)))
+
+    def gb(a_, b_=None):
+        b_ = a_ if b_ is None else b_
+        d_ = (a_.square().sum(1)[:, None] + b_.square().sum(1)[None, :] - 2 * a_ @ b_.T).clamp_min(0)
+        return torch.exp(-0.5 * d_ / max(b_.shape[1], 1))
+
+    def solve(sub, blk_, tr_, te_, y_):
+        g_ = gq_ = None
+        for n_ in sub:
+            x_, xv_ = std(blk_[n_][tr_], blk_[n_][te_])
+            aa_, bb_ = gb(x_), gb(xv_, x_)
+            g_ = aa_ if g_ is None else g_ + aa_
+            gq_ = bb_ if gq_ is None else gq_ + bb_
+        g_, gq_ = g_ / len(sub), gq_ / len(sub)
+        reg_ = g_.clone(); reg_.diagonal().add_(LAM)
+        try:
+            al_ = torch.cholesky_solve(y_[:, None].double(), torch.linalg.cholesky(reg_.double())).ravel()
+        except Exception:
+            return None
+        return (gq_.double() @ al_).cpu().numpy()
+
+    rows = []
+    for a in keys:
+        d = data[a]
+        blk = {"seq": d["x"].to(DEV)}
+        sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
+        si = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
+        srow = np.array([si.get(m, -1) for m in d["mut"]])
+        okk = np.where(srow >= 0)[0]
+        if len(okk) < 100:
+            continue
+        blk["evo"] = sraw["side"].float().to(DEV)[torch.as_tensor(srow[okk])]
+        with torch.no_grad():
+            xa = d["x"].to(DEV)
+            xa = (xa - xa.mean(0)) / (xa.std(0) + 1e-6)
+            encoded = proj[group_of(a)].net[1](proj[group_of(a)].net[0](xa))
+        blk["adapt"] = encoded[torch.as_tensor(okk)]
+        for k2 in ("seq",):
+            blk[k2] = blk[k2][torch.as_tensor(okk)]
+        y = d["y"][torch.as_tensor(okk)]
+        fold = d["fold"][okk]
+        for ver in (["seq", "evo"], ["seq", "evo", "adapt"]):
+            rh = []
+            for f in range(5):
+                tr_ = np.where(fold != f)[0]; te_ = np.where(fold == f)[0]
+                if len(tr_) < 30 or len(te_) < 8:
+                    continue
+                pr = solve(ver, blk, torch.as_tensor(tr_), torch.as_tensor(te_), y[torch.as_tensor(tr_)])
+                if pr is None or len(np.unique(pr)) < 3:
+                    continue
+                r_ = _sp(pr, y[torch.as_tensor(te_)].numpy()).correlation
+                if np.isfinite(r_):
+                    rh.append(r_)
+            if rh:
+                rows.append({"assay": a, "cfg": "+".join(ver), "r": float(np.mean(rh))})
+    df = pd.DataFrame(rows)
+    print(f"\nkernel test over {df.assay.nunique()} assays", flush=True)
+    for cfg, g in df.groupby("cfg"):
+        per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
+        sc = per.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean().groupby(level=1).mean().mean()
+        print(f"  {cfg:22s} {sc:.6f} ({per.shape[0]} assays)", flush=True)
+    print("ADAPT_DONE", flush=True)
 
 
 if __name__ == "__main__":
