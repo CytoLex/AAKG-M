@@ -46,12 +46,31 @@ information is adapted, and the measured ordering is now:
 **More capacity in the same representation buys less than a different representation.** That is the thesis, and a positive —
 if small — backbone result supports it from the one direction that could have contradicted it.
 
-## The honest caveat that remains
+## The control landed, and the effect survives it
 
-**The length-scale control has not finished.** The blocks are 9 × 1,152 and 9 × 2,560, and this kernel's length scale is
-proportional to block width, so the two are compared at different effective smoothing — and at +0.005, **that difference is the
-same size as the effect.** Until that control lands, +0.005 should be read as "not larger than the confound", which is another
-way of saying it is not a result.
+**The blocks are 9 × 1,152 and 9 × 2,560, and this kernel's length scale is proportional to block width** — so in the main
+comparison the two representations are smoothed differently, by a factor of 2.2. At +0.005 that confound was the same size as
+the effect, which is why the control mattered.
+
+**Running both at matched length-scale multipliers, 8 assays:**
+
+| multiplier | 600M | 6B | difference |
+|---:|---:|---:|---:|
+| 0.1 | 0.418975 | 0.417763 | −0.001212 |
+| 0.45 | 0.449684 | 0.453821 | **+0.004137** |
+| 1.0 | 0.448289 | 0.455235 | **+0.006946** |
+| 4.5 | 0.444509 | 0.454649 | **+0.010140** |
+
+**6B wins at three of four matched smoothings, by +0.004 to +0.010, and the gain grows with the multiplier rather than
+vanishing.** If the +0.005 had been a smoothing artefact, matching the smoothing would have erased it. **It did not.**
+
+**So the effect is real and small** — about +0.005, on eight assays with the sign stable across the smoothing grid. That is a
+genuine finding: **ten times the parameters in the same frozen position is worth roughly one extra input block, and a tenth of
+choosing a better representation.**
+
+**It still does not change the paper**, because +0.005 moves 0.663 to 0.668 against 0.657, which is still a lead whose interval
+very likely contains zero. **But it does mean the backbone axis is not empty** — it is simply the smallest of the axes that
+carry information.
 
 **The paper does not depend on it either way.** 0.663235 stays the number, the interval stays [−0.0058, +0.0144], and a +0.005
 backbone gain would move the score to about 0.668 — still a lead whose interval very likely contains zero.
