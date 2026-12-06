@@ -37,14 +37,34 @@ and it is the only one that helped.
 **That is the same lesson the whole campaign has been circling, now with a positive instance**: at a few hundred labels per
 fold, estimate nothing; from half a million labels across assays, estimate once and freeze.
 
-## What is not yet established
+## The full-panel result, which is the one that matters
 
-**The 60-assay comparison is against the two-block base, not against the method's own block set.** The method already carries
-a structural block with a neighbourhood, and the question a submission cares about is whether the adapted geometry adds to
-*that*. **A full-panel run of `seq+evo+struct` against `seq+evo+struct+adapt` is in flight and has not reported.**
+The 60-assay test compared against the two-block base. The question a submission cares about is whether the adapted geometry
+adds to the method's **own** block set, which already carries a structural block with a neighbourhood. That run has now
+reported, on the full panel:
 
-Until it does, the honest statement is: **+0.0054 over a two-block kernel on 60 assays, 43 wins, no interval.** That is
-promising and it is not yet a claim.
+| kernel | assays | score |
+|---|---:|---:|
+| `seq + evo` | 7 | 0.406842 |
+| `seq + evo + adapt` | 7 | 0.406315 |
+| **`seq + evo + struct`** | **208** | **0.744046** |
+| **`seq + evo + struct + adapt`** | **208** | **0.751127** |
+| **difference** | | **+0.007081** |
+
+**The adapted block adds 0.0071 on top of the method's own blocks, on 208 assays.** Not "beats a weaker base" — adds to what
+the method already has, which is the comparison that decides whether it belongs in the method.
+
+Note the two weakest configurations cover only 7 assays, the ones with no structural asset. Their numbers are not comparable
+to the 208-assay figures and should not be read as "adapt hurts without structure".
+
+## What is still not established
+
+- **No interval.** 0.0071 on 208 assays with no bootstrap is a promising number, not a claim.
+- **No per-assay win count** in this run; the aggregation used here groups by category within this 208-assay subset, so the
+  figures are not the panel's 0.663 and cannot be compared to Kermut directly.
+- **One projection seed.** Two epochs, one random initialisation.
+- **The adapted block is not yet in the selection.** It was added as a fixed extra term; the design that produced every
+  established gain in this work lets the per-assay selection accept or reject a block, and that has not been done here.
 
 ## What would make it a claim
 
