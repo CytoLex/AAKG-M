@@ -10,6 +10,7 @@ single-threaded and about 2.5 hours across eight shards.
 Usage: python3 extract_6b_shard.py <offset> <count> <out_dir>
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -30,8 +31,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     seqs = json.loads(SEQ.read_text())
+    only = os.environ.get("AAKG_ONLY")           # comma-separated assay names, for filling gaps
     assays = [p.stem for p in sorted(SITE.glob("*")) if (p / "features.pt").is_file()]
-    mine = [a for a in assays if a in seqs][off:off + cnt]
+    pool = [a for a in assays if a in seqs]
+    mine = [a for a in only.split(",") if a] if only else pool[off:off + cnt]
     print(f"shard {off}: {len(mine)} assays", flush=True)
 
     from esm.models.esmc import ESMC
