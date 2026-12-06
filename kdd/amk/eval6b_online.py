@@ -143,7 +143,7 @@ def main():
                     except Exception:
                         pass
                 texts.append("".join(ch))
-            muts_all = emb_batch(texts)
+            muts_all = torch.stack([emb(t) for t in texts])
             blk = torch.zeros(len(sub), 9 * d, dtype=torch.float16)
             for i, mm in enumerate(sub):
                 mut = muts_all[i]
