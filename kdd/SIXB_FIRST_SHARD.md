@@ -1,4 +1,4 @@
-# 6B beats 600M by +0.020 on the first shard — the largest effect measured since the representation
+# 6B on the first shard: +0.020, which the second shard cut to +0.006 in combination
 
 **One shard, 26 assays, and this campaign has been here before.** Recorded now, before the other seven land, because the
 distinction between "a result" and "a shard" is the thing this project has learned to keep straight.
@@ -54,3 +54,40 @@ rather than into the paper, and the paper stays at 0.663 until the other seven l
 **If it holds, it is the best thing this campaign has found.** If it does not, the ledger gains one more line and the thesis
 gains one more confirmation that only information matters — which is the same conclusion either way, reached from a different
 direction.
+
+
+---
+
+# The second shard arrived, and it goes the other way
+
+**Shard 189, 27 assays, same protocol, same ridge grid:**
+
+| representation | λ 0.03 | λ 0.1 | λ 0.3 | λ 1.0 |
+|---|---:|---:|---:|---:|
+| frozen ESM-C 600M | 0.654865 | 0.665221 | **0.667579** | 0.660816 |
+| frozen ESM-C 6B | 0.648384 | 0.658884 | **0.660539** | 0.654406 |
+| | | | **−0.007040** | |
+
+**Shard 0 said +0.019862. Shard 189 says −0.007040.** Weighted together over 53 assays the effect is **+0.006157** — a
+third of the first shard, and shrinking as shards land.
+
+## What this changes
+
+**The document above was written anticipating exactly this**, which is the only reason it is worth anything now: the +0.020
+was recorded as one shard of eight, the paper was not touched, and the sentence "a single shard has never survived in this
+campaign" was already on the page.
+
+**What it does not yet mean.** Two shards of eight is not an estimate — it is two draws from a heterogeneous panel, and this
+campaign's own measurements of assay heterogeneity (seed variance 0.0029 against between-assay variance 0.0503) say that two
+shards of 26 assays can disagree this much from sampling alone. **The six remaining shards decide.**
+
+**What it does mean.** The probability that 6B delivers the +0.020 the first shard suggested is now low. **The realistic
+possibilities are a small positive around +0.006, or nothing.** Neither would change the paper's claim, which is the single
+model at 0.663 with an interval containing zero.
+
+## The length-scale control is now more important, not less
+
+If the true effect is near +0.006, **the 2.2-fold smoothing difference between the two blocks is the same order of magnitude
+as the effect being measured.** The control running alongside is therefore no longer a sanity check on a large result — it is
+the only thing that can distinguish a small real gain from the length scale, and on these two shards the sign already flips
+between them.
