@@ -17,6 +17,7 @@ recorded per assay so we can check the hypothesis directly: do the assays with l
 
 Usage: python3 amk_select.py <n_assays> [offset] [ridge]
 """
+import os as _os
 import sys
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from scipy.stats import spearmanr
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
 SITE650 = R / "cytolex-aakg-s-1030-v1" / "emb650_site217"
 POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
-ADAPT_DIR = R / "kdd_out" / ("adapt_feats" + os.environ.get("AAKG_ADAPT_SEED", "0"))
+ADAPT_DIR = R / "kdd_out" / ("adapt_feats" + _os.environ.get("AAKG_ADAPT_SEED", "0"))
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 STRUCT = R / "cytolex-structure-D-full217-20261006-v1" / "probabilities"
@@ -36,7 +37,6 @@ REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 AA = "ACDEFGHIKLMNPQRSTVWY"
-import os as _os
 SEED = int(_os.environ.get("AAKG_SEED", "0"))
 INNER_REPS = int(_os.environ.get("AAKG_INNER_REPS", "3"))
 N_ASSAY = int(sys.argv[1]) if len(sys.argv) > 1 else 55
