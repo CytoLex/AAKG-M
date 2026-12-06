@@ -52,10 +52,22 @@ Three proposals, in order of value:
    informative, and it makes the recovery reproducible by a reader.
 2. **State which block does what**: per-residue +0.040, structural +0.0069, side block +0.012, the delta weight +0.0038.
    Those four numbers are the whole method.
-3. **Drop the selection over block subsets if a fixed configuration matches it.** That is the last piece of machinery whose
-   contribution has not been isolated, and it is the most complex part of the pipeline. **It is also the piece most likely to
-   be replaced by a fixed choice**, given that every gain this campaign has established came from a *fixed* representation
-   decision rather than from selection.
+3. **Isolate the selection over block subsets — and expect it to matter.** It is the last piece of machinery whose
+   contribution has not been measured directly, and it is the most complex part of the pipeline.
+
+   **I speculated in the previous version of this note that it was "the most likely to be replaced by a fixed choice". The
+   first evidence says the opposite.** This round's own ablation, with fixed blocks and a ridge selected from four values,
+   reaches **0.646241**; the full method with block-subset selection and top-5 rank averaging reaches **0.663235**. That is a
+   gap of **+0.017** in favour of the selection.
+
+   **The comparison is not clean** — 208 assays against 217, and two different pipelines — so the figure is an upper bound on
+   the selection's worth rather than a measurement of it. But it points the opposite way from my speculation, and the
+   speculation was reasoning from a general pattern instead of from the number sitting in the same file. **That is the same
+   mistake this campaign has had to correct repeatedly: reaching for a story instead of reading the measurement beside it.**
+
+   **So the honest position on cleanliness is narrower than the paragraph above implies**: the representation description can
+   be improved for free, but the selection machinery should be kept unless a direct comparison shows a fixed configuration
+   matching it — and the first indirect evidence says it will not.
 
 ## The honest framing
 
