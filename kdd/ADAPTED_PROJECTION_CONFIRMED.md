@@ -57,6 +57,35 @@ the method already has, which is the comparison that decides whether it belongs 
 Note the two weakest configurations cover only 7 assays, the ones with no structural asset. Their numbers are not comparable
 to the 208-assay figures and should not be read as "adapt hurts without structure".
 
+## The integration result, which changes the conclusion
+
+Offering the adapted block to the per-assay selection — the design that produced every established gain in this work — the
+gain disappears:
+
+| configuration | shard 0, 55 assays |
+|---|---:|
+| without adapt (current method) | 0.669381 |
+| **with adapt in the candidate pool** | **0.668772** |
+| **difference** | **−0.0006** |
+
+**The +0.0071 exists only when the block is forced on. The selection cannot find it.**
+
+That is the same pattern as the global distance block one round earlier: +0.0092 when added as a fixed term on the category
+where it mattered, 0.0000 when offered as a candidate. **Two blocks, same behaviour.**
+
+**The mechanism is the sample size again.** The inner cross-validation splits a few hundred variants per fold; estimating
+whether one extra block helps from that split is precisely the kind of fine judgement this method has repeatedly proven
+unable to make — three block weights were already too many.
+
+**So the honest answer to the original question is sharper than either "yes" or "no":**
+
+- **The geometry does carry transferable information.** Forced on, it is worth +0.0071 on the method's own blocks over 208
+  assays, and its readout generalises at 0.34–0.44 to assays it never saw. That is real and it was not known before.
+- **The method cannot exploit it selectively.** The same decision machinery that makes every other block pay cannot tell at
+  this sample size whether this one helps, so integrating it properly gives nothing.
+- **Forcing it on is not a method change, it is a constant** — and the category diagnostic already showed that these blocks
+  help unevenly, so a constant would cost where it does not help.
+
 ## What is still not established
 
 - **No interval.** 0.0071 on 208 assays with no bootstrap is a promising number, not a claim.
