@@ -274,6 +274,9 @@ def main():
                         if np.isfinite(rr):
                             rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": tag,
                                          "r": float(rr)})
+                for f_, v_ in topk_recall(pred, tgt).items():
+                    rows.append({"assay": assay, "scheme": scheme, "fold": f, "cfg": "topk",
+                                 "frac": f_, "tk": v_})
                 for fixed_name, fixed in (("all", cands[-1]), ("two", cands[0])):
                     pr = run(fixed, blk, itr, ite, yz, xyz, pos_idx)
                     if pr is None or len(np.unique(pr)) < 3 or len(np.unique(tgt)) < 3:
