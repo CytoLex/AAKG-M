@@ -28,6 +28,7 @@ from scipy.stats import spearmanr
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
 SITE650 = R / "cytolex-aakg-s-1030-v1" / "emb650_site217"
 POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
+ADAPT_DIR = R / "kdd_out" / ("adapt_feats" + os.environ.get("AAKG_ADAPT_SEED", "0"))
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 STRUCT = R / "cytolex-structure-D-full217-20261006-v1" / "probabilities"
@@ -154,11 +155,21 @@ def main():
         mutant, y_all = mutant[ok], y_all[ok]
         row = row[ok]
         prow = np.array([p_idx.get(m, -1) for m in mutant])
+        ap = ADAPT_DIR / f"{assay}.npz"
+        adapt_b = None
+        if ap.is_file():
+            ad = np.load(ap, allow_pickle=True)
+            aidx = {m: i for i, m in enumerate(np.asarray(ad["mutant"]).astype(str))}
+            arow = np.array([aidx.get(m, -1) for m in mutant])
+            if (arow >= 0).all():
+                adapt_b = torch.from_numpy(np.asarray(ad["emb"], np.float32)).to(DEV)[torch.as_tensor(arow)]
         blk = {"main": main_all[torch.as_tensor(row)],
                "side": sraw["side"].float().to(DEV)[torch.as_tensor(srow[ok])],
                "site": site650[torch.as_tensor(keep[ok])]}
         if (prow >= 0).all():
             blk["pool"] = pooled_all[torch.as_tensor(prow)]
+        if adapt_b is not None:
+            blk["adapt"] = adapt_b
         xyz = None
         pos_idx = pos_site[row]
         dist_b = None
@@ -189,6 +200,9 @@ def main():
         if "dist" in blk:
             cands += [("main", "side", "dist"), ("main", "dist"),
                       ("main", "side", "struct", "dist")]
+        if "adapt" in blk:
+            cands += [("main", "side", "adapt"), ("main", "adapt"),
+                      ("main", "side", "struct", "adapt"), ("main", "struct", "adapt")]
         if "struct" in blk:
             cands += [("main", "side", "struct", "site"), ("main", "struct", "site")]
             if "pool" in blk:
@@ -242,7 +256,7 @@ def main():
                                  "nblocks": len(best_sub), "has_site": int("site" in best_sub),
                                  "has_struct": int("struct" in best_sub),
                                  "has_spatial": int("spatial" in best_sub), "has_main": int("main" in best_sub),
-                                 "has_side": int("side" in best_sub), "has_pool": int("pool" in best_sub), "r": float(r),
+                                 "has_side": int("side" in best_sub), "has_pool": int("pool" in best_sub), "has_adapt": int("adapt" in best_sub), "r": float(r),
                                  "n_train": len(tr)})
                 per_cand = {}
                 for sub in [x for _, x in scored]:

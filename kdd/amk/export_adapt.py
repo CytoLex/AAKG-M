@@ -15,7 +15,7 @@ import torch.nn as nn
 
 R = "/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239"
 SITE2 = f"{R}/cytolex-aakg-s-1030-v1/emb650_site217"
-OUT = Path(f"{R}/kdd_out/adapt_feats")
+OUT = Path(f"{R}/kdd_out/adapt_feats{sys.argv[1] if len(sys.argv) > 1 else 0}")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 NG, HIDDEN, OUTD, EPOCHS, SEED = 4, 512, 128, 2, int(sys.argv[1]) if len(sys.argv) > 1 else 0
 
