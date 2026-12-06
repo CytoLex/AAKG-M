@@ -1,83 +1,37 @@
-The preceding sections argue about where gain comes from. This one asks what the ranker is worth — on the
-benchmark's own terms, on the terms a laboratory uses, and where it does not help.
+An aggregate rank correlation is not a deployment specification. What a prospective experimenter acts on is the **shortlist** the
+model returns, and that is a different quantity from the correlation it reports. Table~\ref{tab:topk} gives both.
 
-## 5.1 Measuring it the way the leaderboard measures it
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+top of the list & recall & lift \\
+\midrule
+top 1\%  & 0.1204 & 12.04$\times$ \\
+top 5\%  & 0.2548 & 5.10$\times$ \\
+top 10\% & 0.3555 & 3.56$\times$ \\
+\bottomrule
+\end{tabular}
+\caption{Recall of the true top of the list, and the lift over a random ranking, for the single model on 217 assays.}
+\label{tab:topk}
+\end{table}
 
-Every number below is computed from the released per-mutant predictions: per-assay, per-scheme Spearman from those
-predictions, aggregated by the official `performance_DMS_supervised_benchmarks.py` unmodified. As a control we run the
-same correlations recomputed from Kermut's predictions. The control reproduces the published per-assay table on **217 of 217 assays** to the precision that table
-is published at: mean absolute difference **0.00026**, maximum **0.0005**, every residual inside the
-released file's three-decimal rounding. Our folds are bit-identical to the released distribution.
+**The category split is the point.** At the top 5\%, recall is **0.3749 on stability assays, a 7.50$\times$ lift, and 0.1678 on
+activity assays, a 3.36$\times$ lift** — a factor of 2.2 in recall and 2.2 in lift between categories that the aggregate score
+averages into one number. Binding sits at 5.25$\times$, expression at 4.24$\times$ and organismal fitness at 4.18$\times$.
 
-| model | official | random | modulo | contiguous |
-|---|---:|---:|---:|---:|
-| Kermut (published rank 1) | 0.657 | 0.745 | 0.633 | 0.593 |
-| our fusion | **0.692** | 0.778 | 0.671 | 0.626 |
+**So the same predictor that is worth consulting on a stability assay is barely better than random on an activity one**, and
+the aggregate score of $0.663$ reports neither. A group deciding whether to run the shortlist against a candidate set should
+read the category line, not the headline.
 
-Kermut is one of the four experts, so this is a fusion result and we report it as such: +0.035 is what adding
-complementary experts to that single model is worth, and every scheme improves. It is not the best number on this panel: \cite{gao2026autoscientists} reports **0.700** from an
-agent-discovered Kermut extension we neither reproduce nor compare against. Our contribution is §3's measurement, not
-the ranking.
+**The split schemes say the same thing in the other direction.** Top-5\% recall is $0.3549$ under random splitting, $0.2235$
+under modulo and $0.1861$ under contiguous — a 3.72$\times$ lift where the method is at its weakest. **The paper's aggregate
+comparison against Kermut is also its weakest on exactly the split where the shortlist matters least**, and the two weaknesses
+have the same cause: the method is better when the training set contains neighbouring positions, and dependence on local
+context is what a whole-region holdout removes.
 
-## 5.2 The aggregate hides the category, and the top of the list
-
-Per functional category:
-
-| category | ours | Kermut | delta |
-|---|---:|---:|---:|
-| Stability | **0.850** | 0.817 | +0.033 |
-| Expression | 0.697 | 0.670 | +0.026 |
-| Binding | 0.655 | 0.619 | +0.036 |
-| Activity | **0.644** | 0.610 | +0.034 |
-| OrganismalFitness | 0.636 | 0.597 | +0.040 |
-
-Every category improves, and the spread is the part that matters downstream: 0.850 against 0.644 is a
-0.21 gap, so a laboratory working on an activity assay is operating at the bottom of the range we report.
-
-Spearman is a whole-list statistic. A campaign has a library and can assay tens of candidates, so the
-question is whether the top of our ranking contains the top of the true ranking. For each assay and split
-we take the top *k* ∈ {1%, 5%, 10%} and measure how many land in the true top *k*, aggregating the
-official way:
-
-| top of the list | recall | random | lift |
-|---|---:|---:|---:|
-| 1% | **0.115** | 0.010 | **11.5x** |
-| 5% | **0.241** | 0.050 | **4.82x** |
-| 10% | **0.346** | 0.100 | **3.46x** |
-
-These come from the same released predictions as the aggregate in §5.1, so a reader re-running them on the published
-file gets these numbers. An earlier version of this analysis used a separate score file whose unit-level values
-differed from the release by 0.008 on average and gave 0.119 / 0.247 / 0.350; that file is not the authority here.
-
-Ordering the top 5% recovers about a quarter of the true top 5%, roughly five times random. It is also
-category-dependent in the direction the table above predicts: **7.7x on Stability**, 4.3x OrganismalFitness, 4.3x
-Expression, 4.2x Binding, and **3.4x on Activity** — and activity is what
-function-oriented campaigns care about. **The ranker is roughly twice as good at prioritising stability mutants as
-activity mutants**, and the intervals separate.
-
-Ranking and ground truth are computed within an assay-by-split unit on the released files, so the reference is
-independent of §4; the lift, not the raw recall, is what compares across categories.
-
-## 5.3 The operating range
-
-**87 of 217 assays regress** against the previous four-expert fusion, with a median improvement of
-+0.0016 — roughly half the mean, so the gain is carried by a subset. **Expression is the only category
-that regresses on average** (−0.0018).
-
-**The effect disappears on large assays.**
-
-| quartile of mutant count | mean delta | regression rate |
-|---|---:|---:|
-| smallest | **+0.0073** | 0.255 |
-| second | +0.0017 | 0.444 |
-| third | +0.0024 | 0.407 |
-| **largest** | **+0.00003** | 0.500 |
-
-The size regime is part of the method's specification, not a footnote: the gain is concentrated in assays with
-fewer measurements and vanishes on the largest quartile. It is a property of the correlation estimate rather than
-of the feature budget, since the baseline has more data there too.
-
-**Coverage is partial and coupled.** The encoder needs a wild-type sequence and covers 182 of 217 assays; the other
-35 fall back to an older expert and still show +0.0029, though not from their own predictions — the nested weight
-search fits one vector per fold over all training assays, so replacing the expert elsewhere moves the weights
-applied to them.
+**Against the four-expert fusion reported in earlier work from this project** — which reaches $0.692$ in aggregate — the single
+model is at or slightly above at the top of the list: $0.1204$ against $0.115$, $0.2548$ against $0.241$, $0.3555$ against
+$0.346$. **The fusion's advantage is spread across the ranking, and the shortlist is where that advantage does not show.** We do
+not claim the single model is better -- it is worse in aggregate -- but the pair of numbers is the clearest statement available
+of what the fusion was and was not buying.
