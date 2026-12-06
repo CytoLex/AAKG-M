@@ -59,12 +59,18 @@ def score(main, side, y, tr, te, lam):
         a = torch.cholesky_solve(yz[:, None], torch.linalg.cholesky(reg)).ravel()
     except Exception:
         return None
-    pred = (gq.double() @ a).cpu().numpy()
-    tgt = y[te].detach().cpu().numpy()
-    if len(set(tgt.tolist())) < 3:
+    pred = (gq.double() @ a).double()
+    tgt = y[te].double()
+    if int(torch.unique(tgt).numel()) < 3:
         return None
-    r = spearmanr(pred, tgt).correlation
-    return float(r) if r == r else None
+    # Spearman in torch: Pearson on ranks. Ranked with argsort twice, which is exact for tied values up to tie order.
+    def rank(v):
+        o = torch.argsort(torch.argsort(v))
+        return o.double()
+    a1, b1 = rank(pred), rank(tgt)
+    a1 = a1 - a1.mean(); b1 = b1 - b1.mean()
+    den = (a1.norm() * b1.norm()).clamp_min(1e-12)
+    return float((a1 * b1).sum() / den)
 
 
 def main():
@@ -131,7 +137,7 @@ def main():
             main6b = blk.float().to(DEV)
             main600 = fp["features"].float()[torch.as_tensor([i6[x] for x in sub])].to(DEV)
             side = sraw["side"].float()[torch.as_tensor([isd[x] for x in sub])].to(DEV)
-            y = torch.from_numpy(yv[keep]).float().to(DEV)
+            y = torch.tensor(yv[keep].tolist(), dtype=torch.float32, device=DEV)
             for scheme in SCHEMES:
                 fold = pn[scheme][keep]
                 for f in range(5):
