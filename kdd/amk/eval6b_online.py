@@ -95,7 +95,7 @@ def main():
             o = m.logits(tok, LogitsConfig(sequence=True, return_hidden_states=True))
         return o.hidden_states[LAYER][0].float().cpu()
 
-    def emb_batch(texts, bs=24):
+    def emb_batch(texts, bs=6):
         """All variants of one assay have the same length, so they batch without padding.
 
         The single-sequence path runs one forward pass per variant, which leaves the GPU idle between calls; batching is the

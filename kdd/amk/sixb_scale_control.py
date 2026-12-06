@@ -27,7 +27,7 @@ OUT = Path(os.environ.get("AAKG_OUT", "/tmp"))
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 LAM = 0.3
-MULTS = (0.05, 0.1, 0.2, 0.45, 1.0, 2.0, 4.5, 10.0)
+MULTS = (0.1, 0.45, 1.0, 4.5)
 LAYER, SHIFT, WINDOW = -1, -1, 8
 
 
