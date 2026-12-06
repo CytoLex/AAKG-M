@@ -32,6 +32,28 @@ logic that made top-five averaging worth +0.0053 where single selection was wort
 data is scarcest and where a shorter list of better-supported candidates wins. **Short list where data is thin, long list where
 it is not — the sample-size axis again.**
 
+## And expanding the large end is worse too
+
+The pruning result left a clue: the seven-candidate version chose 2.83 blocks on average against 3.30, and its single-selection
+score dropped as well as its averaged one. So the list length is not buying diversity in the abstract — it is buying the
+ability to assemble larger block sets, and more blocks is better up to five.
+
+That suggested the opposite repair: enumerate every subset of size two to five, forty candidates, putting the weight on the
+large end where the selection wants to be. On the first shard to report it is **0.677969 against 0.685369**, a loss of
+−0.0074.
+
+**So three lists have now been measured:**
+
+| candidate list | score |
+|---|---:|
+| pruned to 7 | 0.660101 (mean of four shards) |
+| **the original ad hoc 29** | **0.662859 (mean of four shards)** |
+| enumerated large subsets, 40 | −0.0074 on the one shard reported |
+
+**The hand-made list is the best of the three.** Neither a principled pruning nor a principled expansion beats it, which is
+worth stating plainly: the candidate set was arrived at by adding blocks as they were measured, and it happens to sit at a
+local optimum on this axis.
+
 ## So what can actually be done
 
 **The method can be made cleaner editorially, and that is worth doing.** The current description is five blocks and a
