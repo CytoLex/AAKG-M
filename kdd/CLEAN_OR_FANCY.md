@@ -39,8 +39,10 @@ score dropped as well as its averaged one. So the list length is not buying dive
 ability to assemble larger block sets, and more blocks is better up to five.
 
 That suggested the opposite repair: enumerate every subset of size two to five, forty candidates, putting the weight on the
-large end where the selection wants to be. On the first shard to report it is **0.677969 against 0.685369**, a loss of
-−0.0074.
+large end where the selection wants to be. Two shards reported: **0.666506 against 0.669381** on shard 0, a loss of −0.0029,
+and **0.677969 against 0.685369** on shard 165, a loss of −0.0074. The expanded list also stopped using the spatial term
+entirely and dropped the main block 11% of the time, which is a sign the enumeration buried the useful candidates under
+redundant ones.
 
 **So three lists have now been measured:**
 
@@ -48,7 +50,7 @@ large end where the selection wants to be. On the first shard to report it is **
 |---|---:|
 | pruned to 7 | 0.660101 (mean of four shards) |
 | **the original ad hoc 29** | **0.662859 (mean of four shards)** |
-| enumerated large subsets, 40 | −0.0074 on the one shard reported |
+| enumerated large subsets, 40 | −0.0029 and −0.0074 on the two shards reported |
 
 **The hand-made list is the best of the three.** Neither a principled pruning nor a principled expansion beats it, which is
 worth stating plainly: the candidate set was arrived at by adding blocks as they were measured, and it happens to sit at a
