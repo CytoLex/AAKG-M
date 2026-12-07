@@ -36,6 +36,7 @@ DEV = "cpu"  # small kernels; avoids one bad assay poisoning a CUDA context
 AA = "ACDEFGHIKLMNPQRSTVWY"
 LAM = 0.3
 FRACS = (0.25, 0.50, 1.00)
+NMAX = int(sys.argv[1]) if len(sys.argv) > 1 else 217  # cap the assay count so the run finishes
 reuse = __import__("json").loads(REUSE.read_text()) if REUSE.is_file() else {}
 ref = pd.read_csv(REF).set_index("DMS_id")
 
@@ -71,7 +72,7 @@ def main():
     names = sorted(p.stem for p in SITE.glob("*") if (p / "features.pt").is_file())
     rng = np.random.default_rng(11)
     rows = []
-    for k, a in enumerate(names):
+    for k, a in enumerate(names[:NMAX]):
         try:
             fp = torch.load(SITE / a / "features.pt", map_location="cpu", weights_only=False)
             pn = np.load(POOLED / f"{a}.npz", allow_pickle=True)
@@ -146,7 +147,7 @@ def main():
                                  "base": b_m, "full": f_m, "gain": f_m - b_m, "n_blocks": len(full)})
         except Exception as e:
             print(f"  {a}: {type(e).__name__} {str(e)[:70]}", flush=True)
-        if (k + 1) % 40 == 0:
+        if (k + 1) % 10 == 0:
             print(f"  {k+1}/{len(names)}", flush=True)
     df = pd.DataFrame(rows)
     df.to_csv("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239/kdd_out/scaling.csv", index=False)
