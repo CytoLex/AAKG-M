@@ -132,7 +132,13 @@ def main():
                     cover = int(os.environ.get("AAKG_MIN_TR", "0"))
                     jobs = [("search", nc, "full") for nc in CANDS]
                     if len(tr_full) >= cover:
-                        jobs += [("capacity", BASE_NC, n) for n in LABELS if n != "full"]
+                        # both arms at every label count: without one, the "capacity" sweep measures the learning curve
+                        # rather than the cost of estimating, which is the difference between the two arms
+                        for n in LABELS:
+                            if n == "full":
+                                continue
+                            jobs.append(("capacity_k1", 0, n))
+                            jobs.append(("capacity_k8", BASE_NC, n))
                     for axis, nc, nlab in jobs:
                         if nlab == "full":
                             tr = torch.as_tensor(tr_full)
@@ -140,6 +146,12 @@ def main():
                             if nlab > len(tr_full):
                                 continue
                             tr = torch.as_tensor(rng.choice(tr_full, nlab, replace=False))
+                        if axis == "capacity_k1":
+                            s_ = fit(groups, side, y, tr, te, LAM, [1.0] * K + [1.0])
+                            if s_ is not None:
+                                rows.append({"assay": assay, "scheme": scheme, "fold": f, "axis": axis,
+                                             "ncand": 0, "n_labels": nlab, "n_used": int(len(tr)), "r": s_})
+                            continue
                         best, bwb = -2.0, None
                         for cand in pool[:nc]:
                             acc, m = 0.0, 0
