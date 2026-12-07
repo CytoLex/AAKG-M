@@ -372,6 +372,16 @@ for the fusion, the out-of-fold predictions of each expert that the allocation a
 reported number, and the recovered kernel. The code is permissively licensed; the expert prediction tables are research-use only because they derive from
 third-party methods.
 
+\textbf{Reproducibility of the reported figure is bounded, and the bound is stated here rather than discovered later.} The \(0.663235\)
+requires five information blocks, two of which are representations from a second backbone that exists for this work only as a
+48\textasciitilde GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
+reaches $0.654535$} on the same panel, which is \(0.0025\) \emph{below} Kermut rather than above it.
+
+\textbf{Both numbers are the honest pair.} The predictor described in this paper reaches \(0.663235\) and that is what the paper is
+about; the artefact a reader can run today reaches \(0.654535\), and shipping the two missing blocks would mean shipping a second
+backbone. \textbf{We regard the second number as the one a deployment decision should use}, and report the first because it is the
+method the paper analyses.
+
 \section{Discussion}\label{discussion}
 
 \subsubsection*{What this contributes to protein engineering}\label{what-this-contributes-to-protein-engineering}
