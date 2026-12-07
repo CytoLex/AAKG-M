@@ -13,17 +13,26 @@ scalar for the prior mean.
 
 ## Scores, with the intervals that bound them
 
-| | score | against Kermut on identical folds |
+**The score this container produces is 0.654535 on the four-shard mean, which is 0.0025 BELOW the published baseline. Read that
+first; the larger figures below belong to a configuration the shipped weights cannot run.**
+
+| configuration | score | vs Kermut on identical folds |
 |---|---:|---:|
-| **the reported configuration** | **0.663235** | **+0.006206**, 95% CI [−0.0058, +0.0144], 82.8% of resamples positive |
-| **single configuration, no averaging** | **0.655548** | **−0.001480** |
+| **what this container computes** (ESM-C sequence + evolutionary + structural) | **0.654535** | **−0.0025** |
+| with all blocks (the paper's figure) | 0.662859 | +0.0058 |
+| with all blocks, panel aggregate as the paper reports it | 0.663235 | +0.006206, 95% CI [−0.0058, +0.0144] |
+| single configuration, no averaging (paper's configuration) | 0.655548 | −0.001480 |
 | Kermut | 0.657028 | — |
 
-217 assays, official aggregation (mean over split schemes per assay, then within UniProt and category, then over the five
-categories). **Both rows are reported because the lead depends on the averaging**, and a model card that carried only the first
-would be hiding the second.
+**Why there are two configurations.** The paper's method uses five information blocks. Two of them — a second per-residue
+representation and a mean-pooled representation — come from a different backbone that is not packaged here, so this container runs
+three. **The 0.663235 in the paper requires two blocks that exist only as a 48 GB cached feature set.**
 
-**The interval includes zero.** This is a reproducible lead, not a demonstrated improvement over the published baseline.
+**Both the averaged and the single-configuration figures are given because the lead depends on the averaging**, and a card carrying
+only the averaged one would be hiding the single-structured one.
+
+**No interval is quoted for 0.654535** because it was measured on four shards without a bootstrap. It should not be compared to
+Kermut at the precision the paper's figure is.
 
 ## Coverage, declared
 
@@ -57,6 +66,8 @@ aggregate score averages that spread into one number and reports neither end.
 | ESM-C inference code | 19 MB | shipped |
 | side block (LLR + MSA) | 52 MB for the panel | shipped, or computed |
 | structural distributions | 12 MB for the panel | shipped, or computed |
+| **second per-residue representation** | 6.7 GB cached | **not shipped — not computable here** |
+| **mean-pooled representation** | 1.7 GB cached | **not shipped — not computable here** |
 
 **The 48 GB per-residue cache is not shipped; the embeddings are computed from the weights.** This costs GPU hours per assay and
 is the reason the submission is a different artefact from the experiments reported in the paper.
@@ -66,8 +77,8 @@ is the reason the submission is a different artefact from the experiments report
 - **The wrapper does not compute its own per-residue features.** It reads the cache. Until it runs ESM-C itself, this is not a
   self-contained model.
 - **It has been run on three assays only**, and reproduces the released values to −0.0003, +0.0078 and +0.0102.
-- **The score a container-restricted method reaches is unmeasured.** Two of the four blocks come from a backbone that is not
-  ESM-C; if the container only runs ESM-C, those blocks are unavailable and the score will differ from 0.663235.
+- **It is measurably below the published baseline.** The restricted configuration scores 0.654535 against Kermut's 0.657028 on
+  the four-shard mean. **This model does not beat the baseline; it approaches it.**
 - **No Dockerfile, no offline check.**
 
 ## Intended use and limits
