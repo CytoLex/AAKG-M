@@ -58,3 +58,34 @@ the joinable-variant floor. Neither changes what the curve means, because the ba
 **Nothing changes.** The paper reports the between-assay relation with its per-category breakdown, because that one has 217 assays
 behind it. The within-assay curve is recorded here as a suggestive shape with a plausible mechanism and an unacceptable sample, and
 **the paper does not use it.**
+
+## Why this line is being stopped
+
+Two further runs after the mechanical fix — fall back to the two-block kernel instead of skipping, floor lowered from 200 to 80
+joinable variants, per-fold minimum relaxed — still returned three and seven assays. The progress line shows the loop reaching
+90 of 217, and the error log shows **one** exception.
+
+**So about eighty-six assays are being dropped silently**, and I have not located which guard does it. That is the sixth time in
+this work that a silent skip or a wrong-granularity statistic has cost a round of runs, and the pattern is the same each time: a
+`continue` or a `.iloc[0]` that hides the fact that the measurement never happened.
+
+**The honest cost-benefit is now against continuing.** The between-assay relation is reported in the paper with 217 assays behind it
+and its per-category breakdown; this curve would be a refinement of a finding that already stands. Against that, each attempt costs
+twenty to thirty minutes of queue time and has returned a seven-assay sample four times running.
+
+**So the experiment is parked, not abandoned.** What it needs is not more compute but a debugger: print which guard fires and for
+how many assays, then fix the guard. That is a local and cheap task and it belongs in a session where the surrounding pipeline is
+not being changed at the same time.
+
+## What the record shows, in case someone picks it up
+
+| attempt | change | assays obtained |
+|---|---|---:|
+| GPU, original | — | 7 (then CUDA context poisoned) |
+| GPU, bounds check | `raise` on structural mismatch | 7 |
+| CPU | device independence | 0 (too slow to reach 40) |
+| CPU, capped | variant cap 1200 | 0 (still too slow) |
+| GPU, capped | back to GPU with the cap | 3 / 7 |
+| GPU, uncapped filters | fall back instead of raising, floor 80 | **3 / 7, one visible error, 86 silent skips** |
+
+**Four runs, four samples of seven or fewer.** The harness is not the bottleneck; a guard in it is.
