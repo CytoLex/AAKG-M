@@ -127,8 +127,12 @@ def main():
                     pool = [list(np.random.default_rng(900 + j).dirichlet(np.ones(K))) + [1.0]
                             for j in range(max(CANDS))]
                     # search sweep and capacity sweep, sharing the (full, 20) operating point
+                    # the capacity sweep is only comparable across label counts on assays that support all of them,
+                    # since otherwise the largest counts silently select the largest assays
+                    cover = int(os.environ.get("AAKG_MIN_TR", "0"))
                     jobs = [("search", nc, "full") for nc in CANDS]
-                    jobs += [("capacity", BASE_NC, n) for n in LABELS if n != "full"]
+                    if len(tr_full) >= cover:
+                        jobs += [("capacity", BASE_NC, n) for n in LABELS if n != "full"]
                     for axis, nc, nlab in jobs:
                         if nlab == "full":
                             tr = torch.as_tensor(tr_full)
