@@ -40,9 +40,13 @@ the least.**
 
 ## What this does to the paper
 
-**It gives the paper a second measured relation, with a counterintuitive sign, on 217 assays with a UniProt-collapsed
-confirmation.** That is more defensible than a confirmed prior would have been, because a reviewer cannot suspect it of being the
-prediction the design was built around.
+**It gives the paper a measured quantity whose sign depends on the functional category**, and that is worth less than a clean
+relation and more than nothing. The defensible statement is the one the table supports: **the marginal value of the full method
+over a two-block base falls with assay size in activity and expression and rises in organisational fitness and stability.**
+
+**A mixture is not a law**, and the paper must not present the pooled $-0.204$ as one. What the mixture itself says is consistent
+with the campaign's broader finding — the effect of a component is assay-specific, which is the same reason the per-assay
+selection beats global weights and the same reason cross-assay shrinkage had no mechanism to stand on.
 
 **The honest presentation**: the bias-variance argument predicts one direction, the measurement gives the other, the mechanism is
 that the base model's strength is not held constant, and both relations are reported. **A paper that reports a falsified
@@ -59,3 +63,12 @@ the mechanism but does not isolate it.**
 
 **A cheap version is still worth running** and no longer needs the expensive design: the truncation data for a handful of assays
 was already produced in the aborted runs, and the same statistic can be computed from them without any new kernel solves.
+
+## The lesson, recorded because it is the fifth time
+
+I read a pooled correlation as a relation while the per-category breakdown that contradicted it sat in the same output. **This is
+the same error pattern as the pass-through of ``iloc[0]`` in the wrapper verification and the unit-versus-assay aggregation in
+the reproduction script**: a statistic computed at the wrong granularity, read as if it were the thing it summarises.
+
+**The check that would have caught it costs one line**: look at the subgroup breakdown before writing the headline. The breakdown
+was already printed.
