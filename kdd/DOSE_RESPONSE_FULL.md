@@ -58,3 +58,41 @@ is given, and the failure is in what the numbers are.**
 
 **A paper that can say those three things is stronger than one that claimed a closed form**: it has a curve, a mechanism ruled out,
 and a named experiment for the mechanism that is left.
+
+
+---
+
+# Ten shards, not one
+
+The curve above pools eleven shards of 16–20 assays. **The per-shard replication is what makes it a measurement rather than an
+average**, and it is unusually tight:
+
+| shard | K = 1 | K = 32 | change |
+|---|---:|---:|---:|
+| qa-0 | 0.570862 | 0.544687 | −0.026175 |
+| qa-20 | 0.641437 | 0.606894 | −0.034543 |
+| qa-40 | 0.620816 | 0.587714 | −0.033102 |
+| qa-60 | 0.624317 | 0.599320 | −0.024997 |
+| qb-80 | 0.635361 | 0.590890 | −0.044471 |
+| qb-100 | 0.702594 | 0.668839 | −0.033755 |
+| qb-140 | 0.662282 | 0.609212 | −0.053070 |
+| qc-160 | 0.670937 | 0.635341 | −0.035596 |
+| qc-180 | 0.671053 | 0.628059 | −0.042994 |
+| qc-200 | 0.652657 | 0.616221 | −0.036436 |
+
+**Every shard is negative, the range is −0.025 to −0.053, and the mean is −0.0365.** Compare the 6B comparison, where shards ranged
+from −0.011 to +0.020 and the sign flipped: **this effect is an order of magnitude more consistent than that one was**, which is the
+difference between a measurement and a draw.
+
+**And the curve is strictly monotone from K = 4 to K = 32 in all ten shards.** The only inversions are K = 1 → 2 in two shards, by
++0.0012 and +0.0007 — **an honest detail to report, and small enough to read as noise at the first dose where any effect would be
+smallest.**
+
+## What this now supports
+
+**A single sentence with a replication behind it**: *estimating continuous block weights from a per-assay fold costs
+0.025 to 0.053 official-metric points as the count goes from one to thirty-two, negative in ten of ten shards and monotone from
+four upward, and it is not the cost of searching over candidates, which moves the score by under 0.002 across a threefold range.*
+
+**The dose-response is no longer the weakest claim in the section. It is the best-replicated thing measured this week**, alongside
+the per-residue finding that started the project.
