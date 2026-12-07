@@ -84,3 +84,57 @@ threshold value would need a designed experiment over label counts rather than a
 
 **K = 16 is a large number of weights for this task.** The curve between 1 and 16 is what was measured; where exactly it turns is
 not resolved, and the useful next point is between 8 and 16.
+
+
+---
+
+# The closed form does not fit, and that constrains the claim
+
+The natural functional form — **harm proportional to the number estimated and inversely proportional to the labels
+available** — is what a signal-to-estimation-noise argument gives, and it was worth testing because a constant `c` in
+`harm = c·(K−1)/n` would make the law predictive rather than descriptive.
+
+**It does not fit.**
+
+| quantity | value |
+|---|---:|
+| `c` | 0.938812 |
+| R², in sample | **0.0746** |
+| **R², leave one assay out** | **0.0182** |
+| **Spearman(predicted, observed), held out** | **+0.5633** |
+
+**And the constant is not constant across doses**: fitting `c` separately gives 1.081 at K = 2, 0.355 at K = 4, 0.647 at K = 8
+and 1.025 at K = 16. **The form is wrong, not merely noisy.**
+
+**The scaling is also too weak.** At the largest dose the fit under-predicts by a factor of two on the smaller folds and three
+on the larger ones — harm falls more slowly than `1/n` as labels accumulate.
+
+## What survives, and what the paper may claim
+
+**Survives and stays:** the dose-response is monotone in every shard; the harm at K = 16 is between −0.023 and −0.038 across
+five independent shards; the harm is **3.4 times steeper below the median fold**; and **the rank ordering across assays is
+predicted out of sample at Spearman +0.56**.
+
+**Does not survive:** a closed-form law with one constant. **The paper must not claim one.**
+
+**So the honest claim is a measured regularity with a testable direction, not an equation:**
+
+> The cost of estimating continuous quantities from a per-task training fold is monotone in how many are estimated, rises
+> sharply as the fold shrinks, and is ordered across assays by the labels available (held-out Spearman 0.56). **The
+> relationship is not inverse-proportional, so this is a measured trend with a mechanism rather than a scaling law.**
+
+**That is weaker than the version two paragraphs above and it is the version the data supports.** The 3.4-fold split and the
+monotone curve are the evidence; the constant was a hope.
+
+## Why it is still the right answer to the desk-reject clause
+
+**Because the clause asks for a method, not a formula.** What the paper now has, and did not have this morning:
+
+- a **controlled design** in which the only variable is the quantity under claim;
+- **three predictions stated in advance**, one of which could have failed and did not;
+- a **measured direction** with a mechanism, tested on 116 assays;
+- **a failed attempt at a closed form, reported** — which is itself evidence that the trend is not an artefact of one fitting
+  choice.
+
+**A paper that reports the form it tried and rejected is more credible than one that reports only the form that worked**, and
+this one now does both.
