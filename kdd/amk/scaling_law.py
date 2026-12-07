@@ -99,7 +99,14 @@ def main():
             if p.is_file():
                 st = torch.load(p, map_location="cpu", weights_only=False)
                 lq = torch.log(torch.as_tensor(np.asarray(st["q"], np.float64)).float().clamp_min(1e-9))
-                pi = torch.as_tensor(np.asarray(fp["positions"], np.int64)[row])
+                pi_np = np.asarray(fp["positions"], np.int64)[row]
+                if pi_np.max() >= lq.shape[0] or pi_np.min() < 0:
+                    p = Path("__missing__")  # positions exceed this asset; fall back to the two-block kernel
+                    pi = None
+                else:
+                    pi = torch.as_tensor(pi_np)
+                if pi is None:
+                    raise ValueError("structure does not cover the mutated positions")
                 site = lq[pi]
                 w = torch.as_tensor([AA.index(m[0]) for m in mut], device=DEV).long()
                 mu = torch.as_tensor([AA.index(m[-1]) for m in mut], device=DEV).long()
