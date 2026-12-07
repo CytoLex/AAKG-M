@@ -58,12 +58,15 @@ def rho(pred, tgt):
     return float((a * b).sum() / (a.norm() * b.norm()).clamp_min(1e-12))
 
 
-def fit(groups, side, y, tr, te, lam, w):
+def fit(groups, side, y, tr, te, lam, w, ls_full=None):
     G = Gq = None
     for i, blk in enumerate(groups):
         xm, xmv = std(blk[tr], blk[te])
-        g = gauss(xm, xm, blk.shape[1]) * w[i]
-        gq = gauss(xmv, xm, blk.shape[1]) * w[i]
+        # **the same length scale for every K**: using each group's own width would make a finer split a sharper kernel,
+        # so the sweep would measure how the block was cut rather than how many weights were estimated
+        ls = ls_full if ls_full else blk.shape[1]
+        g = gauss(xm, xm, ls) * w[i]
+        gq = gauss(xmv, xm, ls) * w[i]
         G = g if G is None else G + g
         Gq = gq if Gq is None else Gq + gq
     xs, xsv = std(side[tr], side[te])
@@ -103,6 +106,7 @@ def main():
             if len(keep) < 200:
                 continue
             F = fp["features"].float()[torch.as_tensor([i6[pm[i]] for i in keep])].to(DEV)
+            FULLW = F.shape[1]
             side = sraw["side"].float()[torch.as_tensor([isd[pm[i]] for i in keep])].to(DEV)
             y = torch.tensor(yv[keep].tolist(), dtype=torch.float32, device=DEV)
             for scheme in SCHEMES:
@@ -126,13 +130,13 @@ def main():
                                     p_ = rng.permutation(len(tr))
                                     a = tr[torch.as_tensor(p_[: len(p_) // 2])]
                                     b = tr[torch.as_tensor(p_[len(p_) // 2:])]
-                                    r_ = fit(groups, side, y, a, b, LAM, cand)
+                                    r_ = fit(groups, side, y, a, b, LAM, cand, FULLW)
                                     if r_ is not None:
                                         acc += r_; m += 1
                                 if m and acc / m > best:
                                     best, bwb = acc / m, cand
                             w = bwb if bwb else [1.0 / K] * K + [1.0]
-                        s_ = fit(groups, side, y, tr, te, LAM, w)
+                        s_ = fit(groups, side, y, tr, te, LAM, w, FULLW)
                         if s_ is not None:
                             rows.append({"assay": assay, "scheme": scheme, "fold": f, "K": K,
                                          "n_labels": int(len(tr)), "r": s_})
