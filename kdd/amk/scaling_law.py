@@ -32,11 +32,12 @@ POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
 DISTILL = R / "cytolex-aakg-s-1030-v1" / "emb650_site217"
 REUSE = R / "kdd_out" / "struct_reuse" / "donor_map.json"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
-DEV = "cpu"  # small kernels; avoids one bad assay poisoning a CUDA context
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
 AA = "ACDEFGHIKLMNPQRSTVWY"
 LAM = 0.3
 FRACS = (0.25, 0.50, 1.00)
 NMAX = int(sys.argv[1]) if len(sys.argv) > 1 else 217  # cap the assay count so the run finishes
+CAP = 1200  # cap the variants per assay so every truncation fraction is cheap
 reuse = __import__("json").loads(REUSE.read_text()) if REUSE.is_file() else {}
 ref = pd.read_csv(REF).set_index("DMS_id")
 
@@ -122,6 +123,16 @@ def main():
             if (drow >= 0).all():
                 blk["site2"] = torch.from_numpy(np.asarray(d2["emb"], np.float32))[torch.as_tensor(drow)].to(DEV)
             fold = np.asarray(pn["fold_random_5"], np.int64)[ok][ok2]
+            if len(y) > CAP:
+                sub = np.random.default_rng(4242).choice(len(y), CAP, replace=False)
+                sub.sort()
+                y, mut, row, srow, fold = y[sub], mut[sub], row[sub], srow[sub], fold[sub]
+                for kk in list(blk):
+                    blk[kk] = blk[kk][torch.as_tensor(sub)]
+                # re-index the folds so every fold is still represented
+                uniq = sorted(set(fold.tolist()))
+                remap = {u: i for i, u in enumerate(uniq)}
+                fold = np.array([remap[f_] for f_ in fold], np.int64)
             yt = torch.tensor((y - y.mean()) / (y.std() + 1e-12), dtype=torch.float32, device=DEV)
             base = ["seq", "evo"]
             full = base + [b for b in ("struct", "site2") if b in blk]
