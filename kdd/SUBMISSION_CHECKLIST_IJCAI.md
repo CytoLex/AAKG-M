@@ -1,3 +1,7 @@
+
+
+> **2027-01-01: CFP published, all five assumptions confirmed consistent. Reciprocal reviewing NOT required for this
+> track (item withdrawn). Camera-ready is 24 May 2027. See `CFP_PUBLISHED_ALIGNMENT.md`.**
 # IJCAI 2027 AI4Science submission checklist
 
 Sources read on 2026-11-19: the IJCAI 2027 main-track CFP, the AI4Science special-track page, and the
