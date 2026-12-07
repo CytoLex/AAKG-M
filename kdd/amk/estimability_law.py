@@ -67,8 +67,8 @@ def fit(main_blocks, side, has_side, y, tr, te, lam, weights):
     for i, blk in enumerate(main_blocks):
         xm, xmv = std(blk[tr], blk[te])
         ls = max(blk.shape[1], 1)
-        g = gauss(xm, xm) * weights[i]
-        gq = gauss(xmv, xm) * weights[i]
+        g = gauss(xm, xm, ls) * weights[i]
+        gq = gauss(xmv, xm, ls) * weights[i]
         G = g if G is None else G + g
         Gq = gq if Gq is None else Gq + gq
     n = nb
