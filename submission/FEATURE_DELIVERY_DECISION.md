@@ -52,10 +52,25 @@ alone.** If the container only runs ESM-C, those two blocks are unavailable:
 it is cheap: two blocks are always present in every candidate subset the method considers, and dropping the two optional ones
 is a run of the existing selection code.
 
+## Update: measured, and the extraction located but not closed
+
+**Task 1 is done.** The container-restricted configuration reaches **0.654535** on the four-shard mean, against 0.662859 for the
+full method and 0.657028 for Kermut. **The shippable model is 0.0025 below the baseline, not above it.** That is the number the
+model card now leads with.
+
+**The extraction code was found**: `extract_esmc.py` in the project tree, which mutates one token, runs the frozen ESM-C 300M
+backbone and takes the hidden state at the mutated position from layers 15, 25 and 30. It is transcribed in
+`proteingym/baselines/aakg_single/extract_features.py`.
+
+**But it produces 2,880 dimensions and the method consumes 10,368.** A further assembly step — which layers or positions are
+concatenated, and how `K = 4` contexts enter — exists in the pipeline that generated the cache and has not been located. **This is
+now the single blocker on the deliverable**, and it is hours of work rather than days: find the step, then compare one assay's
+regenerated block against its cached slice.
+
 ## The three tasks that follow, in order
 
 1. **Measure the two-block-plus-structural configuration** — what a container restricted to ESM-C can actually reach. Without
-   this number the submission cannot state its own score.
+   this number the submission cannot state its own score. **Done: 0.654535.**
 2. **Implement ESM-C inference in the wrapper** so `compute_fitness.py` produces its own per-residue features instead of reading
    a cache.
 3. **Dockerfile, model card, offline check.** The model card must declare the coverage of 210 of 217, the 28 reused structural
