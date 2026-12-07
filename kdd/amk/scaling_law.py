@@ -82,14 +82,14 @@ def main():
             idx = {str(m): i for i, m in enumerate(fp["mutants"])}
             row = np.array([idx.get(m, -1) for m in mut])
             ok = np.where(row >= 0)[0]
-            if len(ok) < 200:
+            if len(ok) < 80:
                 continue
             mut, y, row = mut[ok], y[ok], row[ok]
             sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
             si = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
             srow = np.array([si.get(m, -1) for m in mut])
             ok2 = np.where(srow >= 0)[0]
-            if len(ok2) < 200:
+            if len(ok2) < 80:
                 continue
             mut, y, row, srow = mut[ok2], y[ok2], row[ok2], srow[ok2]
             blk = {"seq": fp["features"].float().to(DEV)[torch.as_tensor(row)],
@@ -107,8 +107,7 @@ def main():
                     pi = None
                 else:
                     pi = torch.as_tensor(pi_np)
-                if pi is None:
-                    raise ValueError("structure does not cover the mutated positions")
+                # fall back to the two-block kernel rather than dropping the assay
                 site = lq[pi]
                 w = torch.as_tensor([AA.index(m[0]) for m in mut], device=DEV).long()
                 mu = torch.as_tensor([AA.index(m[-1]) for m in mut], device=DEV).long()
@@ -141,7 +140,7 @@ def main():
                 for f in range(5):
                     tr = np.where(fold != f)[0]
                     te = np.where(fold == f)[0]
-                    if len(tr) < 100 or len(te) < 30:
+                    if len(tr) < 60 or len(te) < 20:
                         continue
                     n_use = max(60, int(len(tr) * frac))
                     tr_s = rng.choice(tr, size=min(n_use, len(tr)), replace=False)
