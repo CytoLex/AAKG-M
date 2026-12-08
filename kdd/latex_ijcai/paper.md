@@ -170,8 +170,8 @@ itself evidence that the length of the list, not the identity of its members, is
 
 ## 5 What does not work here, and why
 
-The two zeros above were the first sign of something. We measured six further mechanisms that a method of this kind would
-plausibly use. **All six are neutral or negative.**
+The two zeros above were the first sign of something. We measured nine further mechanisms that a method of this kind would
+plausibly use. **None of the nine is positive.**
 
 | mechanism | source of the idea | effect |
 |---|---|---:|
@@ -185,11 +185,19 @@ plausibly use. **All six are neutral or negative.**
 | spatial distance kernel | Kermut's own ablation | $-0.0016$ |
 | contrastive projection across assays, 10.9M parameters | cross-assay representation learning | $-0.0636$ |
 
-**One explanation covers all eight, and the pattern that supports it is monotone in capacity.** Three block weights are already
-too many; a rank-16 metric perturbation is worse; half a million parameters would not be different in kind. **At a few hundred
-to a few thousand labelled variants per fold there is signal to make a discrete choice and none to estimate a continuous
-quantity.** Every mechanism that tried to estimate was estimating from the same small sample the prediction then had to
-generalise from.
+**The pattern is not monotone in parameter count, and pretending otherwise would be easy and wrong.** The adapter at $10^4$
+parameters lands at $+0.00002$, which is better than the three-parameter block weights at $-0.0016$; the ordering by capacity is
+not the ordering by cost.
+
+**What does separate the table is where each mechanism estimates from.** Seven of the nine fit something to the assay's own labels,
+and **all seven land between $-0.0071$ and $+0.00002$** --- indistinguishable from doing nothing. The two that estimate across
+assays behave as capacity would predict: the contrastive projection at $10.9$M parameters costs $-0.0636$, and the supervised
+prior on 500{,}000 labels costs $-0.0013$ to $-0.0060$.
+
+**So the defensible statement is narrower than "monotone in capacity" and it is the one the data support**: at a few hundred to a
+few thousand labelled variants per fold there is signal to make a discrete choice and none to estimate a continuous quantity
+**from that fold**. Estimation has to draw its evidence from elsewhere, and even then it only pays if it is small enough to be
+supported by what "elsewhere" provides --- which is what the $10.9$M contrastive result shows failing.
 
 **Two results make that more than a narrative.**
 
