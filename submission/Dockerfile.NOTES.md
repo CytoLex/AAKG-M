@@ -5,7 +5,7 @@
 | path | content | where it comes from |
 |---|---|---|
 | `pkgs/esm` | the ESM package (19 MB) | in the project tree |
-| `weights/esmc_300m_2024_12_v0.pth` | released ESM-C 300M checkpoint | `models/esmc300m/data/weights/` in the project tree |
+| `weights/esmc_600m.pth` | **released ESM-C 600M checkpoint** | **not in the project tree — must be fetched upstream** |
 | `proteingym/baselines/aakg_single/` | this directory | this repository |
 
 **Neither `pkgs/esm` nor the checkpoint is in this repository.** They must be copied in before `docker build`, or fetched from
@@ -26,9 +26,23 @@ undocumented, it is absent**: the cache is stored as `block_%06d.pt` tensors of 
 which is a different thing. A `probe4.py` in the tree is titled "Locate the 10368-dim main features", so the author of the pipeline
 was looking for it too.
 
-**The factorisation points at the wrong backbone.** $10368 = 1152 \times 9$, and 1152 is the hidden width of an **ESM-C 600M**. The
-tree contains an **ESM-C 300M** checkpoint (960 hidden) and `extract_esmc.py` targets it, producing $3 \times 960 = 2880$. **So the
-cache the method was measured on may not come from the backbone this Dockerfile installs at all.**
+## Resolved: the block is ESM-C, but the 600M, and the 300M script never ran
+
+Three facts settle it.
+
+**`extract_esmc.py` never produced anything.** Its output directory `models/esmc_mut` is empty, the `esmc300m` weight directory does
+not exist, and `esmc300` and `esmc300_direct` are empty. **So the ESM-C 300M path in this Dockerfile is not the path that generated
+the cache**, whatever the script says.
+
+**$10368 = 1152 \times 9$ is the only clean factorisation**, and 1152 is the hidden width of an **ESM-C 600M**. Nine layers of a
+600M, not three of a 300M.
+
+**The other block is a genuinely different backbone.** `models/emb650_layers/<assay>.npz` holds keys `L20`, `L30`, `L33`, each
+$(n, 1280)$ — **ESM-2 650M**, and $2 \times 1280 = 2560$ is the second per-residue block. So the paper's "two different backbones"
+is correct, and the two are ESM-C 600M for the main block and ESM-2 650M for the compact one.
+
+**What this means for the image**: it must install **ESM-C 600M**, not the 300M the tree's script targets. The layer set is
+inferred as nine layers rather than known, and the exact indices remain unidentified.
 
 **So this image, built as written, computes a block the method was not trained with.** The score it supports is unverified, and the
 0.654535 in the model card was measured with the cached 10,368-dimensional block, not with this extraction.
