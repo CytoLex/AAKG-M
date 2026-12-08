@@ -31,7 +31,7 @@ OUT = Path(os.environ.get("AAKG_OUT", "/tmp"))
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 LAM = 0.3
-K = 8
+KS = (2, 4, 16)      # K = 8 was measured; these complete the interaction
 NCAND = 20
 
 
@@ -77,8 +77,9 @@ def fit(groups, side, y, tr, te, lam, w):
         G = g if G is None else G + g
         Gq = gq if Gq is None else Gq + gq
     xs, xsv = std(side[tr], side[te])
-    G = (G + gauss(xs, xs, side.shape[1]) * w[-1]) / (K + 1)
-    Gq = (Gq + gauss(xsv, xs, side.shape[1]) * w[-1]) / (K + 1)
+    ngrp = len(groups) + 1
+    G = (G + gauss(xs, xs, side.shape[1]) * w[-1]) / ngrp
+    Gq = (Gq + gauss(xsv, xs, side.shape[1]) * w[-1]) / ngrp
     yy = y[tr]
     yz = ((yy - yy.mean()) / (yy.std() + 1e-12)).double()
     reg = G.clone().double(); reg.diagonal().add_(lam)
@@ -113,7 +114,6 @@ def main():
             if len(keep) < 200:
                 continue
             F = fp["features"].float()[torch.as_tensor([i6[pm[i]] for i in keep])].to(DEV)
-            groups = split_dims(F, K)
             side = sraw["side"].float()[torch.as_tensor([isd[pm[i]] for i in keep])].to(DEV)
             y = torch.tensor(yv[keep].tolist(), dtype=torch.float32, device=DEV)
             for scheme in SCHEMES:
@@ -124,24 +124,26 @@ def main():
                     if len(tr) < 100 or len(te) < 20:
                         continue
                     rng = np.random.default_rng(0)
-                    s1 = fit(groups, side, y, tr, te, LAM, [1.0] * K + [1.0])
-                    best, bwb = -2.0, None
-                    for _ in range(NCAND):
-                        cand = list(np.random.default_rng(555 + _).dirichlet(np.ones(K))) + [1.0]
-                        acc, m = 0.0, 0
-                        for _s in range(2):
-                            p_ = rng.permutation(len(tr))
-                            a = tr[torch.as_tensor(p_[: len(p_) // 2])]
-                            b = tr[torch.as_tensor(p_[len(p_) // 2:])]
-                            r_ = fit(groups, side, y, a, b, LAM, cand)
-                            if r_ is not None:
-                                acc += r_; m += 1
-                        if m and acc / m > best:
-                            best, bwb = acc / m, cand
-                    s8 = fit(groups, side, y, tr, te, LAM, bwb) if bwb else None
-                    if s1 is not None and s8 is not None:
-                        rows.append({"assay": assay, "scheme": scheme, "fold": f,
-                                     "n_labels": int(len(tr)), "k1": s1, "k8": s8, "harm": s1 - s8})
+                    for K in KS:
+                        groups = split_dims(F, K)
+                        s1 = fit(groups, side, y, tr, te, LAM, [1.0] * K + [1.0])
+                        best, bwb = -2.0, None
+                        for _ in range(NCAND):
+                            cand = list(np.random.default_rng(555 + _).dirichlet(np.ones(K))) + [1.0]
+                            acc, m = 0.0, 0
+                            for _s in range(2):
+                                p_ = rng.permutation(len(tr))
+                                a = tr[torch.as_tensor(p_[: len(p_) // 2])]
+                                b = tr[torch.as_tensor(p_[len(p_) // 2:])]
+                                r_ = fit(groups, side, y, a, b, LAM, cand)
+                                if r_ is not None:
+                                    acc += r_; m += 1
+                            if m and acc / m > best:
+                                best, bwb = acc / m, cand
+                        sK = fit(groups, side, y, tr, te, LAM, bwb) if bwb else None
+                        if s1 is not None and sK is not None:
+                            rows.append({"assay": assay, "scheme": scheme, "fold": f, "K": K,
+                                         "n_labels": int(len(tr)), "k1": s1, "kK": sK, "harm": s1 - sK})
         except Exception as e:
             print(f"  {assay}: {type(e).__name__} {str(e)[:60]}", flush=True)
         if (k_asm + 1) % 20 == 0:
@@ -150,14 +152,13 @@ def main():
     df.to_csv(OUT / f"capnat_{off}.csv", index=False)
     print(f"rows {len(df)} | assays {df.assay.nunique() if len(df) else 0}", flush=True)
     if len(df):
-        per = df.groupby("assay").agg(harm=("harm", "mean"), n=("n_labels", "mean")).reset_index()
-        per["q"] = pd.qcut(per.n, 4, labels=["Q1 small", "Q2", "Q3", "Q4 large"])
-        print("=== harm from estimating eight weights, by natural fold size ===")
-        for q, g in per.groupby("q", observed=True):
-            print(f"  {q:10s} n_assays {len(g):3d}  median labels {g.n.median():7.0f}  harm {g.harm.mean():+.6f}", flush=True)
         from scipy.stats import spearmanr
-        r = spearmanr(per.n, per.harm)
-        print(f"  spearman(labels, harm) = {r.statistic:+.4f}  p = {r.pvalue:.4f}  (negative = capacity)", flush=True)
+        for K, gK in df.groupby("K"):
+            per = gK.groupby("assay").agg(harm=("harm", "mean"), n=("n_labels", "mean")).reset_index()
+            per["q"] = pd.qcut(per.n, 4, labels=["Q1", "Q2", "Q3", "Q4"])
+            line = " ".join(f"{q}:{g.harm.mean():+.6f}" for q, g in per.groupby("q", observed=True))
+            r = spearmanr(per.n, per.harm)
+            print(f"  K={K:<3d} {line}  spearman {r.statistic:+.4f} p={r.pvalue:.4f} (assays {len(per)})", flush=True)
     print("CAPNAT_DONE", flush=True)
 
 
