@@ -30,7 +30,7 @@ labelled variants across assays.
 
 **The result is not an artefact of how the choices are made.** Held-out cross-validation and the marginal likelihood share no
 computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level, against a per-assay
-standard deviation of 0.0503 against Kermut — so the interval width is **heterogeneity between assays, not estimation noise**,
+standard deviation of 0.0507 in the per-assay difference — so the interval width is **heterogeneity between assays, not estimation noise**,
 and cannot be narrowed by more seeds.
 
 **Where the parity comes from, and where it does not hold.** The method wins two of three split schemes (modulo $+0.023$,

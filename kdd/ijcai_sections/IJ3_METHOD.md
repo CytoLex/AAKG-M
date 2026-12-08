@@ -29,8 +29,8 @@ Kermut recomputed from its released out-of-fold predictions on identical folds: 
 
 **The figure does not depend on how the configuration is chosen.** Held-out cross-validation and the marginal likelihood share
 no computation and give $0.663185$ and $0.663087$. It does not depend on the split either: three inner-split seeds give
-$0.664786$, $0.663097$ and $0.661821$, a panel spread of $0.0013$ against a per-assay standard deviation of $0.0503$ against
-Kermut. **The interval width is heterogeneity between assays, not estimation noise**, and cannot be narrowed by more seeds.
+$0.664786$, $0.663097$ and $0.661821$, a panel spread of $0.0013$ against a per-assay standard deviation of $0.0507$ in the per-assay
+difference. **The interval width is heterogeneity between assays, not estimation noise**, and cannot be narrowed by more seeds.
 
 **What the interval does and does not say.** A 95\% interval containing zero is often read as "no effect". That reading is wrong
 here, and the two statistics below say why.
@@ -42,6 +42,10 @@ method is better on **134 of 217 assays, 61.8\%, a one-sided sign test at $p = 0
 **The two numbers describe different things and both are true.** An average over a population with $\sigma = 0.05$ needs a very
 large sample to pin down a mean of $0.006$; the same data can still show that the sign is overwhelmingly in one direction. **What
 this paper claims is the sign, and the mean is reported with its interval rather than asserted.**
+
+**The bootstrap interval is wider than a normal approximation on the same quantity**, $\pm0.010$ against $\pm0.007$, because it is
+computed on the official aggregate --- means within UniProt, category and then a mean over categories --- rather than on the plain
+mean difference. The paper reports the bootstrap figure because that is the metric the benchmark defines.
 
 **The power calculation is worth stating because it bounds what more of this work could buy.** With $\sigma = 0.0507$ and
 $n = 217$, the smallest effect distinguishable at 80\% power is $+0.0096$; excluding zero at the observed effect size would need
