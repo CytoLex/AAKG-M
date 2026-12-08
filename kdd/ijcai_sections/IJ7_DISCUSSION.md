@@ -25,9 +25,16 @@ The experiment we would run next is prospective: generate a candidate list from 
 alongside a random control, and measure whether the top-of-list lift becomes a hit-rate lift at the bench.
 Until then the honest claim is about rankings, not discoveries.
 
-**What would overturn this.** Three developments would move the conclusion, and each is measurable with the
-protocol of §3. A pool whose experts disagree more than this one's — the oracle is a function of
-disagreement, r = +0.534 — would raise the ceiling. An assay regime with many more variants per assay would
-make the weights estimable where they are not, shifting the bound from "small" to "large enough to matter". A
-gating mechanism that beats a tuned constant by more than the seed-to-seed spread would break the claim that
-none does. Any of the three would be reported by the same three numbers this paper reports.
+**What would overturn this.** Three developments would move the conclusion, and each is measurable with the protocol of §3.
+
+**A cross-assay mechanism the per-assay selection can actually use.** The adapted projection is the one measured case and it fails
+exactly there --- strong readout, no selection. A variant whose signal the inner split resolves would break the claim that
+selection cannot exploit cross-assay knowledge at this sample size.
+
+**An order of magnitude more labelled variants per assay.** The block-weight experiment shows the cost of estimating falls as the
+fold grows, with rank correlation between label count and cost of $-0.50$ to $-0.57$ across four independent shards. A regime
+large enough would make estimable what is not, and move the finding from "estimates do not pay" to "they do not pay *here*".
+
+**A method that beats the closed-form predictor by more than the per-assay spread of $0.0507$.** Anything smaller sits inside the
+heterogeneity this paper measures and would not change the conclusion. Each of the three would be reported by the numbers this
+paper reports.

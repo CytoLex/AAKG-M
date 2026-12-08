@@ -40,7 +40,8 @@ character**: it is better where a substitution's effect is largely fixed by loca
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
 **What we do not claim.** That the interval excludes zero, because it does not. That this is the best number on the benchmark —
-AutoScientists reports 0.700 and a four-expert fusion from earlier work in this project reached 0.694, **and both are
+AutoScientists reports 0.700 and a four-expert fusion from earlier work in this project reached 0.692 by the benchmark's own
+script, **and both are
 ensembles**; the scope here is predictors that train nothing. Analysis reported separately from the scores establishes that a
 fusion of experts buys very little beyond what the complementarity of its members already provides, which is why this paper is
 about the single model and not the fusion.

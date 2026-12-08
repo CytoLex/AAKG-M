@@ -1,8 +1,7 @@
 ### Limitations
 
-**The operating range is specific and §5.3 measures it**: recall is twice as high on stability as on activity, and
-the improvement reaches +0.00003 on the largest quartile. The aggregate is the centre of that range, not a property
-of any one assay.
+**The operating range is specific and \S6 measures it**: top-5\% recall carries a $7.50\times$ lift on stability assays against
+$3.36\times$ on activity. The aggregate is the centre of that range, not a property of any one assay.
 
 **The structural experts are inherited, not retrained inside each outer fold**; a fully nested protocol would
 retrain them per fold. The headline, the scheme breakdown, the category breakdown and the top-of-list analysis are all computed from the

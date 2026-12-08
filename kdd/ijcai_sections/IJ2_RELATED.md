@@ -2,10 +2,9 @@
 sequence model's likelihood or from multiple-sequence-alignment statistics, without touching assay labels
 \cite{esm1v,rives2021esm1b,tranception,msatransformer}. Supervised approaches train on deep mutational scanning data
 \cite{fowler2014,yang2019}, either per assay or across a panel; the leaderboard leader is a composite
-kernel regression of this kind. The fusion line, which this paper belongs to, combines predictors that
-fail differently, and the combination is usually weighted per assay. Benchmarks for this comparison are
-themselves a design choice \cite{flip,didi2026flip2,tan2026harness,ma2026linear}, and §5.1 verifies the one we use end to end before
-reporting any comparison on it.
+kernel regression of this kind. The strongest of that line is a composite kernel whose hyperparameters are fitted by marginal likelihood, which is the
+baseline this paper measures against. Benchmarks for this comparison are
+themselves a design choice \cite{flip,didi2026flip2,tan2026harness,ma2026linear}, and \S3 recomputes the baseline from its released out-of-fold predictions on the folds we use, and only then reports a comparison.
 
 **Adaptive weighting, and the combination puzzle.** Mixture-of-experts layers and context-conditioned gates are
 standard across machine learning \cite{jacobs1991,shazeer2017,fedus2022switch}. Forecast combination has studied their limits for
