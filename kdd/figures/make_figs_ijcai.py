@@ -90,10 +90,10 @@ fig.savefig("fig1_allocation_vs_expert_ijcai.png", dpi=300, bbox_inches="tight")
 cats = ["Activity", "Expression", "Organismal\nFitness", "Binding", "Stability"]
 # the single model's own recall, one row per UniProt then averaged within category
 _d = {
-    "Activity": (0.0549, 0.1637, 0.2609),
+    "Activity": (0.0617, 0.1667, 0.2642),
     "Expression": (0.1002, 0.2178, 0.3198),
-    "Organismal\nFitness": (0.0764, 0.2055, 0.3043),
-    "Binding": (0.1868, 0.2838, 0.3688),
+    "Organismal\nFitness": (0.0795, 0.2081, 0.3079),
+    "Binding": (0.1833, 0.2763, 0.3684),
     "Stability": (0.2110, 0.3798, 0.4815),
 }
 top1 = [_d[c][0] for c in cats]

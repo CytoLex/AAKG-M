@@ -55,7 +55,7 @@ single-configuration figure is given above so a reader can see the difference.
 | **top 5%** | **0.2548** | **5.10x** |
 | top 10% | 0.3555 | 3.56x |
 
-**By category at the top 5%: stability 7.50x, binding 5.25x, expression 4.24x, organismal fitness 4.18x, activity 3.36x.** The
+**By category at the top 5%: stability 7.60x, binding 5.53x, expression 4.36x, organismal fitness 4.16x, activity 3.33x.** The
 aggregate score averages that spread into one number and reports neither end.
 
 ## What it needs at inference
