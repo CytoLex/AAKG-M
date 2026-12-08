@@ -31,3 +31,20 @@ Kermut recomputed from its released out-of-fold predictions on identical folds: 
 no computation and give $0.663185$ and $0.663087$. It does not depend on the split either: three inner-split seeds give
 $0.664786$, $0.663097$ and $0.661821$, a panel spread of $0.0013$ against a per-assay standard deviation of $0.0503$ against
 Kermut. **The interval width is heterogeneity between assays, not estimation noise**, and cannot be narrowed by more seeds.
+
+**What the interval does and does not say.** A 95\% interval containing zero is often read as "no effect". That reading is wrong
+here, and the two statistics below say why.
+
+The per-assay difference has mean $+0.0061$ and **standard deviation $0.0507$** across 217 assays, so the standard error of the
+mean is $0.0034$ and the interval on the mean spans zero. But **the direction is far more consistent than the magnitude**: the
+method is better on **134 of 217 assays, 61.8\%, a one-sided sign test at $p = 0.0003$**.
+
+**The two numbers describe different things and both are true.** An average over a population with $\sigma = 0.05$ needs a very
+large sample to pin down a mean of $0.006$; the same data can still show that the sign is overwhelmingly in one direction. **What
+this paper claims is the sign, and the mean is reported with its interval rather than asserted.**
+
+**The power calculation is worth stating because it bounds what more of this work could buy.** With $\sigma = 0.0507$ and
+$n = 217$, the smallest effect distinguishable at 80\% power is $+0.0096$; excluding zero at the observed effect size would need
+**about 538 assays, two and a half times the benchmark**. So the honest description of the situation is that **the panel is
+adequate to establish the direction and too small to establish the magnitude** — and running the same method on more assays is
+the only thing that would change that, not a better method.
