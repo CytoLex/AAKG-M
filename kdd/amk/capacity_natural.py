@@ -29,10 +29,10 @@ POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 OUT = Path(os.environ.get("AAKG_OUT", "/tmp"))
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
+SCHEMES = ("fold_random_5", "fold_modulo_5")
 LAM = 0.3
 KS = (2, 4, 16)      # K = 8 was measured; these complete the interaction
-NCAND = 20
+NCAND = 8            # the candidate count is a ruled-out mechanism, so this only saves time
 
 
 def split_dims(block, K):
@@ -146,7 +146,7 @@ def main():
                                          "n_labels": int(len(tr)), "k1": s1, "kK": sK, "harm": s1 - sK})
         except Exception as e:
             print(f"  {assay}: {type(e).__name__} {str(e)[:60]}", flush=True)
-        if (k_asm + 1) % 20 == 0:
+        if (k_asm + 1) % 5 == 0:
             print(f"  {k_asm+1}/{len(assays)}", flush=True)
     df = pd.DataFrame(rows)
     df.to_csv(OUT / f"capnat_{off}.csv", index=False)
