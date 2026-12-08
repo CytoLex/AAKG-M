@@ -227,13 +227,22 @@ top-five averaging over the selected candidates & \$+0.0053\$ & sign-consistent 
 LLR mean arm over a constant & \$+0.0007\$ & neutral \\
 mean-pooled representation as a further candidate & \$+0.0001\$ & \textbf{exactly zero} \\
 global distance profile as a further candidate & \$-0.0000\$ & \textbf{exactly zero} \\
+arithmetic mean of the blocks rather than their geometric mean & \$+0.0013\$ & four shards, four of four \\
+length scale at the block width rather than \$\pm\$ a factor of two & \$+0.0013\$ to \$+0.0030\$ & five multipliers, peak at the convention \\
+learning the block weights per fold instead of fixing them & \$+0.0003\$ to \$+0.0015\$ & \textbf{free, and slightly positive} \\
+weighting a few large blocks instead of many small ones & cutting costs \$0.037\$ & ten of ten shards \\
 \hline
 \end{tabular}
 \end{table}
 
-\textbf{The last two rows belong in the table.} A table in which every row is large is a table that was curated, and the two zeros
-are the first evidence for the mechanism the next section establishes: adding information to this kernel has stopped paying
-because it has nothing left to give at this sample size.
+\textbf{The zeros and the small rows belong in the table.} A table in which every row is large is a table that was curated. Four rows
+here are near zero or actively harmful, and they carry the same argument as the large ones:
+
+\textbf{Learning the block weights is free} --- \(+0.0003\) to \(+0.0015\) across four shards, slightly positive rather than slightly negative.
+The weights are not harmful to learn; they are pointless to learn, which is why the method fixes them and removes the machinery at no
+cost. \textbf{And cutting the representation into many small blocks is the one clause that is wrong to do}: the score falls monotonically in
+the number of pieces, \(0.037\) from one to thirty-two across ten of ten shards. \textbf{A method can be worse for what it splits than for what
+it fits}, and that is the distinction the next section needs.
 
 \textbf{The averaging is worth stating plainly, because a reviewer will ask.} The reported prediction averages the top five
 candidate configurations. That is \textbf{hyperparameter marginalisation, not an ensemble of trained models}: every candidate is the
