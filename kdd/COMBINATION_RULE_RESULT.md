@@ -4,15 +4,17 @@ The method combines its two kernel blocks with an arithmetic mean. **Nothing for
 alternative is a geometric mean — the product to the power one half — and AM-GM says the two are different functions, with the mean
 larger pointwise whenever the sub-kernels disagree.
 
-**On 164 assays across three complete shards, the mean wins:**
+**On 205 assays across four shards, the mean wins:**
 
 | shard | arithmetic mean, best λ | geometric mean, best λ | difference |
 |---|---:|---:|---:|
 | kc-0 | 0.641931 | 0.640630 | **−0.001301** |
 | kc-20 | 0.629949 | 0.628391 | **−0.001558** |
 | kc-40 | 0.629507 | 0.627624 | **−0.001883** |
+| kc-60 | 0.656179 | 0.655589 | **−0.000590** |
 
-**Consistently, at the same ridge, in every shard.** The product is worse by about 0.0016, and the gap is stable.
+**Consistently, at the same ridge, in all four shards, on 205 assays.** The product is worse by 0.0013 on average and **the sign does
+not flip anywhere** — which is the property the two other candidate mechanisms for the cutting cost did not have.
 
 ## What that settles and what it unsettles
 
