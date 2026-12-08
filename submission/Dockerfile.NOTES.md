@@ -34,15 +34,28 @@ Three facts settle it.
 not exist, and `esmc300` and `esmc300_direct` are empty. **So the ESM-C 300M path in this Dockerfile is not the path that generated
 the cache**, whatever the script says.
 
-**$10368 = 1152 \times 9$ is the only clean factorisation**, and 1152 is the hidden width of an **ESM-C 600M**. Nine layers of a
-600M, not three of a 300M.
+**The internal structure is $3 \times 3 \times 1152$, not nine layers.** Splitting a stored $(n, 10368)$ tensor into nine
+sub-blocks of 1152 and correlating them gives a clear grouping:
+
+| sub-block | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| std | 0.035 | 0.036 | **0.005** | 0.043 | 0.045 | **0.024** | 0.034 | 0.036 | **0.007** |
+
+**Three groups of three, and in each group the third member has near-zero variance** — $0.005$, $0.024$ and $0.007$ against
+$0.035$ to $0.045$ for the others. Adjacent correlations are $0.99$, $0.357$, $0.103$, $0.848$, $0.347$, $0.063$, $0.98$, $0.345$,
+so members 0 and 1 of a group are near-identical and member 2 is a different quantity entirely.
+
+**The reading that fits**: three layers, and per layer a pair of neighbouring positions plus a third channel of the same width but a
+much smaller scale — a logit or prediction vector rather than a hidden state. **So the composition is $3$ layers $\times$ $3$ slots
+$\times$ $1152$, and the 1152 width still points at an ESM-C 600M.**
 
 **The other block is a genuinely different backbone.** `models/emb650_layers/<assay>.npz` holds keys `L20`, `L30`, `L33`, each
 $(n, 1280)$ — **ESM-2 650M**, and $2 \times 1280 = 2560$ is the second per-residue block. So the paper's "two different backbones"
 is correct, and the two are ESM-C 600M for the main block and ESM-2 650M for the compact one.
 
-**What this means for the image**: it must install **ESM-C 600M**, not the 300M the tree's script targets. The layer set is
-inferred as nine layers rather than known, and the exact indices remain unidentified.
+**What this means for the image**: it must install **ESM-C 600M**, not the 300M the tree's script targets. The layer indices are
+still unidentified, and the third slot of each group has no candidate in `extract_esmc.py`, which extracts hidden states only — so
+**a second unidentified channel exists in the feature definition.**
 
 **So this image, built as written, computes a block the method was not trained with.** The score it supports is unverified, and the
 0.654535 in the model card was measured with the cached 10,368-dimensional block, not with this extraction.

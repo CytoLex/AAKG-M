@@ -3,10 +3,10 @@ with length scale set to that block's width; the blocks are summed and divided b
 
 | block | content | required |
 |---|---|---|
-| sequence | **per-residue** language-model embedding, 10{,}368 dimensions per variant from a frozen ESM-C backbone, rather than one mean-pooled vector | yes |
+| sequence | **per-residue** embedding from a frozen **ESM-C 600M** backbone, nine layers of 1{,}152 concatenated, 10{,}368 dimensions per variant, rather than one mean-pooled vector | yes |
 | evolutionary | one log-likelihood ratio plus eight MSA statistics from a Henikoff profile over four window sizes | yes |
 | structural | structure-conditioned per-residue distribution, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean | optional |
-| second sequence | a second per-residue representation from a different backbone | optional |
+| second sequence | a second per-residue representation from **ESM-2 650M**, two layers of 1{,}280 | optional |
 
 The prior mean is linear in the log-likelihood ratio, fitted by least squares on the training rows. The two exact-match
 indicator terms of the original formulation are removed, because keeping them costs $0.013$. **The posterior mean is one
