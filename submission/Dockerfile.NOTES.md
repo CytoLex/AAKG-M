@@ -20,9 +20,15 @@ mutate one token, run the frozen backbone, take the hidden state at the mutated 
 
 ## What is not resolved, and it is the blocker
 
-**The method consumes 10,368-dimensional per-residue features; the extraction produces 2,880.** A further assembly step exists in
-the pipeline that generated the cache — which layers or positions are concatenated, and how `K = 4` contexts enter — and I have not
-located it.
+**The method consumes 10,368-dimensional per-residue features; the extraction produces 2,880.** The assembly step is **not merely
+undocumented, it is absent**: the cache is stored as `block_%06d.pt` tensors of shape `(8, 10368)` with a `SUCCESS` marker, and
+**no script in the project tree writes that format** — `extract_esmc.py` writes `.npz` with separate `L15`, `L25`, `L30` arrays,
+which is a different thing. A `probe4.py` in the tree is titled "Locate the 10368-dim main features", so the author of the pipeline
+was looking for it too.
+
+**The factorisation points at the wrong backbone.** $10368 = 1152 \times 9$, and 1152 is the hidden width of an **ESM-C 600M**. The
+tree contains an **ESM-C 300M** checkpoint (960 hidden) and `extract_esmc.py` targets it, producing $3 \times 960 = 2880$. **So the
+cache the method was measured on may not come from the backbone this Dockerfile installs at all.**
 
 **So this image, built as written, computes a block the method was not trained with.** The score it supports is unverified, and the
 0.654535 in the model card was measured with the cached 10,368-dimensional block, not with this extraction.
@@ -31,8 +37,9 @@ located it.
 
 ## The three things that would close it
 
-1. **Locate the assembly step.** It is in the project tree, near `extract_esmc.py`, and the constant to match is 10,368 = 2,880 × 3.6
-   — so either four variants of the block are concatenated, or three more layers are involved.
+1. **Reverse-engineer the composition rather than looking for it.** The writer script is gone, so the route is to regenerate a
+   block and match it: run the backbone on one assay, and for each stored `(8, 10368)` tensor find which slices of the regenerated
+   hidden states reproduce it. **If no alignment exists, that settles the backbone question — the cache is not from this model.**
 2. **Run `extract_features.py` on one assay and compare against its cached slice.** Agreement to floating-point tolerance closes
    the transcription question entirely.
 3. **Then run `compute_fitness.py` end to end in the image** and check it lands near 0.6545 on that assay.
