@@ -88,9 +88,17 @@ fig.savefig("fig1_allocation_vs_expert_ijcai.png", dpi=300, bbox_inches="tight")
 
 # ---------------------------------------------------------------- Figure 2
 cats = ["Activity", "Expression", "Organismal\nFitness", "Binding", "Stability"]
-top1 = [0.0657, 0.1012, 0.1008, 0.1017, 0.2265]
-top5 = [0.1720, 0.2090, 0.2284, 0.2435, 0.3837]
-top10 = [0.2714, 0.3198, 0.3316, 0.3466, 0.4825]
+# the single model's own recall, one row per UniProt then averaged within category
+_d = {
+    "Activity": (0.0549, 0.1637, 0.2609),
+    "Expression": (0.1002, 0.2178, 0.3198),
+    "Organismal\nFitness": (0.0764, 0.2055, 0.3043),
+    "Binding": (0.1868, 0.2838, 0.3688),
+    "Stability": (0.2110, 0.3798, 0.4815),
+}
+top1 = [_d[c][0] for c in cats]
+top5 = [_d[c][1] for c in cats]
+top10 = [_d[c][2] for c in cats]
 rand = [0.0101, 0.0100, 0.0101, 0.0104, 0.0100]
 
 x = np.arange(len(cats)); w = 0.26

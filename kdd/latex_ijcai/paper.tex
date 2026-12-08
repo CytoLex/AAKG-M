@@ -384,9 +384,17 @@ top 10\% & 0.3555 & 3.56$\times$ \\
 \label{tab:topk}
 \end{table}
 
-\textbf{The category split is the point.} At the top 5\%, recall is \textbf{0.3749 on stability assays, a 7.50\(\times\) lift, and 0.1678 on
-activity assays, a 3.36\(\times\) lift} --- a factor of 2.2 in recall and 2.2 in lift between categories that the aggregate score
-averages into one number. Binding sits at 5.25\(\times\), expression at 4.24\(\times\) and organismal fitness at 4.18\(\times\).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig2_topk_by_category_ijcai.pdf}
+\caption{Recall of the true top of the list, by functional category, for the single model. The aggregate score of $0.663$ averages
+this spread into one number and reports neither end.}
+\label{fig:topk}
+\end{figure}
+
+\textbf{The category split is the point, and Figure\textasciitilde{}\ref{fig:topk} is that point.} At the top 5\%, recall is \textbf{0.3798 on stability
+assays, a 7.60\(\times\) lift, and 0.1637 on activity assays, a 3.27\(\times\) lift} --- a factor of 2.3 in recall and in lift between
+categories that the aggregate score averages into one number. Binding sits at 5.25\(\times\), expression at 4.24\(\times\) and organismal fitness at 4.18\(\times\).
 
 \textbf{So the same predictor that is worth consulting on a stability assay is barely better than random on an activity one}, and
 the aggregate score of \(0.663\) reports neither. A group deciding whether to run the shortlist against a candidate set should
