@@ -67,3 +67,23 @@ sharpest form of the finding this paper reports. A component's value is assay-sp
 global weights ($+0.0027$ against $-0.0014$), why cross-assay shrinkage of the selection statistic has nothing to stand on, and
 why a method that decides rather than estimates is the right shape for this problem. **We report the negative and the
 heterogeneity together, because the heterogeneity is the result.**
+
+**One part of the budget is not heterogeneous, and it is the part that pays.** Measure a single mechanism at every assay's own fold
+size, against the identical model with no weight estimated, and the cost of estimating **eight** block weights is monotone in the
+labels available:
+
+| fold size | labels, median | cost of estimating eight weights |
+|---|---:|---:|
+| smallest quartile | 712 | **$+0.0308$** |
+| second | 1,072 | $+0.0195$ |
+| third | 1,899 | $+0.0093$ |
+| largest quartile | 6,367 | $-0.0095$ |
+
+**Positive is a loss.** On the smallest folds, estimating costs three points; on the largest it costs nothing. Rank correlation
+between label count and cost is $-0.572$, $-0.512$, $-0.533$ and $-0.501$ across four independent shards, all $p<0.001$, and the
+ordering is monotone in every one of them. **And the cost grows with the number estimated**: from a single weight to thirty-two, the
+same panel loses $0.037$ in every one of ten shards.
+
+**This is the paper's one mechanism, and its scope is exactly the benchmark's regime.** The components compared above are all fitted
+per assay, and most assays here carry a few hundred to a few thousand labels --- the quartile where estimating is most expensive.
+**They were not badly designed; they were paid for in the currency that was scarcest.**
