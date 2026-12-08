@@ -17,7 +17,7 @@ applied to this method too**, and every clause of it has now been measured.
 | delete the amino-acid identity terms | +0.013 to +0.016 | two implementations, matched normalisation |
 | **weight a few large blocks, not many small ones** | **cutting costs monotonically in pieces** | ten of ten shards |
 | **do not learn the block weights per fold** | **free to estimate** | four shards, +0.0003 to +0.0015 |
-| **the length scale is the block width** | **being measured** | five multipliers, running |
+| **the length scale is the block width** | **it is the optimum** | five multipliers, peak at 1.0 in four of five shards |
 
 **Everything in that table is a choice the method makes, and every row now has either a number or an experiment behind it.**
 
@@ -53,3 +53,25 @@ machinery, applied to this method's own machinery: **six clauses ranked by worth
 number from the same panel and the same protocol.**
 
 **And it costs a quarter page**, which the draft has, because the earlier sections were compressed.
+
+
+## The length scale came back clean, and that is worth a paragraph
+
+**The kernel resolves at `exp(-d²/(2L))` with `L` equal to the block width, and that was a convention inherited from nowhere in
+particular.** Swept over five multipliers on five shards:
+
+| multiplier | 0.25 | 0.5 | **1.0** | 2.0 | 4.0 |
+|---|---:|---:|---:|---:|---:|
+| change from 1.0, shard mean | −0.021068 | −0.001297 | — | −0.002973 | −0.006898 |
+
+**The curve is unimodal with its peak at the convention value**, and 1.0 is the argmax in four of five shards, the fifth preferring 0.5 by
+0.0008.
+
+**Two things follow, and the second matters more than the first.** The first is that the inherited value is the right one. **The second is
+that the kernel is nearly flat between 0.5 and 2** — the whole range costs less than 0.004 — **so nothing in the method depends on that
+number being tuned, and the score is not the product of an unexamined hyperparameter.**
+
+**That is the answer to a reviewer who asks whether the result survives its own settings.** It does: the one free scale in the model was
+swept, its optimum is where the method puts it, and moving it a factor of two either way costs under half a point.
+
+**Seven clauses, seven measurements, and one of them says the method is not fragile.**
