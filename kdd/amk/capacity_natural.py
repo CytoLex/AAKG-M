@@ -97,7 +97,7 @@ def main():
     cnt = int(sys.argv[2]) if len(sys.argv) > 2 else 220
     ref = pd.read_csv(REF).set_index("DMS_id")
     assays = sorted(p.stem for p in SITE.glob("*") if (p / "features.pt").is_file())[off:off + cnt]
-    print(f"capacity, natural folds, {len(assays)} assays | K={K}", flush=True)
+    print(f"capacity, natural folds, {len(assays)} assays | K in {KS}", flush=True)
     rows = []
     for k_asm, assay in enumerate(assays):
         try:
