@@ -84,18 +84,28 @@ def ridge_pred(main_tr, main_te, side_tr, side_te, y_tr, y_te, lam, nb):
 
 
 def rank_loss(pred, tgt, m=96):
-    """Pairwise logistic ranking loss on a random subset of pairs -- the metric that is actually scored."""
+    """Pairwise logistic ranking loss on pairs whose targets actually differ.
+
+    A random pair is often a tie -- DMS scores repeat -- and a tie contributes nothing. The first version returned an exact zero
+    when every sampled pair tied, which produced a zero gradient and left the encoder untouched: training and frozen gave the same
+    score to six decimals. Pairs are now drawn from the distinct target values until enough of them differ.
+    """
     n = pred.shape[0]
     if n < 8:
         return pred.sum() * 0.0
-    i = torch.randint(0, n, (m,), device=pred.device)
-    j = torch.randint(0, n, (m,), device=pred.device)
-    dp = pred[i] - pred[j]
-    dy = tgt[i] - tgt[j]
-    keep = dy.abs() > 1e-9
-    if not bool(keep.any()):
+    diffs = 0.0
+    seen = 0
+    for _ in range(6):
+        i = torch.randint(0, n, (m,), device=pred.device)
+        j = torch.randint(0, n, (m,), device=pred.device)
+        dy = tgt[i] - tgt[j]
+        keep = dy.abs() > 1e-9
+        if bool(keep.any()):
+            diffs = diffs + torch.nn.functional.softplus(-(pred[i] - pred[j])[keep] * dy[keep].sign()).mean()
+            seen += 1
+    if seen == 0:
         return pred.sum() * 0.0
-    return torch.nn.functional.softplus(-dp[keep] * dy[keep].sign()).mean()
+    return diffs / seen
 
 
 def load(assay):

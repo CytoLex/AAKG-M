@@ -131,7 +131,7 @@ def main():
                                     th = torch.zeros(NDIR, device=DEV)
                                     if _c:
                                         th[:d] = torch.tensor(rng2.normal(0, 1.0, d), device=DEV, dtype=torch.float32)
-                                    logw = torch.log(torch.tensor(w0, device=DEV)) + (B[:, :d] @ th)
+                                    logw = torch.log(torch.tensor(w0, device=DEV)) + (B[:, :d] @ th[:d])
                                     w = torch.softmax(logw, 0)
                                     # inner fit on the first half of the training fold, scored on the second
                                     p_ = rng2.permutation(len(tr))
