@@ -183,6 +183,13 @@ def main():
                                 rows.append({"assay": assay, "scheme": scheme, "fold": f,
                                              "cfg": f"{tag}_eta{eta}", "r": float(r)})
         except Exception as e:
+            import traceback
+            if not globals().get("_shown"):
+                globals()["_shown"] = True
+                tb = traceback.extract_tb(e.__traceback__)
+                print(f"  FIRST FAILURE {assay}: {type(e).__name__}: {str(e)[:160]}", flush=True)
+                for fr in tb[-4:]:
+                    print(f"    at {fr.filename.split('/')[-1]}:{fr.lineno} in {fr.name}: {fr.line}", flush=True)
             print(f"  {assay}: {type(e).__name__} {str(e)[:70]}", flush=True)
         if DEV == "cuda":
             torch.cuda.empty_cache()
