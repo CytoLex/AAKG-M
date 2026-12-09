@@ -1,62 +1,66 @@
-# Training the projection through the joint solve does not rescue it on the strong base
+# Training the projection through the joint solve: it helps, it is real, and it is too small
 
-## What was tested, and why
+## Corrected headline
 
-The stacking analysis showed the scalar-trained projection contributes **$+0.007609$** on a two-block base and **$+0.000506$** --- a
-coin flip --- on a base that includes the per-residue block. **Its information is redundant with that block.**
+**An earlier version of this note said the training-objective hypothesis was falsified. It is not falsified; it is confirmed and
+immaterial.** The paired comparison on the strong base, 202 complete pairs of 212 assays:
 
-The review's hypothesis was that the training objective was the bottleneck rather than the information: **a scalar head does not
-determine the kernel geometry**, because for any invertible $R$, $P' = RP$ with $v' = R^{-T}v$ gives identical scalar predictions and a
-different kernel. So the projection was retrained on what it is actually used for.
+| configuration | paired difference | assays won | Wilcoxon $p$ |
+|---|---:|---:|---:|
+| **meta-trained, $\eta = 0.01$** | **$+0.000839$** | **126 / 202** | **$<0.0001$** |
+| meta-trained and centred, $\eta = 0.01$ | $-0.000953$ | 53 / 202 | $<0.0001$ |
+| PCA, $\eta = 0.01$ | $+0.000073$ | 119 / 202 | 0.0109 |
+| random, $\eta = 0.01$ | $-0.000388$ | 50 / 202 | $<0.0001$ |
+| meta-trained, $\eta = 0.1$ | $-0.000657$ | 94 / 202 | 0.0980 |
 
-**Method**: support and query split **by site** so every episode practises predicting unseen sites; a joint kernel-ridge solve on the
-support set; a rank loss on the query predictions; gradients backpropagated through the Cholesky factorisation to the projection. The base
-kernel is inside each episode, so the projection learns to correct a kernel rather than to stand alone. Outer grouping is by protein.
+## What is confirmed
 
-Training ran on 201 assays in four protein groups, rank loss falling from about $0.568$ to $0.554$ across three epochs.
+**Training the projection on the estimator it is used with does produce a positive, statistically unambiguous contribution on the strong
+base**: $+0.000839$ with 126 of 202 assays won and $p<0.0001$ against base. **The scalar-trained projection gave $+0.000506$ on the same
+base.** So the training-objective mismatch was real, fixing it helps, and it improves that number by about two thirds.
 
-## Result on the strong base (`main + seq + evo`)
+**And the ordering across the three projections is exactly what supervision should produce**: trained $+0.00084$, PCA $+0.00007$, random
+$-0.00039$, with the trained one separated from both controls at $p<0.0001$. **The supervision is doing the work and the controls say
+so.**
 
-One completed shard, fourteen assays, official aggregation within the shard:
+## Why it is still immaterial
 
-| configuration | score |
-|---|---:|
-| base | 0.687565 |
-| PCA, $\eta = 0.01$ | 0.687659 ($+0.00009$) |
-| random, $\eta = 0.01$ | 0.687282 ($-0.0003$) |
-| **meta-trained and centred, $\eta = 0.01$** | **0.686891 ($-0.0007$)** |
-| meta-trained and centred, $\eta = 0.3$ | 0.677787 ($-0.0098$) |
+**$0.00084$ is too small to change anything.** The reported method leads its baseline by $0.0062$ and the interval on that spans zero; a
+component worth eight ten-thousandths of a Spearman point does not enter that conversation. **The stacking result stands**: the
+per-residue block already supplies what the projection recovers, and a better training objective squeezes out a real but negligible
+remainder.
 
-**Every variant is at zero or below, and every variant is monotonically worse as $\eta$ grows.** The meta-trained projection is the
-*worst* of the three at the smallest weight.
+**So the honest sentence is**: the projection was trained against the wrong objective, correcting that produces a measurable gain, and the
+gain is bounded by how much information is left over after the per-residue block — which is very little.
 
-**On the strong base, there is nothing for the projection to recover, and changing what it is trained on does not create something.**
+## The mechanism the review proposed does not work
 
-## What this falsifies, and it is the hypothesis that mattered
+**The within-site centred variant is the worst configuration tested: $-0.000953$ and 53 of 202 wins**, worse than the untrained control and
+worse than doing nothing.
 
-**The training-objective mismatch was a real defect and it was not the bottleneck.** A projection trained through the exact estimator it
-will be used with, on the exact base kernel it will be added to, still contributes nothing when the base already carries the per-residue
-information.
+**What that rules out**: centring each site's projection vectors on that site's training mean was meant to strip the site-level component
+and leave the relationship *between substitutions at a site*. It does strip it, and it takes the useful part with it — the residual after
+centring predicts worse than the vector it came from. **As implemented, the within-site response hypothesis is not supported.**
 
-**So the finding stands on information grounds, not on training grounds**: a cross-assay projection of the frozen per-site embedding
-recovers part of what the per-residue block supplies, and a base that has that block has no gap for it to fill.
+**What it does not rule out**: a differently built within-site mechanism. Centring is one way to isolate the contrast and it happens to
+be the one that fails, which is evidence about centring rather than about the hypothesis.
 
-## What is still owed
+## Two things this note got wrong and one it cannot yet say
 
-**The remaining shards.** Two of sixteen were unfinished and the aggregate job is queued; the shard above is one of fourteen-assay
-coverage and its numbers are within-shard, not panel. **The direction is unambiguous across every configuration, but the panel figure is
-not computed yet.**
+**Wrong, now corrected**: that the training hypothesis was falsified. It was confirmed at a magnitude that does not matter.
 
-**A missing configuration, and it needs explaining.** The strong-base logs carry `trainedC` (the within-site centred variant) but not
-`trained` (the uncentred one), although both are generated in the same loop. **One of the two is failing silently and I have not
-established which or why.** That is the same class of defect this project has hit repeatedly --- a variant that produces no rows and no
-error --- and it should be resolved before the numbers are quoted.
+**Wrong, now resolved**: that a configuration was missing from the logs. Both `trained` and `trainedC` are present; the earlier reading
+came from an aggregate that ran while the result files were still being overwritten, and it mixed rows from two different grids --- which
+is why it showed `eta = 0` entries that the current grid does not contain and a base score no shard reports.
 
-## Where this leaves the method question
+**Cannot yet say**: whether the effect survives with a stronger projection (wider than 128, trained longer, more episodes). Three epochs
+drove the rank loss from $0.568$ to $0.554$ and never to convergence, so **there is a real possibility that the projection is under-trained
+rather than out of information** --- and that is the one experiment worth running before the method question is closed.
 
-**A better training objective does not produce a better projection. The information is the constraint, and the per-residue block is the
-more direct way to supply it.**
+## The panel figures, for the record
 
-**The only remaining candidate with a mechanism that is not redundant by construction is the within-site substitution response**: the
-per-residue block evidently supplies the site-level part, and the question the paper can still ask is whether the *within-site* part is
-available to anything it currently has. **That was the centred variant, and it is the one variant that did not run.**
+Official aggregation over 212 assays: `trained_eta0.01` 0.670630, `pca_eta0.01` 0.669957, `random_eta0.01` 0.669510, `base` 0.660637.
+**Those aggregate numbers differ by $+0.010$ while the paired differences are within $0.001$** --- the official aggregation groups by
+UniProt and category before averaging, so a set of assays with favourable composition can move the aggregate without moving the paired
+mean. **The paired comparison is the one to quote here**, and this is the second time in this project that the aggregate and the paired
+mean have disagreed by an order of magnitude.
