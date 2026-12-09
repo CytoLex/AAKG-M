@@ -117,7 +117,7 @@ def main():
                 p = q if q.is_file() else p
             if p.is_file():
                 st = torch.load(p, map_location="cpu", weights_only=False)
-                lq = torch.log(torch.as_tensor(np.asarray(st["q"], np.float64)).float().clamp_min(1e-9))
+                lq = torch.log(torch.as_tensor(np.asarray(st["q"], np.float64)).float().clamp_min(1e-9)).to(DEV)
                 pi_np = np.asarray(fp["positions"], np.int64)[row]
                 if 0 <= pi_np.min() and pi_np.max() < lq.shape[0]:
                     pi = torch.as_tensor(pi_np)
