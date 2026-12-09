@@ -187,7 +187,8 @@ def main():
         Equal-weight averaging cannot express a small correction: adding a third block gives it a third of the kernel, which the eta sweep
         showed is far too much. The optimum was a tenth, so the weight has to be a parameter rather than 1/len(sub).
         """
-        wts = [(eta if (eta is not None and n_ == "adapt") else 1.0) for n_ in sub]
+        # every added block takes eta, or the untrained control is stuck at full weight and its sweep is meaningless
+        wts = [(eta if (eta is not None and n_ in ("adapt", "rnd")) else 1.0) for n_ in sub]
         tot = sum(wts)
         g_ = gq_ = None
         for n_, w_ in zip(sub, wts):
