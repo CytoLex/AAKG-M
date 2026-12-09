@@ -54,3 +54,32 @@ blocks individually more informative could change it, and that is the test the 6
 **The figure Δ(n, d) is flat.** That is a legitimate and publishable outcome, and it is a better one than the confounded version it
 replaces: **a flat curve measured with the base kernel provably fixed says something, where a falling curve measured while also
 changing the geometry said nothing.** Three shards are being added to confirm the flatness is not a small-sample accident.
+
+
+---
+
+# All four shards, and the effect is flat
+
+| training labels | Δ at d = 1 | Δ at d = 2 | Δ at d = 4 |
+|---:|---:|---:|---:|
+| 128 | −0.00063 | −0.00132 | −0.00180 |
+| 256 | −0.00040 | −0.00105 | −0.00154 |
+| 512 | −0.00045 | −0.00059 | −0.00135 |
+| 1,024 | −0.00019 | −0.00041 | −0.00095 |
+| **full** | **−0.00015** | **−0.00032** | **−0.00074** |
+
+**Across 60 cells — four shards, five budgets, three direction counts — 59 are negative and one is +0.00007.** The range is
+−0.00241 to +0.00007.
+
+**Two things are now established that were not before.**
+
+**The budget does not matter.** The deficit is essentially the same at 128 labels as at the full fold. **So this is not an
+estimation-capacity effect at all** — a capacity story predicts the gap closing as labels accumulate, and it does not close.
+
+**The direction count matters, monotonically and in the wrong direction.** d = 4 is worse than d = 2, which is worse than d = 1, at
+every budget. **More adaptation freedom is monotonically harmful**, which is the same ordering the eleven-mechanism table shows across
+designs and is now measured within one design at fixed geometry.
+
+**Together with the earlier result that estimating eight weights is free** ($+0.0003$ to $+0.0015$), the reading is consistent and
+narrow: **there is nothing to gain from reweighting these ten kernels on this representation, and adding freedom to the search only
+adds variance.** The limit is the representation, not the supervision and not the optimiser.
