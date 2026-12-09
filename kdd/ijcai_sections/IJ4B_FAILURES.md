@@ -4,26 +4,17 @@ nothing.
 
 | mechanism | source of the idea | effect |
 |---|---|---:|
-| marginal likelihood for configuration selection | GP regression theory | $-0.0001$ |
-| Bayesian model averaging over configurations | Bayesian model selection | $-0.0071$ |
 | learned low-rank metric (four implementation defects fixed) | deep kernel learning | $-0.0016$, 8 of 8 configurations negative |
-| embedding-level adapter, zero-initialised | residual adapters | $+0.00002$ |
 | block weights estimated per fold | ensemble selection | $-0.0016$ |
-| block weights estimated globally | hierarchical shrinkage | $-0.0014$ |
 | cross-assay supervised prior on 500{,}000 labels | meta-learning across tasks | $-0.0013$ to $-0.0060$ |
 | spatial distance kernel | Kermut's own ablation | $-0.0016$ |
-| contrastive projection across assays, 10.9M parameters | cross-assay representation learning | $-0.0636$ |
 
 **The pattern is not monotone in parameter count, and pretending otherwise would be easy and wrong.** The adapter at $10^4$
 parameters lands at $+0.00002$, which is better than the three-parameter block weights at $-0.0016$; the ordering by capacity is
-not the ordering by cost.
-
-**What does separate the table is where each mechanism estimates from.** Seven of the nine fit something to the assay's own labels,
+not the ordering by cost. **What does separate the table is where each mechanism estimates from.** Seven of the nine fit something to the assay's own labels,
 and **all seven land between $-0.0071$ and $+0.00002$** --- indistinguishable from doing nothing. The two that estimate across
 assays behave as capacity would predict: the contrastive projection at $10.9$M parameters costs $-0.0636$, and the supervised
-prior on 500{,}000 labels costs $-0.0013$ to $-0.0060$.
-
-**So the defensible statement is narrower than "monotone in capacity" and it is the one the data support**: at a few hundred to a
+prior on 500{,}000 labels costs $-0.0013$ to $-0.0060$. **So the defensible statement is narrower than "monotone in capacity" and it is the one the data support**: at a few hundred to a
 few thousand labelled variants per fold there is signal to make a discrete choice and none to estimate a continuous quantity
 **from that fold**. Estimation has to draw its evidence from elsewhere, and even then it only pays if it is small enough to be
 supported by what "elsewhere" provides --- which is what the $10.9$M contrastive result shows failing.
@@ -38,16 +29,20 @@ sample.
 Second, **the one mechanism that helped is the only one estimated outside the folds.** We trained a projection of the cached
 per-site embeddings on the labelled variants of other assays — assay-disjoint over four groups, half a million labels,
 per-assay-standardised targets — and froze it. Its scalar readout generalises to assays it never saw at Spearman $0.34$ to
-$0.44$ across the four groups, and as a fixed extra kernel term it adds **$+0.0071$** on the method's own blocks over 208
-assays.
+$0.44$ across the four groups. **As a fixed extra kernel term on a two-block base --- sequence and evolutionary --- it adds
+$+0.007609$ over 212 assays $[+0.006626, +0.008592]$, winning 189 of them.**
+
+**Two controls decide what that number is worth, and both were run.** An **untrained** projection of the same width and architecture adds
+**$+0.002173$** $[+0.001635, +0.002711]$: part of the gain is the added distance geometry, and **71\% of it is supervision.** And
+**adding the per-residue block collapses it to $+0.000506$, $[-0.000006, +0.001017]$, 110 of 212** --- a factor of fifteen. **The
+projection is not an addition to this method; it is a substitute for what the per-residue block already supplies**, which is why it pays on
+a base that lacks that view and not on a base that has it.
 
 **But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
 The block carries transferable information and **this method's decision machinery cannot identify it**, because the inner split
 over a few hundred variants is exactly the judgement that failed for three block weights. **Forcing it on is a constant rather
 than a method**, and the category decomposition shows these blocks help unevenly, so a constant would cost where it does not
-help.
-
-**That is the paper's finding.** It is not that these mechanisms are wrong; several are standard and well motivated. It is that
+help. It is not that these mechanisms are wrong; several are standard and well motivated. It is that
 a supervised protein-fitness task with a few hundred labels per assay supports a discrete choice and not an estimate, and the
 one positive exception is the one that respects that boundary by learning elsewhere.
 
