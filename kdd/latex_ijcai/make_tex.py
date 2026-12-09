@@ -81,6 +81,14 @@ def esc(t):
     return t
 
 
+TABLE_CAPTIONS = {
+    1: ("The five information blocks; the first two are always active.", "tab:blocks"),
+    2: ("Versions of the predictor on the same folds.", "tab:versions"),
+    3: ("Every clause of the method as an ablation.", "tab:ladder"),
+    4: ("Mechanisms of this kind; none is positive.", "tab:mechanisms"),
+    5: ("Cost of eight block weights by fold size; positive is a loss.", "tab:budget"),
+    6: ("Deficit under a fixed base kernel, by label budget and directions.", "tab:fixedkernel"),
+}
 WIDE_TABLES = {1}   # the seven-mechanism comparison needs the full width
 
 
@@ -131,7 +139,11 @@ def make_table(n):
     for r in rows:
         r = r + [""] * (len(hdr) - len(r))
         o.append(" & ".join(esc(c) for c in r[:len(hdr)]) + r" \\")
-    o += ["\\hline", "\\end{tabular}", "\\end{" + env + "}"]
+    o += ["\\hline", "\\end{tabular}"]
+    if n in TABLE_CAPTIONS:
+        cap, lab = TABLE_CAPTIONS[n]
+        o += ["\\caption{" + cap + "}", "\\label{" + lab + "}"]
+    o += ["\\end{" + env + "}"]
     return "\n".join(o)
 
 
@@ -214,20 +226,20 @@ PRE = r"""\documentclass{article}
 Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and
 the way a few assay labels are used --- so a difference in score cannot be attributed to any of them.
 
-**We separate them on the full 217-assay panel under matched controls.** Representation and kernel construction carry the large
+\textbf{We separate them on the full 217-assay panel under matched controls.} Representation and kernel construction carry the large
 effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that
 assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the further weight adaptation we measure is worth little:
-softmax weights over eight blocks cost between $-0.0071$ and $+0.00002$ across the settings tried, and **the loss shrinks as the
-training fold grows**, from $0.0018$ to $0.0007$ at the widest adaptation, so the deficit is a label-budget effect rather than a
+softmax weights over eight blocks cost between $-0.0071$ and $+0.00002$ across the settings tried, and \textbf{the loss shrinks as the
+training fold grows}, from $0.0018$ to $0.0007$ at the widest adaptation, so the deficit is a label-budget effect rather than a
 property of the adaptation.
 
-**The reported predictor is a kernel-ridge model over five blocks**, with the ridge strength and the optional blocks chosen per
-assay-fold by inner cross-validation. It reaches **$0.663235$** against **$0.657028$** for the published baseline on identical folds,
-a difference of $+0.006206$ with a 95\% interval of $[-0.0058,+0.0144]$ and 134 assays won to 83 lost. **The interval spans zero, and
-the mean over three runs is $0.655548$ for a single configuration against $0.663235$ averaged over five** --- the configuration
+\textbf{The reported predictor is a kernel-ridge model over five blocks}, with the ridge strength and the optional blocks chosen per
+assay-fold by inner cross-validation. It reaches \textbf{$0.663235$} against \textbf{$0.657028$} for the published baseline on identical folds,
+a difference of $+0.006206$ with a 95\% interval of $[-0.0058,+0.0144]$ and 134 assays won to 83 lost. \textbf{The interval spans zero, and
+the mean over three runs is $0.655548$ for a single configuration against $0.663235$ averaged over five} --- the configuration
 averaging carries more than the lead over the baseline, and both numbers are reported wherever the headline appears.
 
-**On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity**: an aggregate
+\textbf{On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity}: an aggregate
 rank correlation is not a deployment specification. The panel is adequate to establish a direction and too small to establish a
 magnitude, so the paper reports the paired difference and its interval rather than a significance claim.
 \end{abstract}

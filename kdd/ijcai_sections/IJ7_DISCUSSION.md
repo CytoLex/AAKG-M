@@ -25,18 +25,8 @@ The experiment we would run next is prospective: generate a candidate list from 
 alongside a random control, and measure whether the top-of-list lift becomes a hit-rate lift at the bench.
 Until then the honest claim is about rankings, not discoveries.
 
-**What would overturn this.** Three developments would move the conclusion, and each is measurable with the protocol of §3.
-
-**A cross-assay mechanism the per-assay selection can actually use.** The adapted projection is the one measured case and it fails
-exactly there --- strong readout, no selection. A variant whose signal the inner split resolves would break the claim that
-selection cannot exploit cross-assay knowledge at this sample size.
-
-**An order of magnitude more labelled variants per assay.** The block-weight experiment shows the cost of estimating falls as the
-fold grows, with rank correlation between label count and cost of $-0.50$ to $-0.57$ across four independent shards. A regime
-large enough would make estimable what is not, and move the finding from "estimates do not pay" to "they do not pay *here*".
-
-**A method whose paired improvement is consistent enough to have a narrow interval.** This is deliberately phrased as a property of
-the evidence rather than of the effect size: **a predictor that improves most assays by a small but reproducible amount is a real
-advance even when each individual difference is far below the assay-to-assay spread**, and an earlier draft wrongly set that spread as
-a threshold a new method had to clear.
-
+**What would overturn this.** Three things, each measurable with this paper's protocol: a cross-assay mechanism the per-assay
+selection can actually use, since the adapted projection is the one measured case and it fails exactly there; an order of magnitude
+more labelled variants per assay, since the cost of estimating falls with the fold at rank correlation $-0.50$ to $-0.57$ across four
+shards; or a predictor whose paired improvement is consistent enough to have a narrow interval, which is a property of the evidence
+rather than of the effect size.

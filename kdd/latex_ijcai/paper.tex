@@ -36,20 +36,20 @@
 Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and
 the way a few assay labels are used --- so a difference in score cannot be attributed to any of them.
 
-**We separate them on the full 217-assay panel under matched controls.** Representation and kernel construction carry the large
+\textbf{We separate them on the full 217-assay panel under matched controls.} Representation and kernel construction carry the large
 effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that
 assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the further weight adaptation we measure is worth little:
-softmax weights over eight blocks cost between $-0.0071$ and $+0.00002$ across the settings tried, and **the loss shrinks as the
-training fold grows**, from $0.0018$ to $0.0007$ at the widest adaptation, so the deficit is a label-budget effect rather than a
+softmax weights over eight blocks cost between $-0.0071$ and $+0.00002$ across the settings tried, and \textbf{the loss shrinks as the
+training fold grows}, from $0.0018$ to $0.0007$ at the widest adaptation, so the deficit is a label-budget effect rather than a
 property of the adaptation.
 
-**The reported predictor is a kernel-ridge model over five blocks**, with the ridge strength and the optional blocks chosen per
-assay-fold by inner cross-validation. It reaches **$0.663235$** against **$0.657028$** for the published baseline on identical folds,
-a difference of $+0.006206$ with a 95\% interval of $[-0.0058,+0.0144]$ and 134 assays won to 83 lost. **The interval spans zero, and
-the mean over three runs is $0.655548$ for a single configuration against $0.663235$ averaged over five** --- the configuration
+\textbf{The reported predictor is a kernel-ridge model over five blocks}, with the ridge strength and the optional blocks chosen per
+assay-fold by inner cross-validation. It reaches \textbf{$0.663235$} against \textbf{$0.657028$} for the published baseline on identical folds,
+a difference of $+0.006206$ with a 95\% interval of $[-0.0058,+0.0144]$ and 134 assays won to 83 lost. \textbf{The interval spans zero, and
+the mean over three runs is $0.655548$ for a single configuration against $0.663235$ averaged over five} --- the configuration
 averaging carries more than the lead over the baseline, and both numbers are reported wherever the headline appears.
 
-**On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity**: an aggregate
+\textbf{On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity}: an aggregate
 rank correlation is not a deployment specification. The panel is adequate to establish a direction and too small to establish a
 magnitude, so the paper reports the paired difference and its interval rather than a significance claim.
 \end{abstract}
@@ -111,7 +111,8 @@ stability (\(+0.020\), 53 of 66 assays) and loses activity (\(-0.009\)) and bind
 character}: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-\textbf{What we do not claim.} That the interval around the lead excludes zero, because it does not; the point estimate is reported with its interval and the interval is the claim. That this is the best number on the benchmark: a four-expert fusion from separate work reaches \(0.692\) by the benchmark's own script, and it is an ensemble, while the scope here is a single predictor.
+\textbf{Scope.} The point estimate is reported with its interval and the interval is the claim. A four-expert fusion from separate work
+reaches \(0.692\) by the benchmark's own script and is an ensemble; the scope here is a predictor without one.
 
 \textbf{Contributions.} \textbf{(1)} A rebuildable fixed-representation supervised baseline in which every clause is an ablation, quantifying what representation granularity, evolutionary context and structural context are each worth: \(+0.040\), \(+0.0123\) and \(+0.0069\), with eleven further additions measured at or below zero. \textbf{(2)} A controlled measurement of \emph{where} adaptation costs anything, which reverses the usual assumption: fitting eight continuous weights to a per-assay fold is \textbf{free} (\(+0.0003\) to \(+0.0015\) across four shards), while \textbf{cutting the same representation into pieces costs \(0.037\)} monotonically in the number of pieces on ten of ten shards. What limits this class of model is the resolution at which it reads its input, not the number of quantities it estimates from the labels. \textbf{(3)} A shortlist analysis at the budget a campaign actually operates at, which shows the ordering is usable on stability assays (\(7.7\times\) over random in the top \(5\%\)) and much weaker on activity (\(3.3\times\)) --- the boundary a practitioner needs and the mean cannot express.
 
@@ -157,6 +158,8 @@ second sequence & a second per-residue representation from \textbf{ESM-2 650M} \
 pooled & the mean-pooled mutant representation, 1{,}280 dimensions, so a variant is also described by one vector rather than by its mutated site alone & optional \\
 \hline
 \end{tabular}
+\caption{The five information blocks; the first two are always active.}
+\label{tab:blocks}
 \end{table*}
 
 The prior mean is linear in the log-likelihood ratio, fitted by least squares on the training rows. The two exact-match
@@ -203,6 +206,8 @@ top-five averaging, best single seed & 0.664786 & $+0.007758$ \\
 \textbf{independently rebuildable} & \textbf{0.654535} & \textbf{$-0.002493$} \\
 \hline
 \end{tabular}
+\caption{Versions of the predictor on the same folds.}
+\label{tab:versions}
 \end{table}
 
 \textbf{The first qualification is that \(0.663235\) is the mean of three run scores, not the score of a seed-averaged prediction.} The
@@ -274,6 +279,8 @@ length scale at the block width rather than $\pm$ a factor of two & $+0.0013$ to
 weighting a few large blocks, and learning the weights at all & $0.037$ cost to cut; weights free & free to learn, costly to cut \\
 \hline
 \end{tabular}
+\caption{Every clause of the method as an ablation.}
+\label{tab:ladder}
 \end{table*}
 
 \textbf{The zeros and the small rows belong in the table.} A table in which every row is large is a table that was curated. Four rows
@@ -288,8 +295,7 @@ it fits}, and that is the distinction the next section needs.
 \textbf{The averaging carries more than the headline lead, and must be named correctly.} The reported prediction averages the rank
 predictions of five candidate configurations, each of which fits its \textbf{own} kernel-ridge readout. \textbf{That is model averaging at the
 prediction level}, which is an ensemble in the ordinary sense: five closed-form predictors that differ in which blocks they use,
-whose outputs are combined. \textbf{It is not hyperparameter marginalisation}, which would place a prior over the configuration and fit
-one posterior rather than fit five and average.
+whose outputs are combined.
 
 \textbf{The size of that step is the reason the distinction matters.} The single-configuration result is \(0.655548\) against \(0.662859\)
 for the averaged version on the same shards --- \textbf{a gap of \(0.007311\)}, and against the reported \(0.663235\) it is \(0.007687\);
@@ -325,6 +331,8 @@ spatial distance kernel & Kermut's own ablation & $-0.0016$ \\
 contrastive projection across assays, 10.9M parameters & cross-assay representation learning & $-0.0636$ \\
 \hline
 \end{tabular}
+\caption{Mechanisms of this kind; none is positive.}
+\label{tab:mechanisms}
 \end{table*}
 
 \textbf{The pattern is not monotone in parameter count, and pretending otherwise would be easy and wrong.} The adapter at \(10^4\)
@@ -388,6 +396,8 @@ third & 1,899 & $+0.0093$ \\
 largest quartile & 6,367 & $-0.0095$ \\
 \hline
 \end{tabular}
+\caption{Cost of eight block weights by fold size; positive is a loss.}
+\label{tab:budget}
 \end{table}
 
 \textbf{Positive is a loss.} On the smallest folds, estimating costs three points; on the largest it costs nothing. Rank correlation
@@ -417,6 +427,8 @@ training labels & $d=1$ & $d=2$ & $d=4$ \\
 \textbf{full fold} & $-0.00015$ & $-0.00032$ & $-0.00074$ \\
 \hline
 \end{tabular}
+\caption{Deficit under a fixed base kernel, by label budget and directions.}
+\label{tab:fixedkernel}
 \end{table}
 
 \textbf{Across 60 cells --- four shards, five budgets, three direction counts --- 59 are negative and one is \(+0.00007\).} \textbf{The deficit is
@@ -553,20 +565,11 @@ The experiment we would run next is prospective: generate a candidate list from 
 alongside a random control, and measure whether the top-of-list lift becomes a hit-rate lift at the bench.
 Until then the honest claim is about rankings, not discoveries.
 
-\textbf{What would overturn this.} Three developments would move the conclusion, and each is measurable with the protocol of §3.
-
-\textbf{A cross-assay mechanism the per-assay selection can actually use.} The adapted projection is the one measured case and it fails
-exactly there --- strong readout, no selection. A variant whose signal the inner split resolves would break the claim that
-selection cannot exploit cross-assay knowledge at this sample size.
-
-\textbf{An order of magnitude more labelled variants per assay.} The block-weight experiment shows the cost of estimating falls as the
-fold grows, with rank correlation between label count and cost of \(-0.50\) to \(-0.57\) across four independent shards. A regime
-large enough would make estimable what is not, and move the finding from ``estimates do not pay'' to ``they do not pay \emph{here}''.
-
-\textbf{A method whose paired improvement is consistent enough to have a narrow interval.} This is deliberately phrased as a property of
-the evidence rather than of the effect size: \textbf{a predictor that improves most assays by a small but reproducible amount is a real
-advance even when each individual difference is far below the assay-to-assay spread}, and an earlier draft wrongly set that spread as
-a threshold a new method had to clear.
+\textbf{What would overturn this.} Three things, each measurable with this paper's protocol: a cross-assay mechanism the per-assay
+selection can actually use, since the adapted projection is the one measured case and it fails exactly there; an order of magnitude
+more labelled variants per assay, since the cost of estimating falls with the fold at rank correlation \(-0.50\) to \(-0.57\) across four
+shards; or a predictor whose paired improvement is consistent enough to have a narrow interval, which is a property of the evidence
+rather than of the effect size.
 
 
 \bibliographystyle{named}

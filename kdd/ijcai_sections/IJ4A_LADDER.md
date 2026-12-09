@@ -27,8 +27,7 @@ it fits**, and that is the distinction the next section needs.
 **The averaging carries more than the headline lead, and must be named correctly.** The reported prediction averages the rank
 predictions of five candidate configurations, each of which fits its **own** kernel-ridge readout. **That is model averaging at the
 prediction level**, which is an ensemble in the ordinary sense: five closed-form predictors that differ in which blocks they use,
-whose outputs are combined. **It is not hyperparameter marginalisation**, which would place a prior over the configuration and fit
-one posterior rather than fit five and average.
+whose outputs are combined.
 
 **The size of that step is the reason the distinction matters.** The single-configuration result is $0.655548$ against $0.662859$
 for the averaged version on the same shards --- **a gap of $0.007311$**, and against the reported $0.663235$ it is $0.007687$;

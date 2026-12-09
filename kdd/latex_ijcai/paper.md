@@ -56,7 +56,8 @@ stability ($+0.020$, 53 of 66 assays) and loses activity ($-0.009$) and binding 
 character**: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-**What we do not claim.** That the interval around the lead excludes zero, because it does not; the point estimate is reported with its interval and the interval is the claim. That this is the best number on the benchmark: a four-expert fusion from separate work reaches $0.692$ by the benchmark's own script, and it is an ensemble, while the scope here is a single predictor.
+**Scope.** The point estimate is reported with its interval and the interval is the claim. A four-expert fusion from separate work
+reaches $0.692$ by the benchmark's own script and is an ensemble; the scope here is a predictor without one.
 
 **Contributions.** **(1)** A rebuildable fixed-representation supervised baseline in which every clause is an ablation, quantifying what representation granularity, evolutionary context and structural context are each worth: $+0.040$, $+0.0123$ and $+0.0069$, with eleven further additions measured at or below zero. **(2)** A controlled measurement of *where* adaptation costs anything, which reverses the usual assumption: fitting eight continuous weights to a per-assay fold is **free** ($+0.0003$ to $+0.0015$ across four shards), while **cutting the same representation into pieces costs $0.037$** monotonically in the number of pieces on ten of ten shards. What limits this class of model is the resolution at which it reads its input, not the number of quantities it estimates from the labels. **(3)** A shortlist analysis at the budget a campaign actually operates at, which shows the ordering is usable on stability assays ($7.7\times$ over random in the top $5\%$) and much weaker on activity ($3.3\times$) --- the boundary a practitioner needs and the mean cannot express.
 
@@ -209,8 +210,7 @@ it fits**, and that is the distinction the next section needs.
 **The averaging carries more than the headline lead, and must be named correctly.** The reported prediction averages the rank
 predictions of five candidate configurations, each of which fits its **own** kernel-ridge readout. **That is model averaging at the
 prediction level**, which is an ensemble in the ordinary sense: five closed-form predictors that differ in which blocks they use,
-whose outputs are combined. **It is not hyperparameter marginalisation**, which would place a prior over the configuration and fit
-one posterior rather than fit five and average.
+whose outputs are combined.
 
 **The size of that step is the reason the distinction matters.** The single-configuration result is $0.655548$ against $0.662859$
 for the averaged version on the same shards --- **a gap of $0.007311$**, and against the reported $0.663235$ it is $0.007687$;
@@ -459,17 +459,8 @@ The experiment we would run next is prospective: generate a candidate list from 
 alongside a random control, and measure whether the top-of-list lift becomes a hit-rate lift at the bench.
 Until then the honest claim is about rankings, not discoveries.
 
-**What would overturn this.** Three developments would move the conclusion, and each is measurable with the protocol of §3.
-
-**A cross-assay mechanism the per-assay selection can actually use.** The adapted projection is the one measured case and it fails
-exactly there --- strong readout, no selection. A variant whose signal the inner split resolves would break the claim that
-selection cannot exploit cross-assay knowledge at this sample size.
-
-**An order of magnitude more labelled variants per assay.** The block-weight experiment shows the cost of estimating falls as the
-fold grows, with rank correlation between label count and cost of $-0.50$ to $-0.57$ across four independent shards. A regime
-large enough would make estimable what is not, and move the finding from "estimates do not pay" to "they do not pay *here*".
-
-**A method whose paired improvement is consistent enough to have a narrow interval.** This is deliberately phrased as a property of
-the evidence rather than of the effect size: **a predictor that improves most assays by a small but reproducible amount is a real
-advance even when each individual difference is far below the assay-to-assay spread**, and an earlier draft wrongly set that spread as
-a threshold a new method had to clear.
+**What would overturn this.** Three things, each measurable with this paper's protocol: a cross-assay mechanism the per-assay
+selection can actually use, since the adapted projection is the one measured case and it fails exactly there; an order of magnitude
+more labelled variants per assay, since the cost of estimating falls with the fold at rank correlation $-0.50$ to $-0.57$ across four
+shards; or a predictor whose paired improvement is consistent enough to have a narrow interval, which is a property of the evidence
+rather than of the effect size.
