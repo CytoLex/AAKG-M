@@ -41,20 +41,20 @@ MAX_N = int(os.environ.get("AAKG_MAXN", "1200"))
 
 
 class Gate(nn.Module):
-    """One scalar gate per block plus a per-block affine, so the encoder can only reweight and rescale."""
+    """One non-negative weight per block, applied to the block's kernel rather than to its features.
+
+    The first version scaled the features. That cannot work: `std_t` standardises every dimension to unit variance *after* the
+    encoder, so a per-block feature scaling is divided straight back out and the encoder is exactly neutral. Measured, it gave
+    frozen and trained the same score to six decimals. A weight on the kernel block is not removable that way, and it is also the
+    parameterisation the budget experiment uses.
+    """
 
     def __init__(self, nb=9):
         super().__init__()
         self.g = nn.Parameter(torch.zeros(nb))
-        self.s = nn.Parameter(torch.ones(nb))
 
-    def forward(self, x, nb):
-        n, d = x.shape
-        w = d // nb
-        v = x.view(n, nb, w)
-        g = torch.softmax(self.g, 0) * nb
-        out = v * (g * self.s)[None, :, None]
-        return out.reshape(n, d)
+    def weights(self):
+        return torch.softmax(self.g, 0) * self.g.numel()
 
 
 def kern(a, b, ls):
@@ -70,12 +70,30 @@ def std_t(tr, ev):
             torch.where(ok, (ev - c) / sd, torch.zeros_like(ev)))
 
 
-def ridge_pred(main_tr, main_te, side_tr, side_te, y_tr, y_te, lam, nb):
-    """The exact deployed predictor, differentiable end to end."""
+def ridge_pred(main_tr, main_te, side_tr, side_te, y_tr, y_te, lam, nb, w=None):
+    """The exact deployed predictor, differentiable end to end.
+
+    `w` holds one weight per block and multiplies each block's kernel, which is the only place a block weight can bite: a feature
+    scaling would be removed by the standardisation that follows it.
+    """
     xm, xmv = std_t(main_tr, main_te)
     xs, xsv = std_t(side_tr, side_te)
-    G = (kern(xm, xm, main_tr.shape[1]) + kern(xs, xs, side_tr.shape[1])) / 2
-    Gq = (kern(xmv, xm, main_tr.shape[1]) + kern(xsv, xs, side_tr.shape[1])) / 2
+    if w is None:
+        w = [1.0] * nb + [1.0]
+    nbk = nb
+    W = main_tr.shape[1] // nbk
+    G = None
+    Gq = None
+    for j in range(nbk):
+        a, av = xm[:, j * W:(j + 1) * W], xmv[:, j * W:(j + 1) * W]
+        t1 = kern(a, a, W) * w[j]
+        t2 = kern(av, a, W) * w[j]
+        G = t1 if G is None else G + t1
+        Gq = t2 if Gq is None else Gq + t2
+    G = G + kern(xs, xs, side_tr.shape[1]) * w[-1]
+    Gq = Gq + kern(xsv, xs, side_tr.shape[1]) * w[-1]
+    G = G / (nbk + 1)
+    Gq = Gq / (nbk + 1)
     yz = (y_tr - y_tr.mean()) / (y_tr.std() + 1e-12)
     reg = G + lam * torch.eye(G.shape[0], device=G.device, dtype=G.dtype)
     L = torch.linalg.cholesky(reg)
@@ -157,8 +175,7 @@ def main():
             te = torch.as_tensor(np.where(fold.numpy() == f)[0])
             if len(tr) < 200 or len(te) < 50:
                 continue
-            Z = enc(M, nb)
-            pred = ridge_pred(Z[tr], Z[te], sd[tr], sd[te], y[tr], y[te], LAM, nb)
+            pred = ridge_pred(M[tr], M[te], sd[tr], sd[te], y[tr], y[te], LAM, nb, enc.weights())
             loss = rank_loss(pred, y[te])
             opt.zero_grad(); loss.backward(); opt.step()
             tot += float(loss); cnt += 1
@@ -178,14 +195,14 @@ def main():
         M, sd, y = M.to(DEV), sd.to(DEV), y.to(DEV)
         for tag in ("frozen", "trained"):
             with torch.no_grad():
-                Z = M if tag == "frozen" else enc(M, nb)
+                wv = ([1.0] * nb + [1.0]) if tag == "frozen" else enc.weights().tolist()
                 rs = []
                 for f in range(5):
                     tr = torch.as_tensor(np.where(fold.numpy() != f)[0])
                     te = torch.as_tensor(np.where(fold.numpy() == f)[0])
                     if len(tr) < 50 or len(te) < 20:
                         continue
-                    pr = ridge_pred(Z[tr], Z[te], sd[tr], sd[te], y[tr], y[te], LAM, nb)
+                    pr = ridge_pred(M[tr], M[te], sd[tr], sd[te], y[tr], y[te], LAM, nb, wv)
                     r = spearmanr(pr.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
                     if r == r:
                         rs.append(float(r))
