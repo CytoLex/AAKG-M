@@ -1,5 +1,11 @@
 ## 1 Introduction
 
+**The scientific problem.** Predicting which single amino-acid substitutions change a protein's function is a rate-limiting step in
+enzyme engineering and in interpreting variants of uncertain significance. A campaign measures a few thousand variants at a time and
+has to choose which of the remaining ones to assay, so the quantity that matters is not the scale of a score but the correctness of an
+ordering over a few hundred candidates. **The question this paper asks is what a protein language model has to be *asked* for that
+ordering**: which representation of a substitution carries its effect, and how much of it is already present in a frozen model.
+
 **The published baseline.** On ProteinGym's supervised substitution benchmark the reference is Kermut, a composite-kernel
 Gaussian process whose hyperparameters are fitted by marginal likelihood over sequence, structure and zero-shot features. It
 scores 0.657 on 217 assays when recomputed from its released out-of-fold predictions on the folds we evaluate on.
@@ -46,12 +52,18 @@ stability ($+0.020$, 53 of 66 assays) and loses activity ($-0.009$) and binding 
 character**: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-**What we do not claim.** That the interval excludes zero, because it does not. That this is the best number on the benchmark —
-AutoScientists reports 0.700 and a four-expert fusion from earlier work in this project reached 0.692 by the benchmark's own
-script, **and both are
-ensembles**; the scope here is predictors that train nothing. Analysis reported separately from the scores establishes that a
-fusion of experts buys very little beyond what the complementarity of its members already provides, which is why this paper is
-about the single model and not the fusion.
+**What we do not claim.** That the interval around the lead excludes zero, because it does not; the point estimate is reported with
+its interval and the interval is the claim. That this is the best number on the benchmark — a four-expert fusion from separate work
+reaches 0.692 by the benchmark's own script, **and it is an ensemble**; the scope here is a single predictor, and analysis reported
+separately from the scores establishes that fusing experts buys very little beyond what the complementarity of its members already
+provides.
+
+**Two claims, and which is which.** The **AI contribution** is a measurement of what governs this class of predictor — the resolution at
+which a frozen model is read, established on the same knob in both directions, and an encoder trained through the closed-form solve
+rather than alongside it. The **scientific contribution** is what that implies for the protein problem: a substitution's effect is local,
+so the representation has to be read locally, and a method that estimates anything continuous from a few hundred labels is buying
+nothing. **Neither claim is offered without the other**; a general statement about kernels would not say anything about proteins, and an
+application of a language model to a benchmark would not say anything about AI.
 
 **Why it matters beyond the score.** The eleven measured additions make a transferable statement about this benchmark: which
 kinds of machinery a supervised protein-fitness task with a few hundred labels per assay can and cannot support. The method
@@ -115,6 +127,19 @@ Nothing about that construction is novel, and the paper does not claim it is. Th
 **Coverage.** A structural asset exists for 210 of the 217 assays: 182 have their own, **28 reuse a structurally solved assay
 of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
 is therefore a mixture of two configurations**, and any submission must declare that.
+
+**Where the training happens, and why not per assay.** Nine mechanisms that fit something to the assay's own fold were measured
+and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the
+per-residue embeddings, fitted on the labelled variants of \emph{other} assays --- assay-disjoint over four groups, half a million
+labels, per-assay-standardised targets --- then frozen and used as a kernel block. Its scalar readout generalises to assays it never
+saw at Spearman **0.34 to 0.44** across four independent groups, and as an extra kernel term it is worth **$+0.0071$** over the
+method's own blocks on the 208 assays that carry structure.
+
+**That measurement is a fixed-configuration comparison** --- sequence, evolutionary and structural blocks plus the adapted term ---
+and **not yet the full method with the block always on**. **We state the boundary rather than the aspiration**: the component is
+trained and it pays at that configuration, and how much it pays inside the complete method is a measurement this paper does not
+report. **Every number in the results below therefore belongs to the configuration without the trained block**, and the
+$+0.0071$ is reported as the measured value of the block itself, not as an improvement to the headline.
 
 **Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of

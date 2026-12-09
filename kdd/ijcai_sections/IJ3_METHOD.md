@@ -23,6 +23,19 @@ Nothing about that construction is novel, and the paper does not claim it is. Th
 of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
 is therefore a mixture of two configurations**, and any submission must declare that.
 
+**Where the training happens, and why not per assay.** Nine mechanisms that fit something to the assay's own fold were measured
+and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the
+per-residue embeddings, fitted on the labelled variants of \emph{other} assays --- assay-disjoint over four groups, half a million
+labels, per-assay-standardised targets --- then frozen and used as a kernel block. Its scalar readout generalises to assays it never
+saw at Spearman **0.34 to 0.44** across four independent groups, and as an extra kernel term it is worth **$+0.0071$** over the
+method's own blocks on the 208 assays that carry structure.
+
+**That measurement is a fixed-configuration comparison** --- sequence, evolutionary and structural blocks plus the adapted term ---
+and **not yet the full method with the block always on**. **We state the boundary rather than the aspiration**: the component is
+trained and it pays at that configuration, and how much it pays inside the complete method is a measurement this paper does not
+report. **Every number in the results below therefore belongs to the configuration without the trained block**, and the
+$+0.0071$ is reported as the measured value of the block itself, not as an improvement to the headline.
+
 **Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of
 **[$-0.0058$, $+0.0144$]**, and **134 assays won to 83 lost**. **The interval includes zero.** We report a reproducible lead.

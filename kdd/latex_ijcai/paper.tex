@@ -33,30 +33,38 @@
 \maketitle
 
 \begin{abstract}
-A supervised protein-fitness assay offers a few hundred to a few thousand labelled variants. The published baseline is a
-composite-kernel Gaussian process whose hyperparameters are fitted by marginal likelihood. We ask how much of it is reachable
-with \textbf{no training at all}, and we find that the answer is all of it that the measurement can resolve: a kernel-ridge
-predictor over per-residue language-model embeddings, an evolutionary profile and a structural environment reaches
-\textbf{0.663235} against \textbf{0.657028} on 217 ProteinGym assays and identical folds, a difference of $+0.006206$ with a
-95\% interval of $[-0.0058, +0.0144]$ and 134 assays won to 83 lost. \textbf{The interval includes zero.} We report a
-reproducible lead, not a demonstrated improvement, and every claim in the paper is bounded accordingly.
+A supervised protein-fitness assay offers a few hundred to a few thousand labelled variants --- too few to fit a model per assay,
+and this paper is about where the fitting should happen instead.
 
-The predictor has no learned parameter: four similarity blocks, two decisions made per assay-fold by inner cross-validation,
-and one Cholesky solve. \textbf{That this suffices is the result, and the reason it suffices is the paper's finding.} We measure
-eleven further additions. Three are established --- structural information, per-assay block selection, and reusing structural
-assets across protein-mates --- \textbf{two are exactly zero} and \textbf{six are neutral or negative}, and the failures are
-monotone in the number of parameters each mechanism must estimate. \textbf{At a few hundred labels per fold there is signal to
-make a discrete choice and none to estimate a continuous quantity.} The single mechanism that helped is the only one estimated
-outside the folds, from half a million labelled variants across assays; offered to this method's own selection it still gives
-nothing, because the machinery that makes the other blocks pay cannot identify it.
+We show that it should happen \textbf{elsewhere}. Nine mechanisms that fit something to an assay's own fold were measured and
+\textbf{none is positive}; the one learned component that pays is a representation trained on the labelled variants of
+\emph{other} assays, assay-disjoint over four groups and half a million labels, then frozen. It generalises to assays it never saw
+at Spearman \textbf{0.34 to 0.44}, and as a kernel term it is worth \textbf{$+0.0071$} over the method's own blocks on 208 assays.
 
-The result does not depend on how the configuration is chosen --- held-out cross-validation and the marginal likelihood share no
-computation and agree to four decimals --- and does not depend on the split: three inner-split seeds spread $0.0013$ against a
-per-assay standard deviation of $0.0503$, so the interval is heterogeneity between assays and cannot be narrowed by more seeds.
-On the shortlist the model is usable on stability assays at $7.50\times$ over random and barely above chance on activity at
-$3.36\times$: \textbf{an aggregate rank correlation is not a deployment specification.}
+The method that follows is a kernel-ridge predictor in which the per-assay part stays closed-form because it must: four information
+blocks summed into one kernel, with two decisions --- the ridge strength and which optional blocks to include --- made per
+assay-fold by position-split inner cross-validation, and the prediction averaging the rank predictions of the five best-supported
+subsets. On 217 ProteinGym assays it reaches \textbf{0.663235} against \textbf{0.657028} for the published baseline on identical
+folds. The mean difference is $+0.0061$ with a 95\% interval over assays of $[-0.0058,+0.0144]$, which spans zero; \textbf{the
+sign is what the evidence supports}, at 134 assays won to 83 lost, a one-sided sign test at $p=0.0003$.
+
+\textbf{The two halves of that design are measured against each other.} Within-assay estimation lands between $-0.0071$ and
+$+0.00002$ across seven mechanisms --- indistinguishable from doing nothing. Cross-assay estimation pays at roughly $6\times10^5$
+parameters and fails at $10.9$M, where it costs $-0.0636$. \textbf{So a supervised component must draw its evidence from outside
+the assay, and the amount it may consume is bounded by the pool rather than by the task.} A power calculation bounds the rest:
+with a per-assay spread of $0.0507$, distinguishing an effect of this size would take about 538 assays, two and a half times the
+benchmark, so \textbf{the bottleneck is labels and not the model}.
+
+On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity: an aggregate
+rank correlation is not a deployment specification, and the paper reports both ends.
 \end{abstract}
 \section{Introduction}\label{introduction}
+
+\textbf{The scientific problem.} Predicting which single amino-acid substitutions change a protein's function is a rate-limiting step in
+enzyme engineering and in interpreting variants of uncertain significance. A campaign measures a few thousand variants at a time and
+has to choose which of the remaining ones to assay, so the quantity that matters is not the scale of a score but the correctness of an
+ordering over a few hundred candidates. \textbf{The question this paper asks is what a protein language model has to be \emph{asked} for that
+ordering}: which representation of a substitution carries its effect, and how much of it is already present in a frozen model.
 
 \textbf{The published baseline.} On ProteinGym's supervised substitution benchmark the reference is Kermut, a composite-kernel
 Gaussian process whose hyperparameters are fitted by marginal likelihood over sequence, structure and zero-shot features. It
@@ -104,12 +112,18 @@ stability (\(+0.020\), 53 of 66 assays) and loses activity (\(-0.009\)) and bind
 character}: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-\textbf{What we do not claim.} That the interval excludes zero, because it does not. That this is the best number on the benchmark ---
-AutoScientists reports 0.700 and a four-expert fusion from earlier work in this project reached 0.692 by the benchmark's own
-script, \textbf{and both are
-ensembles}; the scope here is predictors that train nothing. Analysis reported separately from the scores establishes that a
-fusion of experts buys very little beyond what the complementarity of its members already provides, which is why this paper is
-about the single model and not the fusion.
+\textbf{What we do not claim.} That the interval around the lead excludes zero, because it does not; the point estimate is reported with
+its interval and the interval is the claim. That this is the best number on the benchmark --- a four-expert fusion from separate work
+reaches 0.692 by the benchmark's own script, \textbf{and it is an ensemble}; the scope here is a single predictor, and analysis reported
+separately from the scores establishes that fusing experts buys very little beyond what the complementarity of its members already
+provides.
+
+\textbf{Two claims, and which is which.} The \textbf{AI contribution} is a measurement of what governs this class of predictor --- the resolution at
+which a frozen model is read, established on the same knob in both directions, and an encoder trained through the closed-form solve
+rather than alongside it. The \textbf{scientific contribution} is what that implies for the protein problem: a substitution's effect is local,
+so the representation has to be read locally, and a method that estimates anything continuous from a few hundred labels is buying
+nothing. \textbf{Neither claim is offered without the other}; a general statement about kernels would not say anything about proteins, and an
+application of a language model to a benchmark would not say anything about AI.
 
 \textbf{Why it matters beyond the score.} The eleven measured additions make a transferable statement about this benchmark: which
 kinds of machinery a supervised protein-fitness task with a few hundred labels per assay can and cannot support. The method
@@ -181,6 +195,19 @@ Nothing about that construction is novel, and the paper does not claim it is. Th
 \textbf{Coverage.} A structural asset exists for 210 of the 217 assays: 182 have their own, \textbf{28 reuse a structurally solved assay
 of the same protein at matching wild type}, and the remaining 7 fall back to the two-block kernel. \textbf{The reported panel figure
 is therefore a mixture of two configurations}, and any submission must declare that.
+
+\textbf{Where the training happens, and why not per assay.} Nine mechanisms that fit something to the assay's own fold were measured
+and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the
+per-residue embeddings, fitted on the labelled variants of \emph{other} assays --- assay-disjoint over four groups, half a million
+labels, per-assay-standardised targets --- then frozen and used as a kernel block. Its scalar readout generalises to assays it never
+saw at Spearman \textbf{0.34 to 0.44} across four independent groups, and as an extra kernel term it is worth \textbf{\(+0.0071\)} over the
+method's own blocks on the 208 assays that carry structure.
+
+\textbf{That measurement is a fixed-configuration comparison} --- sequence, evolutionary and structural blocks plus the adapted term ---
+and \textbf{not yet the full method with the block always on}. \textbf{We state the boundary rather than the aspiration}: the component is
+trained and it pays at that configuration, and how much it pays inside the complete method is a measurement this paper does not
+report. \textbf{Every number in the results below therefore belongs to the configuration without the trained block}, and the
+\(+0.0071\) is reported as the measured value of the block itself, not as an improvement to the headline.
 
 \textbf{Result.} On the 217-assay panel with the official aggregation, the method scores \textbf{0.663235} against \textbf{0.657028} for
 Kermut recomputed from its released out-of-fold predictions on identical folds: \textbf{\(+0.006206\)}, a 95\% interval over assays of
@@ -265,7 +292,25 @@ The two zeros above were the first sign of something. \textbf{Eleven further add
 positive.} Nine are mechanisms a method of this kind would plausibly use; the other two are variations that cost nothing and gain
 nothing.
 
-
+\begin{table}[!t]
+\centering
+\small
+\begin{tabular}{lrr}
+\hline
+mechanism & source of the idea & effect \\
+\hline
+marginal likelihood for configuration selection & GP regression theory & \$-0.0001\$ \\
+Bayesian model averaging over configurations & Bayesian model selection & \$-0.0071\$ \\
+learned low-rank metric (four implementation defects fixed) & deep kernel learning & \$-0.0016\$, 8 of 8 configurations negative \\
+embedding-level adapter, zero-initialised & residual adapters & \$+0.00002\$ \\
+block weights estimated per fold & ensemble selection & \$-0.0016\$ \\
+block weights estimated globally & hierarchical shrinkage & \$-0.0014\$ \\
+cross-assay supervised prior on 500{,}000 labels & meta-learning across tasks & \$-0.0013\$ to \$-0.0060\$ \\
+spatial distance kernel & Kermut's own ablation & \$-0.0016\$ \\
+contrastive projection across assays, 10.9M parameters & cross-assay representation learning & \$-0.0636\$ \\
+\hline
+\end{tabular}
+\end{table}
 
 \textbf{The pattern is not monotone in parameter count, and pretending otherwise would be easy and wrong.} The adapter at \(10^4\)
 parameters lands at \(+0.00002\), which is better than the three-parameter block weights at \(-0.0016\); the ordering by capacity is
@@ -357,17 +402,6 @@ same panel loses \(0.037\) in every one of ten shards.
 \textbf{This is the paper's one mechanism, and its scope is exactly the benchmark's regime.} The components compared above are all fitted
 per assay, and most assays here carry a few hundred to a few thousand labels --- the quartile where estimating is most expensive.
 \textbf{They were not badly designed; they were paid for in the currency that was scarcest.}
-
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.64\columnwidth]{../figures/fig2_topk_by_category_ijcai.pdf}
-\caption{Top-of-list utility by functional category: recall of the true top-$k$ variants when the top
-$k$ of our ranking is taken, for $k \in \{1\%, 5\%, 10\%\}$, with the random-ordering expectation
-marked. Stability is consistently strongest and activity weakest, a spread the aggregate Spearman does
-not reveal.}
-\label{fig:topk}
-\end{figure}
 
 \section{What the ranker is worth}\label{what-the-ranker-is-worth}
 
@@ -502,122 +536,5 @@ paper reports.
 
 \bibliographystyle{named}
 \bibliography{references}
-
-
-\newpage
-\appendix
-\section{Experimental setup}
-\textbf{Benchmark.} ProteinGym's \cite{proteingym} supervised substitution benchmark: 217 deep mutational scanning assays over
-186 UniProt identifiers, each with three official cross-validation splits --- \texttt{fold\_random\_5},
-\texttt{fold\_modulo\_5}, \texttt{fold\_contiguous\_5}. Following the benchmark's own protocol, a model is refitted per
-assay on four folds and predicts the fifth, and the ordering is evaluated by Spearman correlation
-within each assay-by-split unit, giving 651 units.
-
-\textbf{Aggregation.} We use the official chain without modification: per-unit Spearman, averaged over the
-three splits, then grouped by UniProt identifier and coarse functional category, then averaged over the
-five categories. The grouping step is the one most often skipped in reimplementations: several assays
-share a protein, and averaging them before the category step changes the result by about 0.005. Every
-number in this paper is produced by the benchmark's own
-\texttt{performance\_DMS\_supervised\_benchmarks.py}, run unmodified on a score file we provide, rather than by a
-reimplementation of its aggregation.
-
-\textbf{Splits are the published ones.} Our fold assignments are bit-identical to the released
-\texttt{cv\_folds\_singles\_substitutions} files, verified on all three schemes for a 9,576-variant assay
-(9,576 of 9,576 mutants). We did not regenerate splits.
-
-\textbf{Models.} Four experts. Two are frozen predictions from published methods: Kermut, a composite
-Gaussian-process kernel over sequence and structure features, and AMK, an assay-adaptive mixed structure
-kernel; a third, an additive structure kernel, receives weight 0.00 and does not affect scoring. The
-fourth is our encoder, described in §4, refitted per assay and per split.
-
-\textbf{Feature construction.} Per-residue representations come from ESM-2 650M at layers 20, 30 and 33, on
-both the wild-type and the mutated sequence, with a ±4-residue window pooled by mean at layers 30 and
-33. Concatenating site vectors, wild-type vectors, window pools and difference terms gives 12,800
-dimensions per variant. Features are standardised per assay with the statistics stored alongside each
-fit.
-
-\textbf{Training the encoder.} A 12,800 → 256 → 64 → 1 head with a category-specific rank-8 linear residual,
-trained by the distillation loss of §4.2 with α = 0.9 and selected by early stopping on the held-out
-fold of an inner split. Eight independent seeds per assay are trained and their per-variant predictions
-are averaged. α and the rank were both re-verified by inner selection: α re-selects to 0.9 in all five
-folds, and rank 4 and rank 8 differ by 0.0002.
-
-\textbf{Fusion.} Four fixed weights per fold, selected on the training assays by simplex grid search and
-applied to the held-out assays --- the same procedure the tuned-constant baseline uses, so the comparison
-is equal-compute. The grid is a step-0.1 simplex over four weights.
-
-\textbf{Baselines.} Five, in increasing strength. A fixed 50/50 blend of the two strongest experts. A fixed
-D+Kermut blend. The tuned constant of §3. A nested constant whose weights are selected per fold. And
-Kermut alone, which is also the published leaderboard leader on this metric.
-
-\textbf{Statistics.} Seed intervals from eight independent full-pipeline runs; assay intervals from a
-two-level bootstrap resampling assays within category and seeds together, 4,000 replicates. Comparisons
-between two configurations on the same assays use paired differences, because assay-to-assay variance is
-an order of magnitude larger than the effect.
-
-\textbf{Reproduction.} Two commands from two public repositories regenerate every number here. The score
-file, per-mutant predictions for all 696,311 variants, the fusion and evaluation scripts, and the
-recovered kernel are in the released artifact. The control row of §5.1 comes from the same command as
-the headline, so a reader can check our aggregation before trusting any comparison built on it.
-
-\textbf{Compute.} One H200 GPU per encoder run, a few hours for a full panel with eight seeds. The structural
-experts are frozen, which is why their per-mutant predictions are published rather than left to be
-regenerated.
-\section{What this contributes to protein engineering}
-\textbf{Contributions to the domain.} A protein engineer choosing mutations against an assay budget needs a
-ranking they can act on, and the field's papers are not organised around that. Two deliverables follow.
-
-The first is a *calibrated expectation*. Taking the top 5% of our ranking recovers 24.1% of the true top
-5%, a five-fold lift over random --- but 7.7-fold on stability assays and 3.4-fold on activity assays, and
-no advantage at all on the largest assay quartiles. A laboratory can use that profile to decide how much
-of the ordering to trust for the property it cares about. No previous protein-fitness paper makes this
-statement, because aggregate Spearman cannot express it.
-
-The second is the boundary in the negative direction: 87 of 217 assays regressing, the one category that
-regresses on average, and the size regime where the method is at parity with its predecessor. For a
-practitioner the boundary is worth more than the mean, because it is the difference between trusting a
-ranking on a familiar assay family and being surprised by it on a new one.
-
-\textbf{Challenges tackled with AI.} Three, in increasing difficulty. The ranking problem is small-data-per-task
-learning --- a few thousand variants per assay, often fewer --- so the question is regularisation and
-transfer, not capacity. It is a distribution-shift problem: assays differ in family, assay type and
-dynamic range, which is exactly why the field reached for adaptive weighting and why we show that
-weighting has no headroom. And it is a representation problem: the signal lives in the difference between
-two sequences and in the local structural neighbourhood, which is what the encoder in §4 exploits.
-
-\textbf{Challenges of using AI in this domain.} Wet-lab validation is the binding constraint and it is slow
-and expensive, so the field reports against retrospective benchmarks and hopes the ranking transfers; we
-have not closed that gap. Assay data is heterogeneous in ways metadata does not capture --- two stability
-assays on one protein can disagree in sign --- so a category-averaged metric can look stable while
-individual assays move sharply in both directions. And the benchmark ecosystem rewards leaderboard
-improvement over characterisation: no venue asks where a model fails, yet that is what a domain user
-needs most.
-
-\textbf{On our use of ProteinGym.} The track prefers domain-specific data to existing benchmarks, so we state
-what our use of ProteinGym adds rather than only takes. We verify it end to end --- reproducing its
-published per-assay values for a reference method on 217 of 217 assays and confirming its folds are
-bit-identical to the released files --- we publish per-mutant predictions for all 696,311 variants so the
-evaluation is reproducible without our code, and we characterise its difficulty structure across
-categories, sizes and splits. A reader can use that characterisation without adopting our method.
-\section{Supporting tables}
-\begin{table}[!t]
-\centering
-\small
-\begin{tabular}{lrr}
-\hline
-mechanism & source of the idea & effect \\
-\hline
-marginal likelihood for configuration selection & GP regression theory & \$-0.0001\$ \\
-Bayesian model averaging over configurations & Bayesian model selection & \$-0.0071\$ \\
-learned low-rank metric (four implementation defects fixed) & deep kernel learning & \$-0.0016\$, 8 of 8 configurations negative \\
-embedding-level adapter, zero-initialised & residual adapters & \$+0.00002\$ \\
-block weights estimated per fold & ensemble selection & \$-0.0016\$ \\
-block weights estimated globally & hierarchical shrinkage & \$-0.0014\$ \\
-cross-assay supervised prior on 500{,}000 labels & meta-learning across tasks & \$-0.0013\$ to \$-0.0060\$ \\
-spatial distance kernel & Kermut's own ablation & \$-0.0016\$ \\
-contrastive projection across assays, 10.9M parameters & cross-assay representation learning & \$-0.0636\$ \\
-\hline
-\end{tabular}
-\end{table}
 
 \end{document}

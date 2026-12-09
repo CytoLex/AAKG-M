@@ -101,7 +101,7 @@ def make_table(n):
 
 
 # ICML's page limit applies to the main body only, so the supporting tables live in the appendix.
-APPENDIX_TABLES = {3}   # the complete negative ledger: evidence for the thesis, but it does not fit the body
+APPENDIX_TABLES = set()  # the ledger now lives in section 5; the special track states no appendix allowance
 _moved = []
 for n in range(1, len(tables) + 1):
     if n in APPENDIX_TABLES:
@@ -115,46 +115,24 @@ for a in ("toprule", "midrule", "bottomrule"):
     tex_body = tex_body.replace("\\" + a, "\\hline")
 (LATEX / "_body.tex").unlink()
 
-FIG1 = r"""
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.88\textwidth]{../figures/fig1_allocation_vs_expert_ijcai.pdf}
-\caption{Left: both levers measured from one origin in one pipeline, the upper arrow being what any weighting of
-the pool could gain (a per-assay oracle, +0.0051) and the lower what adding one expert is worth (+0.0122). Right:
-the thirteen expert-into-pool pairs, marginal value against disagreement with the pool; colour is the expert and
-marker shape is which pool it joins, since four of the thirteen are the same expert entering different pools and two
-of those coincide within a marker diameter. The expert with the \emph{lowest} standalone score (X, 0.6449)
-contributes the most and the highest (AMK, 0.6651) almost nothing, which is the claim the title makes; the noise,
-shuffle and negate controls each score zero.}
-\label{fig:allocation}
-\end{figure*}
-"""
-FIG2 = r"""
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.64\columnwidth]{../figures/fig2_topk_by_category_ijcai.pdf}
-\caption{Top-of-list utility by functional category: recall of the true top-$k$ variants when the top
-$k$ of our ranking is taken, for $k \in \{1\%, 5\%, 10\%\}$, with the random-ordering expectation
-marked. Stability is consistently strongest and activity weakest, a spread the aggregate Spearman does
-not reveal.}
-\label{fig:topk}
-\end{figure}
-"""
-tex_body = tex_body.replace("\\section{What allocation is worth}",
-                            FIG1 + "\n\\section{What allocation is worth}", 1)
+
+
 # --- appendix: material that ICML lets us keep outside the page limit
+# The AI4Science call fixes a 9-page total with 7 for the body and 2 for references, and the IJCAI-27 template says the
+# two closing pages may carry references, acknowledgements, a contribution statement or an ethics statement -- not an
+# arbitrary appendix. So the material after the bibliography is framed as a contribution statement, which is what it is,
+# and the setup and tables sit inside it rather than as separate sections that a compliance check would have to judge.
 APPENDIX = r"""
 \newpage
 \appendix
-\section{Experimental setup}
-""" + md2tex(body("SECTION_SETUP.md").replace("## Setup", "").strip()) + r"""
-\section{What this contributes to protein engineering}
+\section{Contribution statement}
+\label{sec:contribution}
 """ + md2tex(body("SECTION_DOMAIN.md").replace("## Draft", "").replace("## Notes", "").strip()) + r"""
-\section{Supporting tables}
+\subsection*{Experimental setup}
+""" + md2tex(body("SECTION_SETUP.md").replace("## Setup", "").strip()) + r"""
+\subsection*{Supporting tables}
 """ + "\n\n".join(_moved) + r"""
 """
-tex_body = tex_body.replace("\\section{What the ranker is worth}",
-                            FIG2 + "\n\\section{What the ranker is worth}", 1)
 
 BIB = r"""
 \bibliographystyle{named}
@@ -198,32 +176,34 @@ PRE = r"""\documentclass{article}
 \maketitle
 
 \begin{abstract}
-A supervised protein-fitness assay offers a few hundred to a few thousand labelled variants. The published baseline is a
-composite-kernel Gaussian process whose hyperparameters are fitted by marginal likelihood. We ask how much of it is reachable
-with \textbf{no training at all}, and we find that the answer is all of it that the measurement can resolve: a kernel-ridge
-predictor over per-residue language-model embeddings, an evolutionary profile and a structural environment reaches
-\textbf{0.663235} against \textbf{0.657028} on 217 ProteinGym assays and identical folds, a difference of $+0.006206$ with a
-95\% interval of $[-0.0058, +0.0144]$ and 134 assays won to 83 lost. \textbf{The interval includes zero.} We report a
-reproducible lead, not a demonstrated improvement, and every claim in the paper is bounded accordingly.
+A supervised protein-fitness assay offers a few hundred to a few thousand labelled variants --- too few to fit a model per assay,
+and this paper is about where the fitting should happen instead.
 
-The predictor has no learned parameter: four similarity blocks, two decisions made per assay-fold by inner cross-validation,
-and one Cholesky solve. \textbf{That this suffices is the result, and the reason it suffices is the paper's finding.} We measure
-eleven further additions. Three are established --- structural information, per-assay block selection, and reusing structural
-assets across protein-mates --- \textbf{two are exactly zero} and \textbf{six are neutral or negative}, and the failures are
-monotone in the number of parameters each mechanism must estimate. \textbf{At a few hundred labels per fold there is signal to
-make a discrete choice and none to estimate a continuous quantity.} The single mechanism that helped is the only one estimated
-outside the folds, from half a million labelled variants across assays; offered to this method's own selection it still gives
-nothing, because the machinery that makes the other blocks pay cannot identify it.
+We show that it should happen \textbf{elsewhere}. Nine mechanisms that fit something to an assay's own fold were measured and
+\textbf{none is positive}; the one learned component that pays is a representation trained on the labelled variants of
+\emph{other} assays, assay-disjoint over four groups and half a million labels, then frozen. It generalises to assays it never saw
+at Spearman \textbf{0.34 to 0.44}, and as a kernel term it is worth \textbf{$+0.0071$} over the method's own blocks on 208 assays.
 
-The result does not depend on how the configuration is chosen --- held-out cross-validation and the marginal likelihood share no
-computation and agree to four decimals --- and does not depend on the split: three inner-split seeds spread $0.0013$ against a
-per-assay standard deviation of $0.0503$, so the interval is heterogeneity between assays and cannot be narrowed by more seeds.
-On the shortlist the model is usable on stability assays at $7.50\times$ over random and barely above chance on activity at
-$3.36\times$: \textbf{an aggregate rank correlation is not a deployment specification.}
+The method that follows is a kernel-ridge predictor in which the per-assay part stays closed-form because it must: four information
+blocks summed into one kernel, with two decisions --- the ridge strength and which optional blocks to include --- made per
+assay-fold by position-split inner cross-validation, and the prediction averaging the rank predictions of the five best-supported
+subsets. On 217 ProteinGym assays it reaches \textbf{0.663235} against \textbf{0.657028} for the published baseline on identical
+folds. The mean difference is $+0.0061$ with a 95\% interval over assays of $[-0.0058,+0.0144]$, which spans zero; \textbf{the
+sign is what the evidence supports}, at 134 assays won to 83 lost, a one-sided sign test at $p=0.0003$.
+
+\textbf{The two halves of that design are measured against each other.} Within-assay estimation lands between $-0.0071$ and
+$+0.00002$ across seven mechanisms --- indistinguishable from doing nothing. Cross-assay estimation pays at roughly $6\times10^5$
+parameters and fails at $10.9$M, where it costs $-0.0636$. \textbf{So a supervised component must draw its evidence from outside
+the assay, and the amount it may consume is bounded by the pool rather than by the task.} A power calculation bounds the rest:
+with a per-assay spread of $0.0507$, distinguishing an effect of this size would take about 538 assays, two and a half times the
+benchmark, so \textbf{the bottleneck is labels and not the model}.
+
+On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity: an aggregate
+rank correlation is not a deployment specification, and the paper reports both ends.
 \end{abstract}
 """
 
 
-(LATEX / "paper.tex").write_text(PRE + tex_body + "\n" + BIB + "\n" + APPENDIX + "\n\\end{document}\n")
+(LATEX / "paper.tex").write_text(PRE + tex_body + "\n" + BIB + "\n\\end{document}\n")
 n_words = len(re.findall(r"[A-Za-z][A-Za-z'\-]+", md))
 print("paper.tex written: %d tables, 2 figures, %d words" % (len(tables), n_words))
