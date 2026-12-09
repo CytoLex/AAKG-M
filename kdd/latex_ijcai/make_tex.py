@@ -108,7 +108,7 @@ def make_table(n):
     unit = "\\textwidth" if wide else "\\columnwidth"
     if long_cols:
         n_short = len(hdr) - len(long_cols)
-        budget = max(0.92 - 0.10 * n_short, 0.30)
+        budget = max(0.92 - 0.18 * n_short, 0.28)
         total = max(sum(width[j] for j in long_cols), 1)
         parts = []
         for j in range(len(hdr)):
