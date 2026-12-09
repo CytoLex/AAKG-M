@@ -6,6 +6,7 @@ selection script treat it like any other block without retraining.
 Writes <out>/adapt_feats/<assay>.npz with `mutant` and `emb` (n, 128) in the same order as the compact per-site file.
 """
 import hashlib
+import os
 import sys
 from pathlib import Path
 
@@ -15,13 +16,22 @@ import torch.nn as nn
 
 R = "/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239"
 SITE2 = f"{R}/cytolex-aakg-s-1030-v1/emb650_site217"
-OUT = Path(f"{R}/kdd_out/adapt_feats{sys.argv[1] if len(sys.argv) > 1 else 0}")
+PREFIX = "adaptprot" if os.environ.get("AAKG_PROT") else "adapt"
+OUT = Path(f"{R}/kdd_out/{PREFIX}feats{sys.argv[1] if len(sys.argv) > 1 else 0}")
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 NG, HIDDEN, OUTD, EPOCHS, SEED = 4, 512, 128, 2, int(sys.argv[1]) if len(sys.argv) > 1 else 0
 
 
+REF = f"{R}/cytolex-aakg-ablation-1103-v1/ref_slim.csv"
+import pandas as _pd
+_ref = _pd.read_csv(REF).set_index("DMS_id")
+
+
 def grp(a):
-    return int(hashlib.md5((a + str(SEED)).encode()).hexdigest(), 16) % NG
+    """Group by PROTEIN, not by assay. 217 assays span 186 UniProt entries, so an assay-disjoint split can put the same
+    protein on both sides and leak the very relationship the projection is meant to transfer."""
+    up = _ref.loc[a, "UniProt_ID"] if a in _ref.index else a
+    return int(hashlib.md5((str(up) + str(SEED)).encode()).hexdigest(), 16) % NG
 
 
 class Proj(nn.Module):
