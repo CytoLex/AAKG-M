@@ -15,6 +15,7 @@ The result enters the existing per-assay selection as one more candidate block, 
 Usage: python3 adapt_projection.py <shard_assays> [offset] [epochs] [dim]
 """
 import hashlib
+import os as _os
 import sys
 from pathlib import Path
 
@@ -220,6 +221,11 @@ def main():
         print("ADAPT_DONE", flush=True)
         return
     df = pd.DataFrame(rows)
+    # the results have to survive the log buffer: the platform keeps only the tail of stdout, and this script printed
+    # its aggregates there and nowhere else, so a completed run left no record
+    outdir = _os.environ.get("AAKG_OUT", ".")
+    _os.makedirs(outdir, exist_ok=True)
+    df.to_csv(_os.path.join(outdir, f"adapt_{OFFSET}.csv"), index=False)
     print(f"\nkernel test over {df.assay.nunique()} assays", flush=True)
     for cfg, g in df.groupby("cfg"):
         per = g.groupby("assay")["r"].mean().to_frame("v").join(ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
