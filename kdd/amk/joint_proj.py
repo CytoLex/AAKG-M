@@ -57,7 +57,8 @@ def std_fit(tr, ev):
             torch.where(ok, (ev - c) / sd, torch.zeros_like(ev)))
 
 
-def sqexp(a, b):
+def sqexp(a, b=None):
+    b = a if b is None else b
     d = (a.square().sum(1)[:, None] + b.square().sum(1)[None, :] - 2 * a @ b.T).clamp_min(0)
     return torch.exp(-0.5 * d / max(b.shape[1], 1))
 
@@ -139,8 +140,8 @@ def main():
                 if (arow >= 0).all():
                     P = torch.from_numpy(np.asarray(ad["emb"], np.float32)).to(DEV)[torch.as_tensor(arow)]
                     projs["trained"] = P
-                    g0 = torch.Generator(device="cpu").manual_seed(1234)
-                    projs["random"] = torch.randn(P.shape, generator=g0, dtype=torch.float32).to(DEV)
+                    g0 = torch.Generator(device=DEV).manual_seed(1234)
+                    projs["random"] = torch.randn(P.shape, generator=g0, dtype=torch.float32, device=DEV)
                     X = blk["seq"]
                     Xc = X - X.mean(0)
                     try:
