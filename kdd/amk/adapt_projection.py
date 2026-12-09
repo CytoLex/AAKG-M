@@ -178,6 +178,14 @@ def main():
 
     solve.warned = False
     rows = []
+    rnd_proj = None
+    if proj:
+        first = next(iter(proj.values()))
+        # net is Linear, GELU, Dropout, Linear -- the encoding is net[0] then net[1], so the output layer is net[3]
+        rnd_proj = Proj(first.net[0].in_features, first.net[0].out_features, first.net[3].out_features).to(DEV).eval()
+        for p_ in rnd_proj.parameters():
+            p_.requires_grad_(False)
+
     n_seen = n_skip = n_solved = 0
     for a in keys:
         n_seen += 1
@@ -196,11 +204,20 @@ def main():
             xa = (xa - xa.mean(0)) / (xa.std(0) + 1e-6)
             encoded = proj[group_of(a)].net[1](proj[group_of(a)].net[0](xa))
         blk["adapt"] = encoded[torch.as_tensor(okk)]
+        # **the control**: the same architecture, the same width, the same normalisation, but never trained. If this does as
+        # well as the trained projection, the gain is added distance geometry rather than supervision.
+        if rnd_proj is not None:
+            with torch.no_grad():
+                enc_r = rnd_proj.net[1](rnd_proj.net[0](xa))
+            blk["rnd"] = enc_r[torch.as_tensor(okk)]
         for k2 in ("seq",):
             blk[k2] = blk[k2][torch.as_tensor(okk)]
         y = d["y"][torch.as_tensor(okk)]
         fold = d["fold"][okk]
-        for ver in (["seq", "evo"], ["seq", "evo", "adapt"]):
+        vers = [["seq", "evo"], ["seq", "evo", "adapt"]]
+        if rnd_proj is not None:
+            vers.append(["seq", "evo", "rnd"])
+        for ver in vers:
             rh = []
             for f in range(5):
                 tr_ = np.where(fold != f)[0]; te_ = np.where(fold == f)[0]
