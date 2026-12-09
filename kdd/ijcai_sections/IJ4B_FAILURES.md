@@ -81,7 +81,7 @@ heterogeneity together, because the heterogeneity is the result.**
 size, against the identical model with no weight estimated, and the cost of estimating **eight** block weights is monotone in the
 labels available:
 
-| fold size | labels, median | cost of estimating eight weights |
+| fold size | labels, median | cost of 8 weights |
 |---|---:|---:|
 | smallest quartile | 712 | **$+0.0308$** |
 | second | 1,072 | $+0.0195$ |

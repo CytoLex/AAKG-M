@@ -217,10 +217,10 @@ artefact produces.
 \hline
 version of the predictor & score & against Kermut \\
 \hline
-\textbf{reported: three inner-split seeds averaged, top-five configuration averaging} & \textbf{0.663235} & \textbf{$+0.006206$} \\
-top-five averaging, the best single inner-split seed & 0.664786 & $+0.007758$ \\
+\textbf{reported: 3 seeds averaged, top-five configurations averaged} & \textbf{0.663235} & \textbf{$+0.006206$} \\
+top-five averaging, best single seed & 0.664786 & $+0.007758$ \\
 \textbf{one configuration, no averaging} & \textbf{0.655548} & \textbf{$-0.001480$} \\
-\textbf{independently rebuildable from released artefacts} & \textbf{0.654535} & \textbf{$-0.002493$} \\
+\textbf{independently rebuildable} & \textbf{0.654535} & \textbf{$-0.002493$} \\
 \hline
 \end{tabular}
 \end{table}
@@ -418,9 +418,9 @@ labels available:
 \begin{table}[!t]
 \centering
 \small
-\begin{tabular}{lrp{0.720\columnwidth}}
+\begin{tabular}{lrr}
 \hline
-fold size & labels, median & cost of estimating eight weights \\
+fold size & labels, median & cost of 8 weights \\
 \hline
 smallest quartile & 712 & \textbf{$+0.0308$} \\
 second & 1,072 & $+0.0195$ \\

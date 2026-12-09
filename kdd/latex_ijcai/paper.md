@@ -144,10 +144,10 @@ artefact produces.
 
 | version of the predictor | score | against Kermut |
 |---|---:|---:|
-| **reported: three inner-split seeds averaged, top-five configuration averaging** | **0.663235** | **$+0.006206$** |
-| top-five averaging, the best single inner-split seed | 0.664786 | $+0.007758$ |
+| **reported: 3 seeds averaged, top-five configurations averaged** | **0.663235** | **$+0.006206$** |
+| top-five averaging, best single seed | 0.664786 | $+0.007758$ |
 | **one configuration, no averaging** | **0.655548** | **$-0.001480$** |
-| **independently rebuildable from released artefacts** | **0.654535** | **$-0.002493$** |
+| **independently rebuildable** | **0.654535** | **$-0.002493$** |
 
 **The first qualification is that $0.663235$ is the mean of three run scores, not the score of a seed-averaged prediction.** The
 three seeds give $0.664786$, $0.663097$ and $0.661821$, and their arithmetic mean is the reported figure to six decimals. Taking the
@@ -323,7 +323,7 @@ heterogeneity together, because the heterogeneity is the result.**
 size, against the identical model with no weight estimated, and the cost of estimating **eight** block weights is monotone in the
 labels available:
 
-| fold size | labels, median | cost of estimating eight weights |
+| fold size | labels, median | cost of 8 weights |
 |---|---:|---:|
 | smallest quartile | 712 | **$+0.0308$** |
 | second | 1,072 | $+0.0195$ |
