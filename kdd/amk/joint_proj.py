@@ -111,6 +111,10 @@ def main():
             blk = {"seq": fp["features"].float().to(DEV)[torch.as_tensor(row)],
                    "evo": sraw["side"].float().to(DEV)[torch.as_tensor(srow)]}
             names_used = ["seq", "evo"]
+            if __import__("os").environ.get("AAKG_STRONG"):
+                # the per-residue block the reported method is built on; the projection adds almost nothing on top of it
+                blk["main"] = torch.from_numpy(np.asarray(fp["features"], np.float32)).to(DEV)[torch.as_tensor(row)]
+                names_used = ["main", "seq", "evo"]
             p = STRUCT / assay / "probability.pt"
             if not p.is_file() and assay in reuse:
                 q = STRUCT / reuse[assay]["donor"] / "probability.pt"
