@@ -65,3 +65,26 @@ every configuration, which it is.
 The method becomes a single predictor by construction: **a closed-form read-out on a kernel that sums a frozen base and a
 cross-assay-trained correction, with one fixed mixing weight.** That is a method contribution the paper can defend, and it replaces
 the ensemble it currently reports.
+
+
+## What the stacking analysis established afterwards, and where it places this result
+
+**My base was `sequence + evolutionary + structural` — it does not contain the per-residue `main` block.** The stacking run measured the
+same projection on two bases and the answer is decisive:
+
+| base | projection adds |
+|---|---:|
+| `seq + evo` | $+0.007609$, 189 / 212 |
+| **`main + seq + evo`** | **$+0.000506$, 110 / 212** |
+
+**A factor of fifteen, and 110 of 212 is a coin flip.** So the projection recovers information the per-residue block already supplies; on a
+base that has that block there is nothing left for it to recover.
+
+**Read in that light, this document's $+0.0027$ is not evidence that the projection adds to a strong method.** It is evidence that the
+projection works on a base that lacks the per-residue view — which the stacking analysis already said, with a larger effect and a
+better control. **The two results agree and the stacking one is the stronger of the pair.**
+
+**What follows for the improvement path**: a cross-assay projection is not a route to a better model as long as the frozen per-residue
+representation is available. **A new mechanism has to learn something the strong kernel does not already have**, and the candidate this
+paper can defend is the relationship between substitutions *at an unseen site* — which the stacked result says the per-residue block
+has already absorbed the site-level part of, but not necessarily the within-site part.
