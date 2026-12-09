@@ -150,7 +150,6 @@ def main():
         d_ = (a_.square().sum(1)[:, None] + b_.square().sum(1)[None, :] - 2 * a_ @ b_.T).clamp_min(0)
         return torch.exp(-0.5 * d_ / max(b_.shape[1], 1))
 
-    solve.warned = False
 
     def solve(sub, blk_, tr_, te_, y_):
         g_ = gq_ = None
@@ -175,6 +174,7 @@ def main():
             return None
         return (gq_.double() @ al_).cpu().numpy()
 
+    solve.warned = False
     rows = []
     n_seen = n_skip = n_solved = 0
     for a in keys:
