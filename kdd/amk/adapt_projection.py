@@ -46,8 +46,32 @@ reuse = __import__("json").loads(REUSE.read_text()) if REUSE.is_file() else {}
 ref = pd.read_csv(REF).set_index("DMS_id")
 
 
+_PROT = {}
+
+
+def _protein_of(assay):
+    """The UniProt key the grouping hashes on.
+
+    Hashing the assay name is assay-disjoint but **not** protein-disjoint: 217 assays cover 186 UniProt entries, so an assay of a
+    protein can sit on one side of the split while another assay of the same protein sits on the other. That leaks. Hashing the
+    UniProt identifier instead puts every assay of a protein in the same group.
+    """
+    if not _PROT:
+        try:
+            r = pd.read_csv(REF).set_index("DMS_id")
+            for a, u in r["UniProt_ID"].items():
+                _PROT[str(a)] = str(u)
+        except Exception:
+            pass
+    if assay in _PROT:
+        return _PROT[assay]
+    parts = str(assay).split("_")
+    return "_".join(parts[:2]) if len(parts) >= 2 else str(assay)
+
+
 def group_of(assay):
-    return int(hashlib.md5(assay.encode()).hexdigest(), 16) % N_GROUPS
+    key = _protein_of(assay) if _os.environ.get("AAKG_PROTDISJOINT") == "1" else assay
+    return int(hashlib.md5(key.encode()).hexdigest(), 16) % N_GROUPS
 
 
 def load(assay):
