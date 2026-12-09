@@ -1,5 +1,6 @@
-The two zeros above were the first sign of something. We measured nine further mechanisms that a method of this kind would
-plausibly use. **None of the nine is positive.**
+The two zeros above were the first sign of something. **Eleven further additions were measured, and none of the eleven is
+positive.** Nine are mechanisms a method of this kind would plausibly use; the other two are variations that cost nothing and gain
+nothing.
 
 | mechanism | source of the idea | effect |
 |---|---|---:|

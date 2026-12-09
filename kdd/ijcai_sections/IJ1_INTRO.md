@@ -19,14 +19,19 @@ coefficients and one scalar for the prior mean. Two decisions are made per assay
 of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and one Cholesky solve is part of
 the result, not a simplification of it.**
 
-**The finding that carries the paper.** We measured eleven further additions to this method. **Three are established**
-(structural information, per-assay block selection, reusing structural assets across protein-mates), **two are exactly zero**
-and **six are neutral or negative** — a learned metric, an embedding adapter, block weights estimated per fold and globally,
-Bayesian model averaging, a cross-assay supervised prior, and a global distance descriptor. One explanation accounts for all
-eleven: **at a few hundred labels per fold there is signal to make a discrete choice and none to estimate a continuous
-quantity.** The failure pattern is monotone in the number of parameters each mechanism must estimate — three block weights were
-already too many — and the single mechanism that helped is the only one estimated outside the folds, from half a million
-labelled variants across assays.
+**The finding that carries the paper.** We measured **twenty-one additions** to this method. **Eight pay** — per-residue rather
+than mean-pooled reading, structural information, deleting the two identity terms, per-assay block selection, reusing structural
+assets, top-five averaging, the arithmetic rather than geometric block mean, and the length-scale convention. **Two are exactly
+zero and eleven are neutral or negative**: a learned metric, an embedding adapter, block weights estimated per fold and globally,
+Bayesian model averaging, a cross-assay supervised prior, a global distance profile, a contrastive projection at 10.9M parameters,
+and two further variations that cost nothing and gain nothing.
+
+**One boundary accounts for the eleven.** Seven of them fit something to the assay's own labels, and **all seven land between
+$-0.0071$ and $+0.00002$** — indistinguishable from doing nothing. The two that estimate across assays behave as capacity would
+predict: the contrastive projection at $10.9$M parameters costs $-0.0636$ and the supervised prior on 500,000 labels costs
+$-0.0013$ to $-0.0060$. **So at a few hundred labels per fold there is signal to make a discrete choice and none to estimate a
+continuous quantity from that fold.** Estimation has to draw its evidence elsewhere, and even then only pays when it is small
+enough for that elsewhere to support it.
 
 **The result is not an artefact of how the choices are made.** Held-out cross-validation and the marginal likelihood share no
 computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level, against a per-assay

@@ -13,7 +13,6 @@ Every clause of that description is an ablation rather than a design choice:
 | global distance profile as a further candidate | $-0.0000$ | **exactly zero** |
 | arithmetic mean of the blocks rather than their geometric mean | $+0.0013$ | four shards, four of four |
 | length scale at the block width rather than $\pm$ a factor of two | $+0.0013$ to $+0.0030$ | five multipliers, peak at the convention |
-| learning the block weights per fold instead of fixing them | $+0.0003$ to $+0.0015$ | **free, and slightly positive** |
 | weighting a few large blocks instead of many small ones | cutting costs $0.037$ | ten of ten shards |
 
 **The zeros and the small rows belong in the table.** A table in which every row is large is a table that was curated. Four rows
