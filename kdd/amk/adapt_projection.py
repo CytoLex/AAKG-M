@@ -257,8 +257,8 @@ def main():
         for base in (["seq", "evo"], ["main", "seq", "evo"]):
             jobs.append((base, None))
             jobs += [(list(base) + ["adapt"], e) for e in ETAS]
-            if rnd_proj is not None and base == ["seq", "evo"]:
-                jobs.append((list(base) + ["rnd"], 0.1))
+            if rnd_proj is not None:
+                jobs += [(list(base) + ["rnd"], e) for e in ETAS]
         for ver, eta in jobs:
             rh = []
             for f in range(5):
