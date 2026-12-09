@@ -62,7 +62,7 @@ def std_t(tr, ev):
 
 def load(a):
     fp = torch.load(SITE / a / "features.pt", map_location="cpu", weights_only=False)
-    sraw = torch.load(SIDE / a + ".pt", map_location="cpu", weights_only=False)
+    sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
     s2 = np.load(SITE2 / f"{a}.npz", allow_pickle=True)
     e = np.load(R / "cytolex-aakg-s-1030-v1" / "emb650_full2" / f"{a}.npz", allow_pickle=True)
     mut = np.asarray(e["mutant"]).astype(str)
