@@ -25,18 +25,7 @@ of the five best-supported subsets**, and the procedure is repeated under three 
 of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
 is therefore a mixture of two configurations**, and any submission must declare that.
 
-**Where the training happens, and why not per assay.** Nine mechanisms that fit something to the assay's own fold were measured
-and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the
-per-residue embeddings, fitted on the labelled variants of \emph{other} assays --- assay-disjoint over four groups, half a million
-labels, per-assay-standardised targets --- then frozen and used as a kernel block. Its scalar readout generalises to assays it never
-saw at Spearman **0.34 to 0.44** across four independent groups, and as an extra kernel term it is worth **$+0.0071$** over the
-method's own blocks on the 208 assays that carry structure.
-
-**That measurement is a fixed-configuration comparison** --- sequence, evolutionary and structural blocks plus the adapted term ---
-and **not yet the full method with the block always on**. **We state the boundary rather than the aspiration**: the component is
-trained and it pays at that configuration, and how much it pays inside the complete method is a measurement this paper does not
-report. **Every number in the results below therefore belongs to the configuration without the trained block**, and the
-$+0.0071$ is reported as the measured value of the block itself, not as an improvement to the headline.
+**Where the training happens, and why not per assay.** Nine mechanisms fitted to an assay's own fold were measured and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the per-residue embeddings fitted on the labelled variants of *other* assays --- assay-disjoint over four groups, half a million labels --- then frozen and used as a kernel block. Its readout generalises to unseen assays at Spearman **0.34 to 0.44**, and as an extra kernel term it is worth **$+0.0071$** on the 208 assays that carry structure. **That is a fixed-configuration comparison, not the full method with the block always on, so every number in the results below belongs to the configuration without it**, and the $+0.0071$ is the measured value of the block rather than an improvement to the headline.
 
 **Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of

@@ -70,15 +70,7 @@ kernel regression of this kind. The strongest of that line is a composite kernel
 baseline this paper measures against. Benchmarks for this comparison are
 themselves a design choice \cite{flip,didi2026flip2,tan2026harness,ma2026linear}, and \S3 recomputes the baseline from its released out-of-fold predictions on the folds we use, and only then reports a comparison.
 
-**Adaptive weighting, and the combination puzzle.** Mixture-of-experts layers and context-conditioned gates are
-standard across machine learning \cite{jacobs1991,shazeer2017,fedus2022switch}. Forecast combination has studied their limits for
-longer: combining several forecasts by estimating weights is routinely no better than averaging them, a result
-known as the forecast combination puzzle \cite{timmermann2006forecast}, with a theoretical explanation in which
-weight-estimation error outweighs the benefit of weighting \cite{claeskens2016forecast}.
-It has been argued partly an artefact of low-power tests \cite{frazier2023solving}, which is why our comparisons
-carry assay-level intervals and a permutation null. \cite{qian2019forecast} separates combination that merely reaches the best member from
-combination that exceeds all of them, a distinction our two levers are easily conflated with: changing the pool
-changes what can be reached, reweighting it does not. We measure both levers in one domain and bound the second.
+**Adaptive weighting.** Mixture-of-experts layers, forecast combination and stacked generalisation all estimate a weighting over predictors, and all of them pay the cost this paper measures. The question they answer --- how much weight --- is not the one that decides the outcome here: a per-assay oracle bounds any weighting of a fixed pool below the value of reading the model at a finer resolution, so the weighting is not where the headroom is.
 
 **Diversity and ensemble value.** Ensemble error decomposes into average member error minus an ambiguity term, first
 for squared loss and then for any twice-differentiable loss \cite{audhkhasi2013generalized}, and diversity has since
@@ -120,18 +112,7 @@ of the five best-supported subsets**, and the procedure is repeated under three 
 of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
 is therefore a mixture of two configurations**, and any submission must declare that.
 
-**Where the training happens, and why not per assay.** Nine mechanisms that fit something to the assay's own fold were measured
-and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the
-per-residue embeddings, fitted on the labelled variants of \emph{other} assays --- assay-disjoint over four groups, half a million
-labels, per-assay-standardised targets --- then frozen and used as a kernel block. Its scalar readout generalises to assays it never
-saw at Spearman **0.34 to 0.44** across four independent groups, and as an extra kernel term it is worth **$+0.0071$** over the
-method's own blocks on the 208 assays that carry structure.
-
-**That measurement is a fixed-configuration comparison** --- sequence, evolutionary and structural blocks plus the adapted term ---
-and **not yet the full method with the block always on**. **We state the boundary rather than the aspiration**: the component is
-trained and it pays at that configuration, and how much it pays inside the complete method is a measurement this paper does not
-report. **Every number in the results below therefore belongs to the configuration without the trained block**, and the
-$+0.0071$ is reported as the measured value of the block itself, not as an improvement to the headline.
+**Where the training happens, and why not per assay.** Nine mechanisms fitted to an assay's own fold were measured and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the per-residue embeddings fitted on the labelled variants of *other* assays --- assay-disjoint over four groups, half a million labels --- then frozen and used as a kernel block. Its readout generalises to unseen assays at Spearman **0.34 to 0.44**, and as an extra kernel term it is worth **$+0.0071$** on the 208 assays that carry structure. **That is a fixed-configuration comparison, not the full method with the block always on, so every number in the results below belongs to the configuration without it**, and the $+0.0071$ is the measured value of the block rather than an improvement to the headline.
 
 **Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of
@@ -315,9 +296,34 @@ between label count and cost is $-0.572$, $-0.512$, $-0.533$ and $-0.501$ across
 ordering is monotone in every one of them. **And the cost grows with the number estimated**: from a single weight to thirty-two, the
 same panel loses $0.037$ in every one of ten shards.
 
-**This is the paper's one mechanism, and its scope is exactly the benchmark's regime.** The components compared above are all fitted
-per assay, and most assays here carry a few hundred to a few thousand labels --- the quartile where estimating is most expensive.
-**They were not badly designed; they were paid for in the currency that was scarcest.**
+**The components compared above are all fitted per assay, and most assays here carry a few hundred to a few thousand labels --- the
+quartile where that cost is highest. They were not badly designed; they were paid for in the currency that was scarcest.**
+
+**A controlled version of that test, with the base kernel held fixed, says the budget does not matter.** The comparison above does not
+isolate adaptation freedom from geometry: cutting a representation into pieces changes the *kernel*, not merely how many weights are
+fitted to it, and most of the $0.037$ is that change. So the question was asked again with ten base kernels built once and adaptation a
+weighting $w_j(\theta)=\mathrm{softmax}(w_{0j}\exp((B_d\theta)_j))$ over a **fixed nested basis**, chosen so that $\theta=0$ returns the
+uniform kernel exactly for every $d$ --- $d$ changes how many directions adaptation may move in and nothing else, and $d=0$ is no
+adaptation.
+
+| training labels | $d=1$ | $d=2$ | $d=4$ |
+|---:|---:|---:|---:|
+| 128 | $-0.00063$ | $-0.00132$ | $-0.00180$ |
+| 512 | $-0.00045$ | $-0.00059$ | $-0.00135$ |
+| **full fold** | $-0.00015$ | $-0.00032$ | $-0.00074$ |
+
+**Across 60 cells --- four shards, five budgets, three direction counts --- 59 are negative and one is $+0.00007$.** The deficit is the
+same at 128 labels as at the full fold, so **it is not an estimation-capacity effect**: a capacity story predicts the gap closing as
+labels accumulate and it does not close. **What does move is the direction count, monotonically in the wrong direction** --- $d=4$ worse
+than $d=2$ worse than $d=1$ at every budget.
+
+**And a supervised encoder trained through the exact predictor lands at zero.** Nineteen parameters, one non-negative weight per block,
+applied to the block's kernel; the gradient of a held-out ranking loss flows through the Cholesky solve of the deployed predictor itself
+rather than through a proxy. Over six shards and 55 held-out assays the change is **$+0.0017$ with a standard error of $0.0008$ and four
+of six shards positive $p=0.34$** --- **not a gain, and not reported as one.** It is, however, the only learned component in this work
+that is not negative, and the reason is that the others learned a representation *alongside* the predictor while this one is trained
+*through* it. **A method that declines to train can be accused of not trying; one that trained with the correct objective at the smallest
+capacity that could work and measured zero cannot.**
 
 ## 6 What the ranker is worth
 

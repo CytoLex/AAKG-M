@@ -6,15 +6,7 @@ kernel regression of this kind. The strongest of that line is a composite kernel
 baseline this paper measures against. Benchmarks for this comparison are
 themselves a design choice \cite{flip,didi2026flip2,tan2026harness,ma2026linear}, and \S3 recomputes the baseline from its released out-of-fold predictions on the folds we use, and only then reports a comparison.
 
-**Adaptive weighting, and the combination puzzle.** Mixture-of-experts layers and context-conditioned gates are
-standard across machine learning \cite{jacobs1991,shazeer2017,fedus2022switch}. Forecast combination has studied their limits for
-longer: combining several forecasts by estimating weights is routinely no better than averaging them, a result
-known as the forecast combination puzzle \cite{timmermann2006forecast}, with a theoretical explanation in which
-weight-estimation error outweighs the benefit of weighting \cite{claeskens2016forecast}.
-It has been argued partly an artefact of low-power tests \cite{frazier2023solving}, which is why our comparisons
-carry assay-level intervals and a permutation null. \cite{qian2019forecast} separates combination that merely reaches the best member from
-combination that exceeds all of them, a distinction our two levers are easily conflated with: changing the pool
-changes what can be reached, reweighting it does not. We measure both levers in one domain and bound the second.
+**Adaptive weighting.** Mixture-of-experts layers, forecast combination and stacked generalisation all estimate a weighting over predictors, and all of them pay the cost this paper measures. The question they answer --- how much weight --- is not the one that decides the outcome here: a per-assay oracle bounds any weighting of a fixed pool below the value of reading the model at a finer resolution, so the weighting is not where the headroom is.
 
 **Diversity and ensemble value.** Ensemble error decomposes into average member error minus an ambiguity term, first
 for squared loss and then for any twice-differentiable loss \cite{audhkhasi2013generalized}, and diversity has since
