@@ -142,11 +142,14 @@ def main():
                     projs["trained"] = P
                     g0 = torch.Generator(device=DEV).manual_seed(1234)
                     projs["random"] = torch.randn(P.shape, generator=g0, dtype=torch.float32, device=DEV)
-                    X = blk["seq"]
-                    Xc = X - X.mean(0)
+                    # the PCA control, computed once per assay on the CPU: pca_lowrank on a CUDA tensor of this width returned
+                    # tensors on inconsistent devices and took down every assay that had a projection file
                     try:
-                        _, _, V = torch.pca_lowrank(Xc, q=min(P.shape[1], Xc.shape[0], X.shape[1]), center=False)
-                        projs["pca"] = (Xc @ V[:, :P.shape[1]])
+                        xn = blk["seq"].detach().cpu().numpy()
+                        xn = xn - xn.mean(0, keepdims=True)
+                        w = min(P.shape[1], xn.shape[0], xn.shape[1])
+                        u_, sv_, vt_ = np.linalg.svd(xn, full_matrices=False)
+                        projs["pca"] = torch.from_numpy((xn @ vt_[:w].T).astype(np.float32)).to(DEV)
                     except Exception:
                         projs["pca"] = projs["random"]
             for scheme in SCHEMES:
