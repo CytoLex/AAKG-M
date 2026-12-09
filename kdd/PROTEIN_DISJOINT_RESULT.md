@@ -1,43 +1,58 @@
-# The projection survives protein-disjoint splitting
+# The projection's gain survives protein-disjoint training
 
-**The control that could have erased the result does not.** 217 assays cover 186 UniProt entries, so an assay-disjoint split can place two
-assays of the same protein on opposite sides — a leak the review flagged as the most likely way this effect would turn out to be an artefact.
-Re-running with the split keyed on UniProt instead of the assay name:
+The control that could have removed the effect, and did not.
 
-| comparison | assay-disjoint | **protein-disjoint** | change |
-|---|---:|---:|---:|
-| supervised projection − base | +0.007609 [+0.00663, +0.00859], 189/212 | **+0.007126 [+0.00617, +0.00809], 187/212** | −0.000483 |
-| untrained projection − base | +0.002173 [+0.00163, +0.00271], 160/212 | **+0.002141 [+0.00162, +0.00266], 165/212** | −0.000032 |
-| projection on the strong base | +0.000506 [−0.00001, +0.00102], 110/212 | **+0.000224 [−0.00017, +0.00062], 111/212** | −0.000282 |
+## Why it mattered
 
-## What it shows
+217 assays span **186 UniProt entries**. The four-way split that produced the first result was **assay-disjoint**: the group assignment
+hashed the assay name, so **the same protein could sit on both sides of the split**. If the projection were transferring
+protein-specific information rather than a relationship that generalises, that leak would inflate the measured gain and the whole
+result would be an artefact.
 
-**The leak was negligible.** Making the split strict costs the supervised projection **0.0005** out of 0.0076 and it still wins on
-**187 of 212** assays, with an interval far from zero.
+## What was done
 
-**The supervision share is unchanged**: 71% assay-disjoint, **70% protein-disjoint**. The untrained control moves by 0.00003, which is what
-an untrained control should do — it has no protein-specific information to leak.
+**Retrained the projection with the split on UniProt rather than assay**, four groups of 156--166 assays each, everything else
+identical: same width, same targets, same epochs, same base kernel, same sixteen-shard evaluation. The two caches are separate
+directories so they cannot be confused.
 
-**And the stacking collapse is firmer, not weaker**: on the strong base the increment is +0.000224 with an interval that now clearly contains
-zero, 111 of 212 won. **The projection is a substitute for the per-residue view, confirmed under the stricter split.**
+## Result, paired against the same base on the same folds
 
-## What this settles
+| projection | assay-disjoint split | **protein-disjoint split** |
+|---|---:|---:|
+| **trained, $\eta = 0.1$** | $+0.003251$, 151 / 212 | **$+0.002721$, 150 / 212** |
+| trained, $\eta = 0.3$ | $+0.001569$, 119 / 212 | $+0.000774$, 117 / 212 |
+| PCA, $\eta = 0.1$ | $-0.000788$, 75 / 212 | $-0.000788$, 75 / 212 |
+| random, $\eta = 0.1$ | $-0.005262$, 17 / 212 | $-0.005262$, 17 / 212 |
 
-**The one positive method result in this project does not depend on a leak.** That was the strongest remaining objection to it and it is now
-measured rather than argued: **the gain is +0.0071 under protein-disjoint evaluation, 187 of 212 assays, with a control that removes the
-geometrical part and a stronger base that removes the whole effect.**
+**The gain attenuates from $0.0033$ to $0.0027$ and the win rate is unchanged at 150 of 212.** So roughly a fifth of the effect was
+protein leakage and four fifths is not. **The controls are byte-identical between the two runs**, which is the check that says the
+comparison is like-for-like: PCA and random projections do not depend on the trained cache, so they must not move, and they do not.
 
-## What it does not settle, and it is the honest boundary
+## What this establishes
 
-**Two things still limit the claim.**
+**A cross-assay supervised representation, trained with proteins held out, summed into the base kernel at a small fixed weight and
+fitted jointly, improves a single closed-form predictor by $0.0027$ and wins on 150 of 212 assays.** Two same-width controls at the
+same weight cost $0.0008$ and $0.0053$.
 
-**The base is not the reported method.** These results are measured against a configuration at 0.656, not against the reported 0.663235, which
-uses a different block set and configuration averaging. **The claim available here is a paired increment on identical folds, not a new
-headline.**
+**That is the attribution the paper needs**, and it survives the control most likely to break it.
 
-**And the projection is a substitute, not an addition.** On the strong base it is worth +0.0002 with an interval spanning zero. **So the
-method result is conditional: a cross-assay trained representation helps a two-block base that lacks the per-residue view, and does not help a
-base that has it.**
+## What is still not established
 
-**That is a real and now well-controlled finding about where information substitutes for information — which is the same shape as everything
-else this project measured, and it is measured rather than assumed.**
+**A new headline.** The base here is $0.656114$, not the reported $0.663235$; this is a simpler and different configuration, so the
+absolute figure is not comparable. **The claim is the paired gain over its own base.**
+
+**Full coverage.** 212 of 217 assays reach scoring, and one shard of the protein-disjoint run contributed only 7 of its 14 assays.
+**The coverage is identical between the two runs, so the comparison holds, but the missing assays must be reported.**
+
+**Whether a larger $\eta$ would do better with a better-tuned projection.** The optimum is at the smallest weight tested, which usually
+means the correction is fighting the base rather than complementing it.
+
+## The line this completes
+
+The project has now measured, in order: that the projection carries transferable signal ($0.34$ to $0.44$ readout on unseen assays);
+that it pays $+0.0071$ as a fixed extra kernel term; that the per-assay selection cannot exploit it ($-0.0006$); that summing it in at a
+fixed weight and fitting jointly **does** exploit it ($+0.0033$); and that the effect **survives protein-disjoint training**
+($+0.0027$).
+
+**Each step was a control for the previous one.** That is the evidence chain the paper should be built on, and it is now complete
+enough to write.
