@@ -43,7 +43,7 @@ AA = "ACDEFGHIKLMNPQRSTVWY"
 LAM = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 14
 OFF = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-ETAS = (0.0, 0.1, 0.3, 1.0)
+ETAS = (0.01, 0.03, 0.05, 0.1, 0.3)
 SCHEMES = ("fold_random_5", "fold_modulo_5", "fold_contiguous_5")
 reuse = json.loads(REUSE.read_text()) if REUSE.is_file() else {}
 ref = pd.read_csv(REF).set_index("DMS_id")
@@ -164,6 +164,11 @@ def main():
                         continue
                     tri, tei = torch.as_tensor(tr), torch.as_tensor(te)
                     gb, gqb = base_kernel(blk, names_used, tri, tei)
+                    # site ids for the same assay, so the projection can be centred within a site
+                    pos_all = pi_np if "struct" in blk and "pi_np" in dir() else None
+                    pidx = np.asarray(fp["positions"], np.int64)[row]
+                    if pos_all is None:
+                        pos_all = pidx
                     for tag, P in [("base", None)] + [(k, v) for k, v in projs.items()]:
                         if P is None:
                             pred = solve(gb, gqb, yt[tri])
@@ -173,15 +178,30 @@ def main():
                                     rows.append({"assay": assay, "scheme": scheme, "fold": f,
                                                  "cfg": "base", "r": float(r)})
                             continue
-                        gp, gqp = base_kernel({"p": P}, ["p"], tri, tei)
-                        for eta in ETAS:
-                            pred = solve(gb + eta * gp, gqb + eta * gqp, yt[tri])
-                            if pred is None or len(np.unique(pred)) < 3:
-                                continue
-                            r = spearmanr(pred, y[te]).correlation
-                            if np.isfinite(r):
-                                rows.append({"assay": assay, "scheme": scheme, "fold": f,
-                                             "cfg": f"{tag}_eta{eta}", "r": float(r)})
+                        variants = [(tag, P)]
+                        if tag == "trained":
+                            # centre within each site using that site's TRAINING variants only
+                            Pc = P.clone()
+                            for site in np.unique(pos_all[tr]):
+                                sel_tr = tr[pos_all[tr] == site]
+                                if len(sel_tr) < 2:
+                                    continue
+                                mu_site = P[torch.as_tensor(sel_tr)].mean(0, keepdim=True)
+                                Pc[torch.as_tensor(sel_tr)] = P[torch.as_tensor(sel_tr)] - mu_site
+                                sel_te = te[pos_all[te] == site]
+                                if len(sel_te):
+                                    Pc[torch.as_tensor(sel_te)] = P[torch.as_tensor(sel_te)] - mu_site
+                            variants.append(("trainedC", Pc))
+                        for vtag, PP in variants:
+                            gp, gqp = base_kernel({"p": PP}, ["p"], tri, tei)
+                            for eta in ETAS:
+                                pred = solve(gb + eta * gp, gqb + eta * gqp, yt[tri])
+                                if pred is None or len(np.unique(pred)) < 3:
+                                    continue
+                                r = spearmanr(pred, y[te]).correlation
+                                if np.isfinite(r):
+                                    rows.append({"assay": assay, "scheme": scheme, "fold": f,
+                                                 "cfg": f"{vtag}_eta{eta}", "r": float(r)})
         except Exception as e:
             import traceback
             if not globals().get("_shown"):

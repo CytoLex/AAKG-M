@@ -181,14 +181,21 @@ def main():
         return torch.exp(-0.5 * d_ / max(b_.shape[1], 1))
 
 
-    def solve(sub, blk_, tr_, te_, y_):
+    def solve(sub, blk_, tr_, te_, y_, eta=None):
+        """Blocks enter with weight 1 except the projection, which enters at `eta`.
+
+        Equal-weight averaging cannot express a small correction: adding a third block gives it a third of the kernel, which the eta sweep
+        showed is far too much. The optimum was a tenth, so the weight has to be a parameter rather than 1/len(sub).
+        """
+        wts = [(eta if (eta is not None and n_ == "adapt") else 1.0) for n_ in sub]
+        tot = sum(wts)
         g_ = gq_ = None
-        for n_ in sub:
+        for n_, w_ in zip(sub, wts):
             x_, xv_ = std(blk_[n_][tr_], blk_[n_][te_])
             aa_, bb_ = gb(x_), gb(xv_, x_)
-            g_ = aa_ if g_ is None else g_ + aa_
-            gq_ = bb_ if gq_ is None else gq_ + bb_
-        g_, gq_ = g_ / len(sub), gq_ / len(sub)
+            g_ = aa_ * w_ if g_ is None else g_ + aa_ * w_
+            gq_ = bb_ * w_ if gq_ is None else gq_ + bb_ * w_
+        g_, gq_ = g_ / tot, gq_ / tot
         reg_ = g_.clone(); reg_.diagonal().add_(LAM)
         try:
             yv_ = y_.to(reg_.device).double()          # the fold labels arrive on the host; the gram is on the device
@@ -245,17 +252,20 @@ def main():
             blk[k2] = blk[k2][torch.as_tensor(okk)]
         y = d["y"][torch.as_tensor(okk)]
         fold = d["fold"][okk]
-        vers = [["seq", "evo"], ["seq", "evo", "adapt"],
-                ["main", "seq", "evo"], ["main", "seq", "evo", "adapt"]]
-        if rnd_proj is not None:
-            vers.append(["seq", "evo", "rnd"])
-        for ver in vers:
+        ETAS = (0.05, 0.1, 0.2, 1.0)
+        jobs = []
+        for base in (["seq", "evo"], ["main", "seq", "evo"]):
+            jobs.append((base, None))
+            jobs += [(list(base) + ["adapt"], e) for e in ETAS]
+            if rnd_proj is not None and base == ["seq", "evo"]:
+                jobs.append((list(base) + ["rnd"], 0.1))
+        for ver, eta in jobs:
             rh = []
             for f in range(5):
                 tr_ = np.where(fold != f)[0]; te_ = np.where(fold == f)[0]
                 if len(tr_) < 30 or len(te_) < 8:
                     continue
-                pr = solve(ver, blk, torch.as_tensor(tr_), torch.as_tensor(te_), y[torch.as_tensor(tr_)])
+                pr = solve(ver, blk, torch.as_tensor(tr_), torch.as_tensor(te_), y[torch.as_tensor(tr_)], eta)
                 if pr is None or len(np.unique(pr)) < 3:
                     continue
                 n_solved += 1
@@ -263,7 +273,8 @@ def main():
                 if np.isfinite(r_):
                     rh.append(r_)
             if rh:
-                rows.append({"assay": a, "cfg": "+".join(ver), "r": float(np.mean(rh))})
+                tag = "+".join(ver) + ("" if eta is None else f"@eta{eta}")
+                rows.append({"assay": a, "cfg": tag, "r": float(np.mean(rh))})
     print(f"\nkernel loop: seen {n_seen}, skipped {n_skip}, solved {n_solved}, rows {len(rows)}", flush=True)
     if not rows:
         print("  no rows produced -- the loop never reached a successful solve", flush=True)
