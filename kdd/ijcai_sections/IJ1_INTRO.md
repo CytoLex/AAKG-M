@@ -54,20 +54,8 @@ stability ($+0.020$, 53 of 66 assays) and loses activity ($-0.009$) and binding 
 character**: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-**What we do not claim.** That the interval around the lead excludes zero, because it does not; the point estimate is reported with
+**What we do not claim, and what the two claims are.** That the interval around the lead excludes zero, because it does not; the point estimate is reported with
 its interval and the interval is the claim. That this is the best number on the benchmark — a four-expert fusion from separate work
 reaches 0.692 by the benchmark's own script, **and it is an ensemble**; the scope here is a single predictor, and analysis reported
 separately from the scores establishes that fusing experts buys very little beyond what the complementarity of its members already
-provides.
-
-**Two claims, and which is which.** The **AI contribution** is a measurement of what governs this class of predictor — the resolution at
-which a frozen model is read, established on the same knob in both directions, and an encoder trained through the closed-form solve
-rather than alongside it. The **scientific contribution** is what that implies for the protein problem: a substitution's effect is local,
-so the representation has to be read locally, and a method that estimates anything continuous from a few hundred labels is buying
-nothing. **Neither claim is offered without the other**; a general statement about kernels would not say anything about proteins, and an
-application of a language model to a benchmark would not say anything about AI.
-
-**Why it matters beyond the score.** The eleven measured additions make a transferable statement about this benchmark: which
-kinds of machinery a supervised protein-fitness task with a few hundred labels per assay can and cannot support. The method
-itself is a two-equation construction that reproduces the published baseline, and the negative results are what the reader can
-carry to the next problem.
+provides. **Two claims, and neither is offered without the other.** The AI contribution is a measurement of what governs this class of predictor: the resolution at which a frozen model is read, established on the same knob in both directions. The scientific contribution is what it implies for the protein problem: a substitution's effect is local, so the representation has to be read locally, and estimating anything continuous from a few hundred labels buys nothing. A general statement about kernels would say nothing about proteins, and applying a language model to a benchmark would say nothing about AI.

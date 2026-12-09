@@ -116,23 +116,11 @@ stability (\(+0.020\), 53 of 66 assays) and loses activity (\(-0.009\)) and bind
 character}: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-\textbf{What we do not claim.} That the interval around the lead excludes zero, because it does not; the point estimate is reported with
+\textbf{What we do not claim, and what the two claims are.} That the interval around the lead excludes zero, because it does not; the point estimate is reported with
 its interval and the interval is the claim. That this is the best number on the benchmark --- a four-expert fusion from separate work
 reaches 0.692 by the benchmark's own script, \textbf{and it is an ensemble}; the scope here is a single predictor, and analysis reported
 separately from the scores establishes that fusing experts buys very little beyond what the complementarity of its members already
-provides.
-
-\textbf{Two claims, and which is which.} The \textbf{AI contribution} is a measurement of what governs this class of predictor --- the resolution at
-which a frozen model is read, established on the same knob in both directions, and an encoder trained through the closed-form solve
-rather than alongside it. The \textbf{scientific contribution} is what that implies for the protein problem: a substitution's effect is local,
-so the representation has to be read locally, and a method that estimates anything continuous from a few hundred labels is buying
-nothing. \textbf{Neither claim is offered without the other}; a general statement about kernels would not say anything about proteins, and an
-application of a language model to a benchmark would not say anything about AI.
-
-\textbf{Why it matters beyond the score.} The eleven measured additions make a transferable statement about this benchmark: which
-kinds of machinery a supervised protein-fitness task with a few hundred labels per assay can and cannot support. The method
-itself is a two-equation construction that reproduces the published baseline, and the negative results are what the reader can
-carry to the next problem.
+provides. \textbf{Two claims, and neither is offered without the other.} The AI contribution is a measurement of what governs this class of predictor: the resolution at which a frozen model is read, established on the same knob in both directions. The scientific contribution is what it implies for the protein problem: a substitution's effect is local, so the representation has to be read locally, and estimating anything continuous from a few hundred labels buys nothing. A general statement about kernels would say nothing about proteins, and applying a language model to a benchmark would say nothing about AI.
 
 \section{Related work}\label{related-work}
 
@@ -173,11 +161,11 @@ with length scale set to that block's width; the blocks are summed and divided b
 \begin{table*}[!t]
 \centering
 \small
-\begin{tabular}{lp{0.860\textwidth}r}
+\begin{tabular}{lp{0.720\textwidth}r}
 \hline
 block & content & required \\
 \hline
-sequence & \textbf{per-residue} embedding from a frozen \textbf{ESM-C 600M} backbone \cite{esmc} \cite{esmc}, three layers of 1{,}152, each contributing a neighbouring-position pair plus a third channel, 10{,}368 dimensions per variant, rather than one mean-pooled vector & yes \\
+sequence & \textbf{per-residue} embedding from a frozen \textbf{ESM-C 600M} backbone \cite{esmc}, three layers of 1{,}152, each contributing a neighbouring-position pair plus a third channel, 10{,}368 dimensions per variant, rather than one mean-pooled vector & yes \\
 evolutionary & one log-likelihood ratio plus eight MSA statistics from a Henikoff profile over four window sizes & yes \\
 structural & structure-conditioned per-residue distribution from an inverse-folding model \cite{proteinmpnn}, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean & optional \\
 second sequence & a second per-residue representation from \textbf{ESM-2 650M} \cite{esm2}, two layers of 1{,}280 & optional \\
@@ -196,8 +184,6 @@ former.
 exploit local proximity: the ridge strength, from a grid containing \(0.3\); and which subset of the optional blocks to use,
 with the inner score averaged over three splits. \textbf{The reported prediction is the equal-weight average of the rank predictions
 of the five best-supported subsets}, and the procedure is repeated under three inner-split seeds and averaged.
-
-Nothing about that construction is novel, and the paper does not claim it is. The question is what it reaches.
 
 \textbf{Coverage.} A structural asset exists for 210 of the 217 assays: 182 have their own, \textbf{28 reuse a structurally solved assay
 of the same protein at matching wild type}, and the remaining 7 fall back to the two-block kernel. \textbf{The reported panel figure
@@ -227,7 +213,7 @@ artefact produces.
 \begin{table}[!t]
 \centering
 \small
-\begin{tabular}{p{0.860\textwidth}rr}
+\begin{tabular}{p{0.720\columnwidth}rr}
 \hline
 version of the predictor & score & against Kermut \\
 \hline
@@ -287,10 +273,10 @@ size and not the magnitude, and that is the claim we make.
 
 Every clause of that description is an ablation rather than a design choice:
 
-\begin{table}[!t]
+\begin{table*}[!t]
 \centering
 \small
-\begin{tabular}{p{0.523\textwidth}rp{0.337\textwidth}}
+\begin{tabular}{p{0.429\textwidth}p{0.214\textwidth}p{0.277\textwidth}}
 \hline
 clause & effect & status \\
 \hline
@@ -304,11 +290,11 @@ LLR mean arm over a constant & $+0.0007$ & neutral \\
 mean-pooled representation as a further candidate & $+0.0001$ & \textbf{exactly zero} \\
 global distance profile as a further candidate & $-0.0000$ & \textbf{exactly zero} \\
 arithmetic mean of the blocks rather than their geometric mean & $+0.0013$ & four shards, four of four \\
-length scale at the block width rather than $\pm$ a factor of two & $+0.0013$ to $+0.0030$ & five multipliers, peak at the convention \\
-weighting a few large blocks instead of many small ones & cutting costs $0.037$ & ten of ten shards \\
+length scale at the block width rather than $\pm$ a factor of two & $+0.0013$ to $+0.0030$ & peak at the convention, five multipliers \\
+weighting a few large blocks, and learning the weights at all & $0.037$ cost to cut; weights free & free to learn, costly to cut \\
 \hline
 \end{tabular}
-\end{table}
+\end{table*}
 
 \textbf{The zeros and the small rows belong in the table.} A table in which every row is large is a table that was curated. Four rows
 here are near zero or actively harmful, and they carry the same argument as the large ones:
@@ -342,10 +328,10 @@ The two zeros above were the first sign of something. \textbf{Eleven further add
 positive.} Nine are mechanisms a method of this kind would plausibly use; the other two are variations that cost nothing and gain
 nothing.
 
-\begin{table}[!t]
+\begin{table*}[!t]
 \centering
 \small
-\begin{tabular}{p{0.382\textwidth}p{0.226\textwidth}p{0.252\textwidth}}
+\begin{tabular}{p{0.408\textwidth}p{0.242\textwidth}p{0.270\textwidth}}
 \hline
 mechanism & source of the idea & effect \\
 \hline
@@ -360,7 +346,7 @@ spatial distance kernel & Kermut's own ablation & $-0.0016$ \\
 contrastive projection across assays, 10.9M parameters & cross-assay representation learning & $-0.0636$ \\
 \hline
 \end{tabular}
-\end{table}
+\end{table*}
 
 \textbf{The pattern is not monotone in parameter count, and pretending otherwise would be easy and wrong.} The adapter at \(10^4\)
 parameters lands at \(+0.00002\), which is better than the three-parameter block weights at \(-0.0016\); the ordering by capacity is
@@ -432,7 +418,7 @@ labels available:
 \begin{table}[!t]
 \centering
 \small
-\begin{tabular}{lrp{0.860\textwidth}}
+\begin{tabular}{lrp{0.720\columnwidth}}
 \hline
 fold size & labels, median & cost of estimating eight weights \\
 \hline

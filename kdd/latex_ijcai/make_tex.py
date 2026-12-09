@@ -100,14 +100,21 @@ def make_table(n):
     for j in range(len(hdr)):
         lens = [len(md_cell(cell(r, j))) for r in rows] + [len(md_cell(hdr[j]))]
         width[j] = max(lens)
-    long_cols = [j for j in range(len(hdr)) if width[j] > 26]
+    long_cols = [j for j in range(len(hdr)) if width[j] > 17]
+    # The paper is two-column, so a single-column table must fit \columnwidth, not \textwidth. Sizing against the
+    # page width is what made three tables run off the edge by up to 443pt.
+    # a long table also wants the full width: the ablation table's middle column holds an interval that cannot break
+    wide = n in WIDE_TABLES or len(hdr) > 4 or len(rows) >= 8
+    unit = "\\textwidth" if wide else "\\columnwidth"
     if long_cols:
+        n_short = len(hdr) - len(long_cols)
+        budget = max(0.92 - 0.10 * n_short, 0.30)
         total = max(sum(width[j] for j in long_cols), 1)
         parts = []
         for j in range(len(hdr)):
             if j in long_cols:
-                frac = 0.86 * width[j] / total
-                parts.append("p{%.3f\\textwidth}" % frac)
+                frac = budget * width[j] / total
+                parts.append("p{%.3f" % frac + unit + "}")
             elif j == 0:
                 parts.append("l")
             else:
@@ -117,7 +124,7 @@ def make_table(n):
         cols = "l" + "r" * (len(hdr) - 1)
     # narrow tables go in a single column: full-width floats compete for the top of each page and a spare
     # one is pushed to a page of its own
-    env = "table*" if (n in WIDE_TABLES or len(hdr) > 4) else "table"
+    env = "table*" if wide else "table"      # must agree with the unit the column widths were computed against
     o = ["\\begin{" + env + "}[!t]", "\\centering", "\\small",
          "\\begin{tabular}{" + cols + "}", "\\hline",
          " & ".join(esc(h) for h in hdr) + r" \\", "\\hline"]

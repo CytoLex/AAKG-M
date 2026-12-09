@@ -12,8 +12,8 @@ Every clause of that description is an ablation rather than a design choice:
 | mean-pooled representation as a further candidate | $+0.0001$ | **exactly zero** |
 | global distance profile as a further candidate | $-0.0000$ | **exactly zero** |
 | arithmetic mean of the blocks rather than their geometric mean | $+0.0013$ | four shards, four of four |
-| length scale at the block width rather than $\pm$ a factor of two | $+0.0013$ to $+0.0030$ | five multipliers, peak at the convention |
-| weighting a few large blocks instead of many small ones | cutting costs $0.037$ | ten of ten shards |
+| length scale at the block width rather than $\pm$ a factor of two | $+0.0013$ to $+0.0030$ | peak at the convention, five multipliers |
+| weighting a few large blocks, and learning the weights at all | $0.037$ cost to cut; weights free | free to learn, costly to cut |
 
 **The zeros and the small rows belong in the table.** A table in which every row is large is a table that was curated. Four rows
 here are near zero or actively harmful, and they carry the same argument as the large ones:

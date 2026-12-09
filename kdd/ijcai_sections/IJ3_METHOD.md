@@ -3,7 +3,7 @@ with length scale set to that block's width; the blocks are summed and divided b
 
 | block | content | required |
 |---|---|---|
-| sequence | **per-residue** embedding from a frozen **ESM-C 600M** backbone \cite{esmc} \cite{esmc}, three layers of 1{,}152, each contributing a neighbouring-position pair plus a third channel, 10{,}368 dimensions per variant, rather than one mean-pooled vector | yes |
+| sequence | **per-residue** embedding from a frozen **ESM-C 600M** backbone \cite{esmc}, three layers of 1{,}152, each contributing a neighbouring-position pair plus a third channel, 10{,}368 dimensions per variant, rather than one mean-pooled vector | yes |
 | evolutionary | one log-likelihood ratio plus eight MSA statistics from a Henikoff profile over four window sizes | yes |
 | structural | structure-conditioned per-residue distribution from an inverse-folding model \cite{proteinmpnn}, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean | optional |
 | second sequence | a second per-residue representation from **ESM-2 650M** \cite{esm2}, two layers of 1{,}280 | optional |
@@ -19,8 +19,6 @@ former.
 exploit local proximity: the ridge strength, from a grid containing $0.3$; and which subset of the optional blocks to use,
 with the inner score averaged over three splits. **The reported prediction is the equal-weight average of the rank predictions
 of the five best-supported subsets**, and the procedure is repeated under three inner-split seeds and averaged.
-
-Nothing about that construction is novel, and the paper does not claim it is. The question is what it reaches.
 
 **Coverage.** A structural asset exists for 210 of the 217 assays: 182 have their own, **28 reuse a structurally solved assay
 of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
