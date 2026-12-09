@@ -27,6 +27,11 @@ is therefore a mixture of two configurations**, and any submission must declare 
 
 **Where the training happens, and why not per assay.** Nine mechanisms fitted to an assay's own fold were measured and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the per-residue embeddings fitted on the labelled variants of *other* assays --- assay-disjoint over four groups, half a million labels --- then frozen and used as a kernel block. Its readout generalises to unseen assays at Spearman **0.34 to 0.44**, and as an extra kernel term it is worth **$+0.0071$** on the 208 assays that carry structure. **That is a fixed-configuration comparison, not the full method with the block always on, so every number in the results below belongs to the configuration without it**, and the $+0.0071$ is the measured value of the block rather than an improvement to the headline.
 
+**Protocol.** Evaluation uses the benchmark's **full supervised substitution panel of 217 assays**, all three official split
+schemes, and the official aggregation: per-assay Spearman, averaged over schemes, then within UniProt and functional category, then
+over the five categories. **No assay is dropped.** Reports of the baseline's own ablation use a 174-assay subset, so comparisons
+against our ablation table differ in coverage as well as in reference point.
+
 **Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of
 **[$-0.0058$, $+0.0144$]**, and **134 assays won to 83 lost**. **The interval includes zero.** We report a lead on the point

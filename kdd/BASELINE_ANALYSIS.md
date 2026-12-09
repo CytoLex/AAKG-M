@@ -90,8 +90,13 @@ sides.** It is also far more defensible in front of a reviewer who knows Kermut 
 
 ## Caveats on this analysis, stated
 
-- **All Kermut figures are from the paper, on 174 assays**, against our 217. **They are not directly comparable to our ablation
-  numbers**, which is part of why the per-component comparison is indicative rather than conclusive.
+- **On the assay count, the asymmetry runs the other way from what I first wrote.** **217 is the benchmark's full supervised
+  substitution panel**, and it is what our evaluation uses; **Kermut reports its headline on 217 but runs its ablation on a
+  174-assay subset.** So the protocol that follows the benchmark is ours, and their ablation is the reduced one. **An earlier version
+  of this note framed the difference as our limitation; it is not.**
+- **What genuinely limits the per-component comparison is the reference point, not the assay count.** Their Δ is the **drop from a
+  fully tuned model**; ours is the **gain over a two-block base**. A component can be worth little on top of a strong base and much
+  on top of a weak one, or the reverse, without either measurement being wrong.
 - **I have read the paper, not run it.** Whether ProteinMPNN features actually transfer to our pipeline is unmeasured.
 - **The $\pi$ parameterisation is theirs.** Whether it works inside our kernel family is unmeasured, and our budget result suggests it
   will be neutral to slightly negative.
