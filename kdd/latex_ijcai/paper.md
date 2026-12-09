@@ -102,6 +102,7 @@ with length scale set to that block's width; the blocks are summed and divided b
 | evolutionary | one log-likelihood ratio plus eight MSA statistics from a Henikoff profile over four window sizes | yes |
 | structural | structure-conditioned per-residue distribution from an inverse-folding model \cite{proteinmpnn}, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean | optional |
 | second sequence | a second per-residue representation from **ESM-2 650M** \cite{esm2}, two layers of 1{,}280 | optional |
+| pooled | the mean-pooled mutant representation, 1{,}280 dimensions, so a variant is also described by one vector rather than by its mutated site alone | optional |
 
 The prior mean is linear in the log-likelihood ratio, fitted by least squares on the training rows. The two exact-match
 indicator terms of the original formulation are removed, because keeping them costs $0.013$. **The posterior mean is one
