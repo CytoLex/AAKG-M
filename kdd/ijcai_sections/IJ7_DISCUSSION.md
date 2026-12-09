@@ -35,6 +35,9 @@ selection cannot exploit cross-assay knowledge at this sample size.
 fold grows, with rank correlation between label count and cost of $-0.50$ to $-0.57$ across four independent shards. A regime
 large enough would make estimable what is not, and move the finding from "estimates do not pay" to "they do not pay *here*".
 
-**A method that beats the closed-form predictor by more than the per-assay spread of $0.0507$.** Anything smaller sits inside the
-heterogeneity this paper measures and would not change the conclusion. Each of the three would be reported by the numbers this
-paper reports.
+**A method whose paired improvement is consistent enough to have a narrow interval.** This is deliberately phrased as a property of
+the evidence rather than of the effect size: **a predictor that improves most assays by a small but reproducible amount is a real
+advance even when each individual difference is far below the assay-to-assay spread**, and an earlier draft wrongly set that spread as
+a threshold a new method had to clear.
+
+Each of the three would be reported by the numbers this paper reports.

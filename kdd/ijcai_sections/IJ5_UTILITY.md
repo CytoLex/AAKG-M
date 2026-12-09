@@ -28,8 +28,10 @@ this spread into one number and reports neither end.}
 assays, a 7.60$\times$ lift, and 0.1667 on activity assays, a 3.33$\times$ lift** — a factor of 2.3 in recall and in lift between
 categories that the aggregate score averages into one number. Binding sits at 5.53$\times$, expression at 4.36$\times$ and organismal fitness at 4.16$\times$.
 
-**So the same predictor that is worth consulting on a stability assay is barely better than random on an activity one**, and
-the aggregate score of $0.663$ reports neither. A group deciding whether to run the shortlist against a candidate set should
+**So the same predictor that carries a $7.60\times$ lift on a stability assay carries $3.33\times$ on an activity one**, and the
+aggregate score of $0.663$ reports neither. **$3.33\times$ over a random ordering is well above chance** --- a random ranking
+recovers $5\%$ of the true top $5\%$ and this one recovers $16.7\%$ --- so the finding is that activity is the weakest category by a
+factor of 2.3, not that it is unusable. A group deciding whether to run the shortlist against a candidate set should
 read the category line, not the headline.
 
 **The split schemes say the same thing in the other direction.** Top-5\% recall is $0.3549$ under random splitting, $0.2235$

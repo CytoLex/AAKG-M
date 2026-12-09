@@ -9,20 +9,23 @@ Gaussian process whose hyperparameters are fitted by marginal likelihood over se
 scores 0.657 on 217 assays when recomputed from its released out-of-fold predictions on the folds we evaluate on.
 
 **The question.** Each assay offers a few hundred to a few thousand labelled variants. **How much of that baseline is reachable
-with no training at all?** Not "can a learned model compete" — that is settled — but what the closed-form part alone
+without fitting a representation?** Not "can a learned model compete" — that is settled — but what the closed-form part alone
 accomplishes, and what that says about where the information in this task actually is.
 
-**The answer, and it is a parity rather than a lead.** A kernel-ridge predictor over four information blocks — per-residue
+**The answer: a point estimate at parity, with a lead too small to be established.** A kernel-ridge predictor over four information blocks — per-residue
 language-model embeddings, an evolutionary log-likelihood and MSA profile, a structure-conditioned per-residue distribution with
 its local neighbourhood, and a second per-residue representation — reaches **0.663235** against Kermut's **0.657028** on the
 same 217 assays and the same folds. The difference is **+0.006206**, with a 95\% interval over assays of
 **[$-0.0058$, $+0.0144$]** and 134 assays won to 83 lost. **The interval includes zero.** We report a reproducible lead, not a
 demonstrated improvement, and the paper is written on that basis throughout.
 
-**Nothing is trained.** There is no learned parameter anywhere: the only fitted quantities are the closed-form kernel-ridge
-coefficients and one scalar for the prior mean. Two decisions are made per assay-fold by position-split inner cross-validation
+**What is and is not fitted.** An earlier draft said nothing is trained, which is wrong: the kernel-ridge coefficients and the prior
+mean are estimated from labelled variants by a closed-form solve, and that is supervised learning. **What the method does not do is
+fit a representation or a kernel metric by gradient descent.** The accurate description is *closed-form supervised adaptation on
+frozen representations*, and the property worth claiming is that apart from the readout and the mean function, no extra adaptation
+parameters are learned. Two decisions are made per assay-fold by position-split inner cross-validation
 — the ridge strength, and which of the optional blocks to include — and the reported prediction averages the rank predictions
-of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and one Cholesky solve is part of
+of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and a closed-form solve per candidate is part of
 the result, not a simplification of it.**
 
 **The finding that carries the paper.** We measured **twenty-one additions** to this method. **Eight pay** — per-residue rather
@@ -40,9 +43,10 @@ continuous quantity from that fold.** Estimation has to draw its evidence elsewh
 enough for that elsewhere to support it.
 
 **The result is not an artefact of how the choices are made.** Held-out cross-validation and the marginal likelihood share no
-computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level, against a per-assay
-standard deviation of 0.0507 in the per-assay difference — so the interval width is **heterogeneity between assays, not estimation noise**,
-and cannot be narrowed by more seeds.
+computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level. **That is the run-to-run variance of the panel score, not a decomposition of
+the interval**: comparing it with the 0.0507 per-assay standard deviation would put two different quantities on one scale, and separating
+them needs per-seed per-assay differences that we do not report. **The interval stands as computed and its width is not attributed to any
+single source.**
 
 **Where the parity comes from, and where it does not hold.** The method wins two of three split schemes (modulo $+0.023$,
 random $+0.009$) and loses the contiguous split ($-0.013$); it wins three of five functional categories, most strongly on

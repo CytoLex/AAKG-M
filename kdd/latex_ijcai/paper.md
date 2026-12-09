@@ -11,20 +11,23 @@ Gaussian process whose hyperparameters are fitted by marginal likelihood over se
 scores 0.657 on 217 assays when recomputed from its released out-of-fold predictions on the folds we evaluate on.
 
 **The question.** Each assay offers a few hundred to a few thousand labelled variants. **How much of that baseline is reachable
-with no training at all?** Not "can a learned model compete" — that is settled — but what the closed-form part alone
+without fitting a representation?** Not "can a learned model compete" — that is settled — but what the closed-form part alone
 accomplishes, and what that says about where the information in this task actually is.
 
-**The answer, and it is a parity rather than a lead.** A kernel-ridge predictor over four information blocks — per-residue
+**The answer: a point estimate at parity, with a lead too small to be established.** A kernel-ridge predictor over four information blocks — per-residue
 language-model embeddings, an evolutionary log-likelihood and MSA profile, a structure-conditioned per-residue distribution with
 its local neighbourhood, and a second per-residue representation — reaches **0.663235** against Kermut's **0.657028** on the
 same 217 assays and the same folds. The difference is **+0.006206**, with a 95\% interval over assays of
 **[$-0.0058$, $+0.0144$]** and 134 assays won to 83 lost. **The interval includes zero.** We report a reproducible lead, not a
 demonstrated improvement, and the paper is written on that basis throughout.
 
-**Nothing is trained.** There is no learned parameter anywhere: the only fitted quantities are the closed-form kernel-ridge
-coefficients and one scalar for the prior mean. Two decisions are made per assay-fold by position-split inner cross-validation
+**What is and is not fitted.** An earlier draft said nothing is trained, which is wrong: the kernel-ridge coefficients and the prior
+mean are estimated from labelled variants by a closed-form solve, and that is supervised learning. **What the method does not do is
+fit a representation or a kernel metric by gradient descent.** The accurate description is *closed-form supervised adaptation on
+frozen representations*, and the property worth claiming is that apart from the readout and the mean function, no extra adaptation
+parameters are learned. Two decisions are made per assay-fold by position-split inner cross-validation
 — the ridge strength, and which of the optional blocks to include — and the reported prediction averages the rank predictions
-of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and one Cholesky solve is part of
+of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and a closed-form solve per candidate is part of
 the result, not a simplification of it.**
 
 **The finding that carries the paper.** We measured **twenty-one additions** to this method. **Eight pay** — per-residue rather
@@ -42,9 +45,10 @@ continuous quantity from that fold.** Estimation has to draw its evidence elsewh
 enough for that elsewhere to support it.
 
 **The result is not an artefact of how the choices are made.** Held-out cross-validation and the marginal likelihood share no
-computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level, against a per-assay
-standard deviation of 0.0507 in the per-assay difference — so the interval width is **heterogeneity between assays, not estimation noise**,
-and cannot be narrowed by more seeds.
+computation and give 0.663185 and 0.663087. Three inner-split seeds spread 0.0013 at the panel level. **That is the run-to-run variance of the panel score, not a decomposition of
+the interval**: comparing it with the 0.0507 per-assay standard deviation would put two different quantities on one scale, and separating
+them needs per-seed per-assay differences that we do not report. **The interval stands as computed and its width is not attributed to any
+single source.**
 
 **Where the parity comes from, and where it does not hold.** The method wins two of three split schemes (modulo $+0.023$,
 random $+0.009$) and loses the contiguous split ($-0.013$); it wins three of five functional categories, most strongly on
@@ -108,14 +112,17 @@ with length scale set to that block's width; the blocks are summed and divided b
 
 | block | content | required |
 |---|---|---|
-| sequence | **per-residue** embedding from a frozen **ESM-C 600M** backbone, three layers of 1{,}152, each contributing a neighbouring-position pair plus a third channel, 10{,}368 dimensions per variant, rather than one mean-pooled vector | yes |
+| sequence | **per-residue** embedding from a frozen **ESM-C 600M** backbone \cite{esmc} \cite{esmc}, three layers of 1{,}152, each contributing a neighbouring-position pair plus a third channel, 10{,}368 dimensions per variant, rather than one mean-pooled vector | yes |
 | evolutionary | one log-likelihood ratio plus eight MSA statistics from a Henikoff profile over four window sizes | yes |
-| structural | structure-conditioned per-residue distribution, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean | optional |
-| second sequence | a second per-residue representation from **ESM-2 650M**, two layers of 1{,}280 | optional |
+| structural | structure-conditioned per-residue distribution from an inverse-folding model \cite{proteinmpnn}, its substitution log-likelihood ratio, and a $\pm4$-residue neighbourhood mean | optional |
+| second sequence | a second per-residue representation from **ESM-2 650M** \cite{esm2}, two layers of 1{,}280 | optional |
 
 The prior mean is linear in the log-likelihood ratio, fitted by least squares on the training rows. The two exact-match
 indicator terms of the original formulation are removed, because keeping them costs $0.013$. **The posterior mean is one
-Cholesky solve and no parameter is learned anywhere.**
+Cholesky solve.** What is estimated from the training labels is the read-out vector and the mean function's coefficient, by a
+closed-form solve; **nothing else is learned, and no representation or kernel metric is fitted by gradient descent.** We describe the
+method throughout as *closed-form supervised adaptation on frozen representations* rather than as untrained, because it is the
+former.
 
 **Two decisions are made per assay-fold by position-split inner cross-validation inside the training fold**, so neither can
 exploit local proximity: the ridge strength, from a grid containing $0.3$; and which subset of the optional blocks to use,
@@ -143,12 +150,38 @@ $+0.0071$ is reported as the measured value of the block itself, not as an impro
 
 **Result.** On the 217-assay panel with the official aggregation, the method scores **0.663235** against **0.657028** for
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of
-**[$-0.0058$, $+0.0144$]**, and **134 assays won to 83 lost**. **The interval includes zero.** We report a reproducible lead.
+**[$-0.0058$, $+0.0144$]**, and **134 assays won to 83 lost**. **The interval includes zero.** We report a lead on the point
+estimate, not a demonstrated superiority.
 
-**The figure does not depend on how the configuration is chosen.** Held-out cross-validation and the marginal likelihood share
-no computation and give $0.663185$ and $0.663087$. It does not depend on the split either: three inner-split seeds give
-$0.664786$, $0.663097$ and $0.661821$, a panel spread of $0.0013$ against a per-assay standard deviation of $0.0507$ in the per-assay
-difference. **The interval width is heterogeneity between assays, not estimation noise**, and cannot be narrowed by more seeds.
+**That figure needs three qualifications, and they belong here rather than in a footnote.** Every one is a number the same
+artefact produces.
+
+| version of the predictor | score | against Kermut |
+|---|---:|---:|
+| **reported: three inner-split seeds averaged, top-five configuration averaging** | **0.663235** | **$+0.006206$** |
+| top-five averaging, the best single inner-split seed | 0.664786 | $+0.007758$ |
+| **one configuration, no averaging** | **0.655548** | **$-0.001480$** |
+| **independently rebuildable from released artefacts** | **0.654535** | **$-0.002493$** |
+
+**The first qualification is that $0.663235$ is the mean of three run scores, not the score of a seed-averaged prediction.** The
+three seeds give $0.664786$, $0.663097$ and $0.661821$, and their arithmetic mean is the reported figure to six decimals. Taking the
+mean of scores and scoring the mean of predictions are not the same operation, and only the first was done.
+
+**The second is that the top-five averaging carries more than the lead.** $0.663235$ against $0.655548$ for a single configuration
+is a step of $0.007687$, **larger than the $0.006206$ by which the method is ahead of Kermut at all**. The averaging is therefore not a
+detail of the configuration procedure; **it is where the lead comes from**, and the ablation table's $+0.0053$ for the same step
+measures it against a different starting point. **Averaging the predictions of several fitted configurations is model averaging** —
+each configuration has its own fitted read-out and the predictions are combined — and we name it that way rather than claiming it is
+something else. It is hyperparameter marginalisation in the sense that the configurations differ only in a discrete hyperparameter,
+**and it is an ensemble in the sense that several fitted models contribute to one prediction. Both descriptions are true.**
+
+**The third is that a reader cannot rebuild the reported figure.** The second per-residue representation is not released, and the
+independently rebuildable version reaches $0.654535$, which is below Kermut. **The number this paper is about is $0.663235$; the
+artefact a reader can run today is $0.654535$.** The reproducibility section states the same pair, and neither is reported without the
+other.
+
+**The panel figure does not depend on how the configuration is chosen.** Held-out cross-validation and the marginal likelihood share
+no computation and give $0.663185$ and $0.663087$.
 
 **What the interval does and does not say.** A 95\% interval containing zero is often read as "no effect". That reading is wrong
 here, and the two statistics below say why.
@@ -157,19 +190,22 @@ The per-assay difference has mean $+0.0061$ and **standard deviation $0.0507$** 
 mean is $0.0034$ and the interval on the mean spans zero. But **the direction is far more consistent than the magnitude**: the
 method is better on **134 of 217 assays, 61.8\%, a one-sided sign test at $p = 0.0003$**.
 
-**The two numbers describe different things and both are true.** An average over a population with $\sigma = 0.05$ needs a very
-large sample to pin down a mean of $0.006$; the same data can still show that the sign is overwhelmingly in one direction. **What
-this paper claims is the sign, and the mean is reported with its interval rather than asserted.**
+**The two numbers describe different things, and only one of them is a claim about the mean.** An average over a population with
+$\sigma = 0.05$ needs a very large sample to pin down a mean of $0.006$. **The sign test answers a different question — how often the
+method wins on an assay — and it cannot stand in for the macro-average direction**, because assays from the same protein are not
+independent: 217 assays cover 186 UniProt entries, so a win-rate test treats correlated units as if they were separate. **We report it
+as a description of consistency, not as evidence about the mean**, and the mean is reported with the official bootstrap interval rather
+than asserted.
 
 **The bootstrap interval is wider than a normal approximation on the same quantity**, $\pm0.010$ against $\pm0.007$, because it is
 computed on the official aggregate --- means within UniProt, category and then a mean over categories --- rather than on the plain
 mean difference. The paper reports the bootstrap figure because that is the metric the benchmark defines.
 
-**The power calculation is worth stating because it bounds what more of this work could buy.** With $\sigma = 0.0507$ and
-$n = 217$, the smallest effect distinguishable at 80\% power is $+0.0096$; excluding zero at the observed effect size would need
-**about 538 assays, two and a half times the benchmark**. So the honest description of the situation is that **the panel is
-adequate to establish the direction and too small to establish the magnitude** — and running the same method on more assays is
-the only thing that would change that, not a better method.
+**A power statement, with its approximation stated.** Treating the assays as independent and equally weighted, $\sigma = 0.0507$ and
+$n = 217$ put the smallest effect distinguishable at 80\% power near $+0.0096$. **The official aggregation is not an equally weighted mean
+— it averages within protein, then within functional category, then over categories — so this figure is an approximation to how many more
+assays would resolve the mean, not a property of the reported interval.** What the panel supports is the direction at the observed effect
+size and not the magnitude, and that is the claim we make.
 
 ## 4 Every clause is an ablation
 
@@ -178,9 +214,9 @@ Every clause of that description is an ablation rather than a design choice:
 | clause | effect | status |
 |---|---:|---|
 | per-residue instead of mean-pooled embeddings | $+0.040$ | established |
-| structural block with neighbourhood | $+0.0122$ \ [$+0.0044$, $+0.0127$] | established |
+| structural block with neighbourhood | $+0.0122$ [$+0.0044$, $+0.0127$] | established |
 | deleting the two identity terms | $+0.0130$ | established, shard-consistent |
-| per-assay block selection | $+0.0027$ \ [$+0.0003$, $+0.0050$] | established |
+| per-assay block selection | $+0.0027$ [$+0.0003$, $+0.0050$] | established |
 | reusing structural assets for 28 assays | $+0.0034$ | established |
 | top-five averaging over the selected candidates | $+0.0053$ | sign-consistent across shards |
 | LLR mean arm over a constant | $+0.0007$ | neutral |
@@ -199,11 +235,17 @@ cost. **And cutting the representation into many small blocks is the one clause 
 the number of pieces, $0.037$ from one to thirty-two across ten of ten shards. **A method can be worse for what it splits than for what
 it fits**, and that is the distinction the next section needs.
 
-**The averaging is worth stating plainly, because a reviewer will ask.** The reported prediction averages the top five
-candidate configurations. That is **hyperparameter marginalisation, not an ensemble of trained models**: every candidate is the
-same closed-form estimator at a different setting of one discrete hyperparameter, nothing is trained, and the averaging exists
-to hedge the inner cross-validation's own noise at this sample size. **For transparency the single-configuration result is
-$0.655548$, which is below Kermut.** The lead depends on that step, and both numbers belong beside each other.
+**The averaging carries more than the headline lead, and must be named correctly.** The reported prediction averages the rank
+predictions of five candidate configurations, each of which fits its **own** kernel-ridge readout. **That is model averaging at the
+prediction level** --- an ensemble in the ordinary sense --- and an earlier draft of this section called it hyperparameter
+marginalisation, which it is not: marginalisation would place a prior over the configuration and fit one posterior, not fit five and
+average their outputs. **The honest statement is that the method is an ensemble of five closed-form predictors that differ in which
+blocks they use.**
+
+**The size of that step is the reason the distinction matters.** The single-configuration result is $0.655548$ against $0.662859$
+for the averaged version on the same shards --- **a gap of $0.007687$, which is larger than the $0.006206$ the method leads Kermut
+by.** Configuration averaging is therefore not a detail of the method, it is the source of the advantage, and the paper reports both
+numbers side by side wherever the headline appears.
 
 **The candidate set is at a local optimum.** Pruning it to the seven subsets containing only established blocks costs $0.0028$;
 enumerating all two-to-five-element subsets costs $0.0029$ and $0.0074$ on the two shards that reported. **Neither a principled
@@ -343,8 +385,10 @@ this spread into one number and reports neither end.}
 assays, a 7.60$\times$ lift, and 0.1667 on activity assays, a 3.33$\times$ lift** — a factor of 2.3 in recall and in lift between
 categories that the aggregate score averages into one number. Binding sits at 5.53$\times$, expression at 4.36$\times$ and organismal fitness at 4.16$\times$.
 
-**So the same predictor that is worth consulting on a stability assay is barely better than random on an activity one**, and
-the aggregate score of $0.663$ reports neither. A group deciding whether to run the shortlist against a candidate set should
+**So the same predictor that carries a $7.60\times$ lift on a stability assay carries $3.33\times$ on an activity one**, and the
+aggregate score of $0.663$ reports neither. **$3.33\times$ over a random ordering is well above chance** --- a random ranking
+recovers $5\%$ of the true top $5\%$ and this one recovers $16.7\%$ --- so the finding is that activity is the weakest category by a
+factor of 2.3, not that it is unusable. A group deciding whether to run the shortlist against a candidate set should
 read the category line, not the headline.
 
 **The split schemes say the same thing in the other direction.** Top-5\% recall is $0.3549$ under random splitting, $0.2235$
@@ -446,6 +490,9 @@ selection cannot exploit cross-assay knowledge at this sample size.
 fold grows, with rank correlation between label count and cost of $-0.50$ to $-0.57$ across four independent shards. A regime
 large enough would make estimable what is not, and move the finding from "estimates do not pay" to "they do not pay *here*".
 
-**A method that beats the closed-form predictor by more than the per-assay spread of $0.0507$.** Anything smaller sits inside the
-heterogeneity this paper measures and would not change the conclusion. Each of the three would be reported by the numbers this
-paper reports.
+**A method whose paired improvement is consistent enough to have a narrow interval.** This is deliberately phrased as a property of
+the evidence rather than of the effect size: **a predictor that improves most assays by a small but reproducible amount is a real
+advance even when each individual difference is far below the assay-to-assay spread**, and an earlier draft wrongly set that spread as
+a threshold a new method had to clear.
+
+Each of the three would be reported by the numbers this paper reports.

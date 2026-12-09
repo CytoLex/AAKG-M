@@ -73,20 +73,48 @@ tex_body = re.sub(r"(\\(?:sub)*section\{[^}]*\}(?:\\label\{[^}]*\})?)\}", r"\1",
 
 
 def esc(t):
-    for a, b in (("&", r"\&"), ("%", r"\%"), ("_", r"\_"), ("#", r"\#"), ("$", r"\$")):
+    for a, b in (("&", r"\&"), ("%", r"\%"), ("_", r"\_"), ("#", r"\#")):  # $ is a maths delimiter here, not currency
         t = t.replace(a, b)
     t = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", t)
     t = t.replace("\u2212", "$-$").replace("\u2013", "--").replace("\u2014", "---")
-    t = t.replace("\u0394", r"$\Delta$")          # after the $ escape, so it survives
+    t = t.replace("\u0394", r"$\Delta$")
     return t
 
 
 WIDE_TABLES = {1}   # the seven-mechanism comparison needs the full width
 
 
+def md_cell(t):
+    """Plain length of a markdown cell, markup stripped."""
+    import re as _re
+    return _re.sub(r'[*`$_\\{}]', '', str(t))
+
+
 def make_table(n):
     hdr, rows = tables[n - 1]
-    cols = "l" + "r" * (len(hdr) - 1)
+    # A natural-width column cannot wrap, so a table whose first column holds prose runs off the page -- three of
+    # them did, by up to 443pt. Give a column a fixed paragraph width when its cells are long enough to need one.
+    def cell(r, j):
+        return r[j] if j < len(r) else ""
+    width = {}
+    for j in range(len(hdr)):
+        lens = [len(md_cell(cell(r, j))) for r in rows] + [len(md_cell(hdr[j]))]
+        width[j] = max(lens)
+    long_cols = [j for j in range(len(hdr)) if width[j] > 26]
+    if long_cols:
+        total = max(sum(width[j] for j in long_cols), 1)
+        parts = []
+        for j in range(len(hdr)):
+            if j in long_cols:
+                frac = 0.86 * width[j] / total
+                parts.append("p{%.3f\\textwidth}" % frac)
+            elif j == 0:
+                parts.append("l")
+            else:
+                parts.append("r")
+        cols = "".join(parts)
+    else:
+        cols = "l" + "r" * (len(hdr) - 1)
     # narrow tables go in a single column: full-width floats compete for the top of each page and a spare
     # one is pushed to a page of its own
     env = "table*" if (n in WIDE_TABLES or len(hdr) > 4) else "table"
