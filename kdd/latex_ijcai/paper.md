@@ -298,7 +298,7 @@ same panel loses $0.037$ in every one of ten shards.
 **The components compared above are all fitted per assay, and most assays here carry a few hundred to a few thousand labels --- the
 quartile where that cost is highest.**
 
-**A controlled version of that test, with the base kernel held fixed, says the budget does not matter.** The comparison above does not
+**A controlled version of that test, with the base kernel held fixed, revises what the comparison above can claim.** It does not
 isolate adaptation freedom from geometry: cutting a representation into pieces changes the *kernel*, not merely how many weights are
 fitted to it, and most of the $0.037$ is that change. So the question was asked again with ten base kernels built once and adaptation a
 weighting $w_j(\theta)=\mathrm{softmax}(w_{0j}\exp((B_d\theta)_j))$ over a **fixed nested basis**, chosen so that $\theta=0$ returns the
