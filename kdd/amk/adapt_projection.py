@@ -161,7 +161,8 @@ def main():
         g_, gq_ = g_ / len(sub), gq_ / len(sub)
         reg_ = g_.clone(); reg_.diagonal().add_(LAM)
         try:
-            al_ = torch.cholesky_solve(y_[:, None].double(), torch.linalg.cholesky(reg_.double())).ravel()
+            yv_ = y_.to(reg_.device).double()          # the fold labels arrive on the host; the gram is on the device
+            al_ = torch.cholesky_solve(yv_[:, None], torch.linalg.cholesky(reg_.double())).ravel()
         except Exception as exc:
             if not solve.warned:
                 solve.warned = True
