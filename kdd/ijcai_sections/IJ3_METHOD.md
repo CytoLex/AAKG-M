@@ -1,4 +1,4 @@
-The predictor is a kernel-ridge regressor over four information blocks. Each block contributes a squared-exponential kernel
+The predictor is a kernel-ridge regressor over five information blocks. Each block contributes a squared-exponential kernel
 with length scale set to that block's width; the blocks are summed and divided by the number of active terms.
 
 | block | content | required |

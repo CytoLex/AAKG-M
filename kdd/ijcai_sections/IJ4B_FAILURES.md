@@ -57,29 +57,10 @@ stable at three of four matched kernel length scales, so it is not a smoothing a
 less than the side block ($+0.0123$), less than the structural context ($+0.0069$), and an eighth of reading the model
 per-residue ($+0.040$).** A larger *model* is not a larger *idea*.
 
-**Does the value of a component scale with the label budget?** The bias-variance account above makes a prediction: if a component's
-cost is a variance growing as $k/n$, then **more labels should make components more valuable**, and the same account predicts that
-the number a method can support grows too. We can test the second half. Across the panel the per-assay selection chooses more
-blocks as the training fold grows (2.51, 2.76, 3.30, 3.66 across quartiles), which is the predicted direction.
-
-The first half does not come out as predicted, and the way it fails is more informative than a confirmation. Comparing the best
-configuration against the two-block base across 217 assays, the advantage **falls** with assay size ($\rho=-0.204$, and $-0.207$
-after collapsing to one row per UniProt over 186 units). The reason is that the base model's strength is not held constant: with
-few labels it is weak and there is more for additional blocks to repair.
-
-**But that pooled figure is a mixture, and reporting it alone would be the mistake this paper is about.** By functional category
-the correlation runs both ways: $-0.323$ on activity ($n=43$) and $-0.253$ on expression ($n=18$), against $+0.189$ on
-organisational fitness ($n=77$) and $+0.145$ on stability ($n=66$).
-
-**So the relation between a component's value and the label budget is not a property of the component either** --- and that is the
-sharpest form of the finding this paper reports. A component's value is assay-specific, which is why per-assay selection beats
-global weights ($+0.0027$ against $-0.0014$), why cross-assay shrinkage of the selection statistic has nothing to stand on, and
-why a method that decides rather than estimates is the right shape for this problem. **We report the negative and the
-heterogeneity together, because the heterogeneity is the result.**
-
-**One part of the budget is not heterogeneous, and it is the part that pays.** Measure a single mechanism at every assay's own fold
-size, against the identical model with no weight estimated, and the cost of estimating **eight** block weights is monotone in the
-labels available:
+**The same panel then says where the budget is paid.** The mechanisms above were all fitted per assay, and most assays here carry a few
+hundred to a few thousand labels --- so the question is not whether fitting is accurate but whether it can be afforded at that size.
+Measuring a single mechanism at **every assay's own fold size**, against the identical model with no weight estimated, the cost of
+estimating **eight** block weights is monotone in the labels available:
 
 | fold size | labels, median | cost of 8 weights |
 |---|---:|---:|

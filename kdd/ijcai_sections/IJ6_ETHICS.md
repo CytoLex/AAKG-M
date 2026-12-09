@@ -10,10 +10,10 @@ file that ships with the paper. An earlier draft reported 0.694 from a separate 
 unit-level Spearman values differ from the release by 0.008 on average, and the release is what the paper now reports
 and what a reader can check.
 
-**Scope of the evaluation.** Every result is on ProteinGym substitutions, ProteinGym indels, or FLIP2's published
-splits, the panel is skewed toward particular families and assay types, and the top-of-list analysis characterises a
-*ranking*; turning one into a measured hit rate is a prospective study against a wet-lab readout. The claims stop at
-the ranking.
+**Scope of the evaluation.** **Every result in this paper is on ProteinGym's supervised substitution panel**; we report nothing on
+indels or on FLIP2's splits, and an earlier draft claimed both. The panel is skewed toward particular families and assay types, and
+the top-of-list analysis characterises a *ranking*; turning one into a measured hit rate is a prospective study against a wet-lab
+readout. The claims stop at the ranking.
 
 ### Ethical considerations
 

@@ -14,7 +14,7 @@ scores 0.657 on 217 assays when recomputed from its released out-of-fold predict
 without fitting a representation?** Not "can a learned model compete" — that is settled — but what the closed-form part alone
 accomplishes, and what that says about where the information in this task actually is.
 
-**The answer: a point estimate at parity, with a lead too small to be established.** A kernel-ridge predictor over four information blocks — per-residue
+**The answer: a point estimate at parity, with a lead too small to be established.** A kernel-ridge predictor over five information blocks — per-residue
 language-model embeddings, an evolutionary log-likelihood and MSA profile, a structure-conditioned per-residue distribution with
 its local neighbourhood, and a second per-residue representation — reaches **0.663235** against Kermut's **0.657028** on the
 same 217 assays and the same folds. The difference is **+0.006206**, with a 95\% interval over assays of
@@ -27,10 +27,10 @@ fit a representation or a kernel metric by gradient descent.** The accurate desc
 frozen representations*, and the property worth claiming is that apart from the readout and the mean function, no extra adaptation
 parameters are learned. Two decisions are made per assay-fold by position-split inner cross-validation
 — the ridge strength, and which of the optional blocks to include — and the reported prediction averages the rank predictions
-of the five best-supported subsets. **That the whole predictor is four blocks, two decisions and a closed-form solve per candidate is part of
+of the five best-supported subsets. **That the whole predictor is five blocks, two decisions and a closed-form solve per candidate is part of
 the result, not a simplification of it.**
 
-**The finding that carries the paper.** We measured **twenty-one additions** to this method. **Eight pay** — per-residue rather
+**The finding.** We measured **twenty-one additions** to this method. **Eight pay** — per-residue rather
 than mean-pooled reading, structural information, deleting the two identity terms, per-assay block selection, reusing structural
 assets, top-five averaging, the arithmetic rather than geometric block mean, and the length-scale convention. **Two are exactly
 zero and eleven are neutral or negative**: a learned metric, an embedding adapter, block weights estimated per fold and globally,
@@ -50,17 +50,15 @@ the interval**: comparing it with the 0.0507 per-assay standard deviation would 
 them needs per-seed per-assay differences that we do not report. **The interval stands as computed and its width is not attributed to any
 single source.**
 
-**Where the parity comes from, and where it does not hold.** The method wins two of three split schemes (modulo $+0.023$,
+**Where it holds.** The method wins two of three split schemes (modulo $+0.023$,
 random $+0.009$) and loses the contiguous split ($-0.013$); it wins three of five functional categories, most strongly on
 stability ($+0.020$, 53 of 66 assays) and loses activity ($-0.009$) and binding ($-0.005$). **The pattern is the method's
 character**: it is better where a substitution's effect is largely fixed by local structural and evolutionary context and worse
 where the effect depends on a functional mechanism no per-residue descriptor captures.
 
-**What we do not claim, and what the two claims are.** That the interval around the lead excludes zero, because it does not; the point estimate is reported with
-its interval and the interval is the claim. That this is the best number on the benchmark — a four-expert fusion from separate work
-reaches 0.692 by the benchmark's own script, **and it is an ensemble**; the scope here is a single predictor, and analysis reported
-separately from the scores establishes that fusing experts buys very little beyond what the complementarity of its members already
-provides. **Two claims, and neither is offered without the other.** The AI contribution is a measurement of what governs this class of predictor: the resolution at which a frozen model is read, established on the same knob in both directions. The scientific contribution is what it implies for the protein problem: a substitution's effect is local, so the representation has to be read locally, and estimating anything continuous from a few hundred labels buys nothing. A general statement about kernels would say nothing about proteins, and applying a language model to a benchmark would say nothing about AI.
+**What we do not claim.** That the interval around the lead excludes zero, because it does not; the point estimate is reported with its interval and the interval is the claim. That this is the best number on the benchmark: a four-expert fusion from separate work reaches $0.692$ by the benchmark's own script, and it is an ensemble, while the scope here is a single predictor.
+
+**Contributions.** **(1)** A rebuildable fixed-representation supervised baseline in which every clause is an ablation, quantifying what representation granularity, evolutionary context and structural context are each worth: $+0.040$, $+0.0123$ and $+0.0069$, with eleven further additions measured at or below zero. **(2)** A controlled measurement of *where* adaptation costs anything, which reverses the usual assumption: fitting eight continuous weights to a per-assay fold is **free** ($+0.0003$ to $+0.0015$ across four shards), while **cutting the same representation into pieces costs $0.037$** monotonically in the number of pieces on ten of ten shards. What limits this class of model is the resolution at which it reads its input, not the number of quantities it estimates from the labels. **(3)** A shortlist analysis at the budget a campaign actually operates at, which shows the ordering is usable on stability assays ($7.7\times$ over random in the top $5\%$) and much weaker on activity ($3.3\times$) --- the boundary a practitioner needs and the mean cannot express.
 
 ## 2 Related work
 
@@ -95,7 +93,7 @@ separately. Our top-of-list analysis by category reports what a downstream exper
 
 ## 3 The method
 
-The predictor is a kernel-ridge regressor over four information blocks. Each block contributes a squared-exponential kernel
+The predictor is a kernel-ridge regressor over five information blocks. Each block contributes a squared-exponential kernel
 with length scale set to that block's width; the blocks are summed and divided by the number of active terms.
 
 | block | content | required |
@@ -299,29 +297,10 @@ stable at three of four matched kernel length scales, so it is not a smoothing a
 less than the side block ($+0.0123$), less than the structural context ($+0.0069$), and an eighth of reading the model
 per-residue ($+0.040$).** A larger *model* is not a larger *idea*.
 
-**Does the value of a component scale with the label budget?** The bias-variance account above makes a prediction: if a component's
-cost is a variance growing as $k/n$, then **more labels should make components more valuable**, and the same account predicts that
-the number a method can support grows too. We can test the second half. Across the panel the per-assay selection chooses more
-blocks as the training fold grows (2.51, 2.76, 3.30, 3.66 across quartiles), which is the predicted direction.
-
-The first half does not come out as predicted, and the way it fails is more informative than a confirmation. Comparing the best
-configuration against the two-block base across 217 assays, the advantage **falls** with assay size ($\rho=-0.204$, and $-0.207$
-after collapsing to one row per UniProt over 186 units). The reason is that the base model's strength is not held constant: with
-few labels it is weak and there is more for additional blocks to repair.
-
-**But that pooled figure is a mixture, and reporting it alone would be the mistake this paper is about.** By functional category
-the correlation runs both ways: $-0.323$ on activity ($n=43$) and $-0.253$ on expression ($n=18$), against $+0.189$ on
-organisational fitness ($n=77$) and $+0.145$ on stability ($n=66$).
-
-**So the relation between a component's value and the label budget is not a property of the component either** --- and that is the
-sharpest form of the finding this paper reports. A component's value is assay-specific, which is why per-assay selection beats
-global weights ($+0.0027$ against $-0.0014$), why cross-assay shrinkage of the selection statistic has nothing to stand on, and
-why a method that decides rather than estimates is the right shape for this problem. **We report the negative and the
-heterogeneity together, because the heterogeneity is the result.**
-
-**One part of the budget is not heterogeneous, and it is the part that pays.** Measure a single mechanism at every assay's own fold
-size, against the identical model with no weight estimated, and the cost of estimating **eight** block weights is monotone in the
-labels available:
+**The same panel then says where the budget is paid.** The mechanisms above were all fitted per assay, and most assays here carry a few
+hundred to a few thousand labels --- so the question is not whether fitting is accurate but whether it can be afforded at that size.
+Measuring a single mechanism at **every assay's own fold size**, against the identical model with no weight estimated, the cost of
+estimating **eight** block weights is monotone in the labels available:
 
 | fold size | labels, median | cost of 8 weights |
 |---|---:|---:|
@@ -403,10 +382,10 @@ file that ships with the paper. An earlier draft reported 0.694 from a separate 
 unit-level Spearman values differ from the release by 0.008 on average, and the release is what the paper now reports
 and what a reader can check.
 
-**Scope of the evaluation.** Every result is on ProteinGym substitutions, ProteinGym indels, or FLIP2's published
-splits, the panel is skewed toward particular families and assay types, and the top-of-list analysis characterises a
-*ranking*; turning one into a measured hit rate is a prospective study against a wet-lab readout. The claims stop at
-the ranking.
+**Scope of the evaluation.** **Every result in this paper is on ProteinGym's supervised substitution panel**; we report nothing on
+indels or on FLIP2's splits, and an earlier draft claimed both. The panel is skewed toward particular families and assay types, and
+the top-of-list analysis characterises a *ranking*; turning one into a measured hit rate is a prospective study against a wet-lab
+readout. The claims stop at the ranking.
 
 ### Ethical considerations
 
