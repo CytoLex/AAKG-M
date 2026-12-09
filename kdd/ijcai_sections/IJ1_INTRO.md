@@ -19,7 +19,7 @@ same 217 assays and the same folds. The difference is **+0.006206**, with a 95\%
 **[$-0.0058$, $+0.0144$]** and 134 assays won to 83 lost. **The interval includes zero.** We report a reproducible lead, not a
 demonstrated improvement, and the paper is written on that basis throughout.
 
-**What is and is not fitted.** An earlier draft said nothing is trained, which is wrong: the kernel-ridge coefficients and the prior
+**What is fitted.** The kernel-ridge coefficients and the prior
 mean are estimated from labelled variants by a closed-form solve, and that is supervised learning. **What the method does not do is
 fit a representation or a kernel metric by gradient descent.** The accurate description is *closed-form supervised adaptation on
 frozen representations*, and the property worth claiming is that apart from the readout and the mean function, no extra adaptation

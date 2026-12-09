@@ -1,17 +1,17 @@
 ### Limitations
 
-**The operating range is specific and \S6 measures it**: top-5\% recall carries a $7.50\times$ lift on stability assays against
-$3.36\times$ on activity. The aggregate is the centre of that range, not a property of any one assay.
+**The operating range is specific and \S6 measures it**: top-5\% recall carries a $7.60\times$ lift on stability assays against
+$3.33\times$ on activity. The aggregate is the centre of that range, not a property of any one assay.
 
 **The structural experts are inherited, not retrained inside each outer fold**; a fully nested protocol would
 retrain them per fold. The headline, the scheme breakdown, the category breakdown and the top-of-list analysis are all computed from the
 released per-mutant predictions under the benchmark's own aggregation, so every number in §5 is reproducible from the
-file that ships with the paper. An earlier draft reported 0.694 from a separate submitted score file; that file's
+file that ships with the paper. A separate submitted score file reports 0.694; that file's
 unit-level Spearman values differ from the release by 0.008 on average, and the release is what the paper now reports
 and what a reader can check.
 
 **Scope of the evaluation.** **Every result in this paper is on ProteinGym's supervised substitution panel**; we report nothing on
-indels or on FLIP2's splits, and an earlier draft claimed both. The panel is skewed toward particular families and assay types, and
+indels or on FLIP2's splits. The panel is skewed toward particular families and assay types, and
 the top-of-list analysis characterises a *ranking*; turning one into a measured hit rate is a prospective study against a wet-lab
 readout. The claims stop at the ranking.
 

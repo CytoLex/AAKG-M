@@ -2,7 +2,7 @@
 
 A protein engineer choosing mutations against an assay budget needs a ranking they can act on, and the field's
 papers are not organised around that. Two deliverables follow. The first is a **calibrated expectation**: the top 5% recovers
-24.1% of the true top 5%, 7.7x on stability assays against 3.4x on activity, and no advantage on the largest — a profile that lets a laboratory decide how much of the ordering to trust for its own property, which
+25.5% of the true top 5%, 7.6x on stability assays against 3.3x on activity, and no advantage on the largest — a profile that lets a laboratory decide how much of the ordering to trust for its own property, which
 aggregate Spearman cannot express. The second is **the boundary** — the regressing assays, the category that regresses on average, and the size
 regime at parity. For a practitioner the boundary is worth more than the mean: it is the difference between
 trusting a ranking on a familiar assay family and being surprised on a new one.
@@ -40,4 +40,3 @@ the evidence rather than of the effect size: **a predictor that improves most as
 advance even when each individual difference is far below the assay-to-assay spread**, and an earlier draft wrongly set that spread as
 a threshold a new method had to clear.
 
-Each of the three would be reported by the numbers this paper reports.

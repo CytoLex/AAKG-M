@@ -75,7 +75,7 @@ ordering is monotone in every one of them. **And the cost grows with the number 
 same panel loses $0.037$ in every one of ten shards.
 
 **The components compared above are all fitted per assay, and most assays here carry a few hundred to a few thousand labels --- the
-quartile where that cost is highest. They were not badly designed; they were paid for in the currency that was scarcest.**
+quartile where that cost is highest.**
 
 **A controlled version of that test, with the base kernel held fixed, says the budget does not matter.** The comparison above does not
 isolate adaptation freedom from geometry: cutting a representation into pieces changes the *kernel*, not merely how many weights are
@@ -90,15 +90,18 @@ adaptation.
 | 512 | $-0.00045$ | $-0.00059$ | $-0.00135$ |
 | **full fold** | $-0.00015$ | $-0.00032$ | $-0.00074$ |
 
-**Across 60 cells --- four shards, five budgets, three direction counts --- 59 are negative and one is $+0.00007$.** The deficit is the
-same at 128 labels as at the full fold, so **it is not an estimation-capacity effect**: a capacity story predicts the gap closing as
-labels accumulate and it does not close. **What does move is the direction count, monotonically in the wrong direction** --- $d=4$ worse
-than $d=2$ worse than $d=1$ at every budget.
+**Across 60 cells --- four shards, five budgets, three direction counts --- 59 are negative and one is $+0.00007$.** **The deficit is
+small at every budget and it shrinks as the budget grows**: from 128 labels to the full fold it narrows by **$+0.00048$, $+0.00100$ and
+$+0.00106$** at $d = 1, 2, 4$ --- **76\%, 76\% and 59\% of the original loss.** **So more labels do relieve it**, consistently in
+direction across all three freedom settings, and two of the three lose three quarters of the deficit. What they do not do, inside the
+range measured, is make it **positive**: every full-fold estimate is still below zero. **And the direction count moves monotonically in
+the wrong direction** --- $d = 4$ worse than $d = 2$ worse than $d = 1$ at every budget, which says the extra freedom is not being used
+well rather than not being affordable.
 
 **And a supervised encoder trained through the exact predictor lands at zero.** Nineteen parameters, one non-negative weight per block,
 applied to the block's kernel; the gradient of a held-out ranking loss flows through the Cholesky solve of the deployed predictor itself
-rather than through a proxy. Over six shards and 55 held-out assays the change is **$+0.0017$ with a standard error of $0.0008$ and four
-of six shards positive $p=0.34$** --- **not a gain, and not reported as one.** It is, however, the only learned component in this work
+rather than through a proxy. Over six shards and 55 held-out assays the change is **$+0.0017$ with a standard error of $0.0008$**, four of six shards
+positive, and a sign test on four of six gives $p=0.34$ --- **a small positive point estimate with no established cross-protein
+gain, not a measured zero and not reported as a gain.** It is, however, the only learned component in this work
 that is not negative, and the reason is that the others learned a representation *alongside* the predictor while this one is trained
-*through* it. **A method that declines to train can be accused of not trying; one that trained with the correct objective at the smallest
-capacity that could work and measured zero cannot.**
+*through* it, and that is the difference worth noting: the question is not whether to train but what the training target is.

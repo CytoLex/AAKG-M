@@ -12,14 +12,14 @@ top 5\%  & 0.2548 & 5.10$\times$ \\
 top 10\% & 0.3555 & 3.56$\times$ \\
 \bottomrule
 \end{tabular}
-\caption{Recall of the true top of the list, and the lift over a random ranking, for the single model on 217 assays.}
+\caption{Recall of the true top of the list, and the lift over a random ranking, for the reported predictor on 217 assays.}
 \label{tab:topk}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig2_topk_by_category_ijcai.pdf}
-\caption{Recall of the true top of the list, by functional category, for the single model. The aggregate score of $0.663$ averages
+\caption{Recall of the true top of the list, by functional category, for the reported predictor. The aggregate score of $0.663$ averages
 this spread into one number and reports neither end.}
 \label{fig:topk}
 \end{figure}
@@ -43,5 +43,5 @@ context is what a whole-region holdout removes.
 **Against the four-expert fusion reported in earlier work from this project** — which reaches $0.692$ in aggregate — the single
 model is at or slightly above at the top of the list: $0.1204$ against $0.115$, $0.2548$ against $0.241$, $0.3555$ against
 $0.346$. **The fusion's advantage is spread across the ranking, and the shortlist is where that advantage does not show.** We do
-not claim the single model is better -- it is worse in aggregate -- but the pair of numbers is the clearest statement available
+not claim the reported method is better -- it is worse in aggregate -- but the pair of numbers is the clearest statement available
 of what the fusion was and was not buying.

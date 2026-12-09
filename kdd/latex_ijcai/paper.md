@@ -21,7 +21,7 @@ same 217 assays and the same folds. The difference is **+0.006206**, with a 95\%
 **[$-0.0058$, $+0.0144$]** and 134 assays won to 83 lost. **The interval includes zero.** We report a reproducible lead, not a
 demonstrated improvement, and the paper is written on that basis throughout.
 
-**What is and is not fitted.** An earlier draft said nothing is trained, which is wrong: the kernel-ridge coefficients and the prior
+**What is fitted.** The kernel-ridge coefficients and the prior
 mean are estimated from labelled variants by a closed-form solve, and that is supervised learning. **What the method does not do is
 fit a representation or a kernel metric by gradient descent.** The accurate description is *closed-form supervised adaptation on
 frozen representations*, and the property worth claiming is that apart from the readout and the mean function, no extra adaptation
@@ -74,10 +74,10 @@ themselves a design choice \cite{flip,didi2026flip2,tan2026harness,ma2026linear}
 
 **Diversity and ensemble value.** Ensemble error decomposes into average member error minus an ambiguity term, first
 for squared loss and then for any twice-differentiable loss \cite{audhkhasi2013generalized}, and diversity has since
-been shown to be a hidden dimension of the bias-variance decomposition \cite{wood2023unified}. That literature is
-explicit that diversity should be traded off against bias and variance rather than maximised, which is where this
-paper arrives from the other direction: disagreement predicts an expert's marginal value (r = +0.786 over thirteen pairs), but pushing
-it further costs competence faster than it buys disagreement.
+been shown to be a hidden dimension of the bias-variance decomposition \cite{wood2023unified}, and that literature is
+explicit that diversity should be traded off against bias and variance rather than maximised. **This paper's configuration averaging
+is on that axis, and it is a narrow instance of it**: the members differ only in which blocks they use, so the diversity available is
+bounded by how much those blocks disagree.
 
 **Evaluation practice in AI for science.** Aggregate correlation is the standard reporting unit and a poor guide to
 deployment: it ignores where in the ranking errors fall and averages over subpopulations a practitioner treats
@@ -124,7 +124,7 @@ artefact produces.
 
 | version of the predictor | score | against Kermut |
 |---|---:|---:|
-| **reported: 3 seeds averaged, top-five configurations averaged** | **0.663235** | **$+0.006206$** |
+| **reported: mean score over 3 runs, five configurations averaged** | **0.663235** | **$+0.006206$** |
 | top-five averaging, best single seed | 0.664786 | $+0.007758$ |
 | **one configuration, no averaging** | **0.655548** | **$-0.001480$** |
 | **independently rebuildable** | **0.654535** | **$-0.002493$** |
@@ -186,7 +186,7 @@ Every clause of that description is an ablation rather than a design choice:
 | reusing structural assets for 28 assays | $+0.0034$ | established |
 | top-five averaging over the selected candidates | $+0.0053$ | sign-consistent across shards |
 | LLR mean arm over a constant | $+0.0007$ | neutral |
-| mean-pooled representation as a further candidate | $+0.0001$ | **exactly zero** |
+| mean-pooled representation as a further candidate | $+0.0001$ | indistinguishable from zero |
 | global distance profile as a further candidate | $-0.0000$ | **exactly zero** |
 | arithmetic mean of the blocks rather than their geometric mean | $+0.0013$ | four shards, four of four |
 | length scale at the block width rather than $\pm$ a factor of two | $+0.0013$ to $+0.0030$ | peak at the convention, five multipliers |
@@ -203,14 +203,13 @@ it fits**, and that is the distinction the next section needs.
 
 **The averaging carries more than the headline lead, and must be named correctly.** The reported prediction averages the rank
 predictions of five candidate configurations, each of which fits its **own** kernel-ridge readout. **That is model averaging at the
-prediction level** --- an ensemble in the ordinary sense --- and an earlier draft of this section called it hyperparameter
-marginalisation, which it is not: marginalisation would place a prior over the configuration and fit one posterior, not fit five and
-average their outputs. **The honest statement is that the method is an ensemble of five closed-form predictors that differ in which
-blocks they use.**
+prediction level**, which is an ensemble in the ordinary sense: five closed-form predictors that differ in which blocks they use,
+whose outputs are combined. **It is not hyperparameter marginalisation**, which would place a prior over the configuration and fit
+one posterior rather than fit five and average.
 
 **The size of that step is the reason the distinction matters.** The single-configuration result is $0.655548$ against $0.662859$
-for the averaged version on the same shards --- **a gap of $0.007687$, which is larger than the $0.006206$ the method leads Kermut
-by.** Configuration averaging is therefore not a detail of the method, it is the source of the advantage, and the paper reports both
+for the averaged version on the same shards --- **a gap of $0.007311$**, and against the reported $0.663235$ it is $0.007687$;
+**either way it is larger than the $0.006206$ the method leads Kermut by.** Configuration averaging is therefore not a detail of the method, it is the source of the advantage, and the paper reports both
 numbers side by side wherever the headline appears.
 
 **The candidate set is at a local optimum.** Pruning it to the seven subsets containing only established blocks costs $0.0028$;
@@ -297,7 +296,7 @@ ordering is monotone in every one of them. **And the cost grows with the number 
 same panel loses $0.037$ in every one of ten shards.
 
 **The components compared above are all fitted per assay, and most assays here carry a few hundred to a few thousand labels --- the
-quartile where that cost is highest. They were not badly designed; they were paid for in the currency that was scarcest.**
+quartile where that cost is highest.**
 
 **A controlled version of that test, with the base kernel held fixed, says the budget does not matter.** The comparison above does not
 isolate adaptation freedom from geometry: cutting a representation into pieces changes the *kernel*, not merely how many weights are
@@ -312,18 +311,21 @@ adaptation.
 | 512 | $-0.00045$ | $-0.00059$ | $-0.00135$ |
 | **full fold** | $-0.00015$ | $-0.00032$ | $-0.00074$ |
 
-**Across 60 cells --- four shards, five budgets, three direction counts --- 59 are negative and one is $+0.00007$.** The deficit is the
-same at 128 labels as at the full fold, so **it is not an estimation-capacity effect**: a capacity story predicts the gap closing as
-labels accumulate and it does not close. **What does move is the direction count, monotonically in the wrong direction** --- $d=4$ worse
-than $d=2$ worse than $d=1$ at every budget.
+**Across 60 cells --- four shards, five budgets, three direction counts --- 59 are negative and one is $+0.00007$.** **The deficit is
+small at every budget and it shrinks as the budget grows**: from 128 labels to the full fold it narrows by **$+0.00048$, $+0.00100$ and
+$+0.00106$** at $d = 1, 2, 4$ --- **76\%, 76\% and 59\% of the original loss.** **So more labels do relieve it**, consistently in
+direction across all three freedom settings, and two of the three lose three quarters of the deficit. What they do not do, inside the
+range measured, is make it **positive**: every full-fold estimate is still below zero. **And the direction count moves monotonically in
+the wrong direction** --- $d = 4$ worse than $d = 2$ worse than $d = 1$ at every budget, which says the extra freedom is not being used
+well rather than not being affordable.
 
 **And a supervised encoder trained through the exact predictor lands at zero.** Nineteen parameters, one non-negative weight per block,
 applied to the block's kernel; the gradient of a held-out ranking loss flows through the Cholesky solve of the deployed predictor itself
-rather than through a proxy. Over six shards and 55 held-out assays the change is **$+0.0017$ with a standard error of $0.0008$ and four
-of six shards positive $p=0.34$** --- **not a gain, and not reported as one.** It is, however, the only learned component in this work
+rather than through a proxy. Over six shards and 55 held-out assays the change is **$+0.0017$ with a standard error of $0.0008$**, four of six shards
+positive, and a sign test on four of six gives $p=0.34$ --- **a small positive point estimate with no established cross-protein
+gain, not a measured zero and not reported as a gain.** It is, however, the only learned component in this work
 that is not negative, and the reason is that the others learned a representation *alongside* the predictor while this one is trained
-*through* it. **A method that declines to train can be accused of not trying; one that trained with the correct objective at the smallest
-capacity that could work and measured zero cannot.**
+*through* it, and that is the difference worth noting: the question is not whether to train but what the training target is.
 
 ## 6 What the ranker is worth
 
@@ -341,14 +343,14 @@ top 5\%  & 0.2548 & 5.10$\times$ \\
 top 10\% & 0.3555 & 3.56$\times$ \\
 \bottomrule
 \end{tabular}
-\caption{Recall of the true top of the list, and the lift over a random ranking, for the single model on 217 assays.}
+\caption{Recall of the true top of the list, and the lift over a random ranking, for the reported predictor on 217 assays.}
 \label{tab:topk}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig2_topk_by_category_ijcai.pdf}
-\caption{Recall of the true top of the list, by functional category, for the single model. The aggregate score of $0.663$ averages
+\caption{Recall of the true top of the list, by functional category, for the reported predictor. The aggregate score of $0.663$ averages
 this spread into one number and reports neither end.}
 \label{fig:topk}
 \end{figure}
@@ -372,25 +374,25 @@ context is what a whole-region holdout removes.
 **Against the four-expert fusion reported in earlier work from this project** — which reaches $0.692$ in aggregate — the single
 model is at or slightly above at the top of the list: $0.1204$ against $0.115$, $0.2548$ against $0.241$, $0.3555$ against
 $0.346$. **The fusion's advantage is spread across the ranking, and the shortlist is where that advantage does not show.** We do
-not claim the single model is better -- it is worse in aggregate -- but the pair of numbers is the clearest statement available
+not claim the reported method is better -- it is worse in aggregate -- but the pair of numbers is the clearest statement available
 of what the fusion was and was not buying.
 
 ## 7 Limitations and Ethical Considerations
 
 ### Limitations
 
-**The operating range is specific and \S6 measures it**: top-5\% recall carries a $7.50\times$ lift on stability assays against
-$3.36\times$ on activity. The aggregate is the centre of that range, not a property of any one assay.
+**The operating range is specific and \S6 measures it**: top-5\% recall carries a $7.60\times$ lift on stability assays against
+$3.33\times$ on activity. The aggregate is the centre of that range, not a property of any one assay.
 
 **The structural experts are inherited, not retrained inside each outer fold**; a fully nested protocol would
 retrain them per fold. The headline, the scheme breakdown, the category breakdown and the top-of-list analysis are all computed from the
 released per-mutant predictions under the benchmark's own aggregation, so every number in §5 is reproducible from the
-file that ships with the paper. An earlier draft reported 0.694 from a separate submitted score file; that file's
+file that ships with the paper. A separate submitted score file reports 0.694; that file's
 unit-level Spearman values differ from the release by 0.008 on average, and the release is what the paper now reports
 and what a reader can check.
 
 **Scope of the evaluation.** **Every result in this paper is on ProteinGym's supervised substitution panel**; we report nothing on
-indels or on FLIP2's splits, and an earlier draft claimed both. The panel is skewed toward particular families and assay types, and
+indels or on FLIP2's splits. The panel is skewed toward particular families and assay types, and
 the top-of-list analysis characterises a *ranking*; turning one into a measured hit rate is a prospective study against a wet-lab
 readout. The claims stop at the ranking.
 
@@ -429,7 +431,7 @@ method the paper analyses.
 
 A protein engineer choosing mutations against an assay budget needs a ranking they can act on, and the field's
 papers are not organised around that. Two deliverables follow. The first is a **calibrated expectation**: the top 5% recovers
-24.1% of the true top 5%, 7.7x on stability assays against 3.4x on activity, and no advantage on the largest — a profile that lets a laboratory decide how much of the ordering to trust for its own property, which
+25.5% of the true top 5%, 7.6x on stability assays against 3.3x on activity, and no advantage on the largest — a profile that lets a laboratory decide how much of the ordering to trust for its own property, which
 aggregate Spearman cannot express. The second is **the boundary** — the regressing assays, the category that regresses on average, and the size
 regime at parity. For a practitioner the boundary is worth more than the mean: it is the difference between
 trusting a ranking on a familiar assay family and being surprised on a new one.
@@ -466,5 +468,3 @@ large enough would make estimable what is not, and move the finding from "estima
 the evidence rather than of the effect size: **a predictor that improves most assays by a small but reproducible amount is a real
 advance even when each individual difference is far below the assay-to-assay spread**, and an earlier draft wrongly set that spread as
 a threshold a new method had to clear.
-
-Each of the three would be reported by the numbers this paper reports.

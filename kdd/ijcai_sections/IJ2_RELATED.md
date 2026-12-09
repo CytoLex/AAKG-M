@@ -10,10 +10,10 @@ themselves a design choice \cite{flip,didi2026flip2,tan2026harness,ma2026linear}
 
 **Diversity and ensemble value.** Ensemble error decomposes into average member error minus an ambiguity term, first
 for squared loss and then for any twice-differentiable loss \cite{audhkhasi2013generalized}, and diversity has since
-been shown to be a hidden dimension of the bias-variance decomposition \cite{wood2023unified}. That literature is
-explicit that diversity should be traded off against bias and variance rather than maximised, which is where this
-paper arrives from the other direction: disagreement predicts an expert's marginal value (r = +0.786 over thirteen pairs), but pushing
-it further costs competence faster than it buys disagreement.
+been shown to be a hidden dimension of the bias-variance decomposition \cite{wood2023unified}, and that literature is
+explicit that diversity should be traded off against bias and variance rather than maximised. **This paper's configuration averaging
+is on that axis, and it is a narrow instance of it**: the members differ only in which blocks they use, so the diversity available is
+bounded by how much those blocks disagree.
 
 **Evaluation practice in AI for science.** Aggregate correlation is the standard reporting unit and a poor guide to
 deployment: it ignores where in the ranking errors fall and averages over subpopulations a practitioner treats

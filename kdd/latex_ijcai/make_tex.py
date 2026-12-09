@@ -211,30 +211,25 @@ PRE = r"""\documentclass{article}
 \maketitle
 
 \begin{abstract}
-A supervised protein-fitness assay offers a few hundred to a few thousand labelled variants --- too few to fit a model per assay,
-and this paper is about where the fitting should happen instead.
+Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and
+the way a few assay labels are used --- so a difference in score cannot be attributed to any of them.
 
-We show that it should happen \textbf{elsewhere}. Nine mechanisms that fit something to an assay's own fold were measured and
-\textbf{none is positive}; the one learned component that pays is a representation trained on the labelled variants of
-\emph{other} assays, assay-disjoint over four groups and half a million labels, then frozen. It generalises to assays it never saw
-at Spearman \textbf{0.34 to 0.44}, and as a kernel term it is worth \textbf{$+0.0071$} over the method's own blocks on 208 assays.
+**We separate them on the full 217-assay panel under matched controls.** Representation and kernel construction carry the large
+effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that
+assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the further weight adaptation we measure is worth little:
+softmax weights over eight blocks cost between $-0.0071$ and $+0.00002$ across the settings tried, and **the loss shrinks as the
+training fold grows**, from $0.0018$ to $0.0007$ at the widest adaptation, so the deficit is a label-budget effect rather than a
+property of the adaptation.
 
-The method that follows is a kernel-ridge predictor in which the per-assay part stays closed-form because it must: four information
-blocks summed into one kernel, with two decisions --- the ridge strength and which optional blocks to include --- made per
-assay-fold by position-split inner cross-validation, and the prediction averaging the rank predictions of the five best-supported
-subsets. On 217 ProteinGym assays it reaches \textbf{0.663235} against \textbf{0.657028} for the published baseline on identical
-folds. The mean difference is $+0.0061$ with a 95\% interval over assays of $[-0.0058,+0.0144]$, which spans zero; \textbf{the
-sign is what the evidence supports}, at 134 assays won to 83 lost, a one-sided sign test at $p=0.0003$.
+**The reported predictor is a kernel-ridge model over five blocks**, with the ridge strength and the optional blocks chosen per
+assay-fold by inner cross-validation. It reaches **$0.663235$** against **$0.657028$** for the published baseline on identical folds,
+a difference of $+0.006206$ with a 95\% interval of $[-0.0058,+0.0144]$ and 134 assays won to 83 lost. **The interval spans zero, and
+the mean over three runs is $0.655548$ for a single configuration against $0.663235$ averaged over five** --- the configuration
+averaging carries more than the lead over the baseline, and both numbers are reported wherever the headline appears.
 
-\textbf{The two halves of that design are measured against each other.} Within-assay estimation lands between $-0.0071$ and
-$+0.00002$ across seven mechanisms --- indistinguishable from doing nothing. Cross-assay estimation pays at roughly $6\times10^5$
-parameters and fails at $10.9$M, where it costs $-0.0636$. \textbf{So a supervised component must draw its evidence from outside
-the assay, and the amount it may consume is bounded by the pool rather than by the task.} A power calculation bounds the rest:
-with a per-assay spread of $0.0507$, distinguishing an effect of this size would take about 538 assays, two and a half times the
-benchmark, so \textbf{the bottleneck is labels and not the model}.
-
-On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity: an aggregate
-rank correlation is not a deployment specification, and the paper reports both ends.
+**On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity**: an aggregate
+rank correlation is not a deployment specification. The panel is adequate to establish a direction and too small to establish a
+magnitude, so the paper reports the paired difference and its interval rather than a significance claim.
 \end{abstract}
 """
 

@@ -37,7 +37,7 @@ artefact produces.
 
 | version of the predictor | score | against Kermut |
 |---|---:|---:|
-| **reported: 3 seeds averaged, top-five configurations averaged** | **0.663235** | **$+0.006206$** |
+| **reported: mean score over 3 runs, five configurations averaged** | **0.663235** | **$+0.006206$** |
 | top-five averaging, best single seed | 0.664786 | $+0.007758$ |
 | **one configuration, no averaging** | **0.655548** | **$-0.001480$** |
 | **independently rebuildable** | **0.654535** | **$-0.002493$** |
