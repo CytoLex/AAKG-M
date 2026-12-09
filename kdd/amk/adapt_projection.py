@@ -67,7 +67,12 @@ def load(assay):
         return None
     ok2 = ok[keep]
     row2 = np.array([s2i[m] for m in mut[ok2]])
-    return {"assay": assay, "x": torch.from_numpy(np.asarray(s2["emb"], np.float32))[torch.as_tensor(row2)],
+    main_row = np.array([idx.get(m, -1) for m in mut[ok2]])
+    if (main_row < 0).any():
+        return None
+    return {"assay": assay,
+            "main": torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor(main_row)],
+            "x": torch.from_numpy(np.asarray(s2["emb"], np.float32))[torch.as_tensor(row2)],
             "y": torch.from_numpy((y[ok2] - y[ok2].mean()) / (y[ok2].std() + 1e-12)).float(),
             "mut": mut[ok2], "row": row[ok2], "pos": np.asarray(fp["positions"], np.int64)[row[ok2]],
             "llr": torch.as_tensor(np.asarray(fp["llr"], np.float32))[torch.as_tensor(row[ok2])],
@@ -190,7 +195,9 @@ def main():
     for a in keys:
         n_seen += 1
         d = data[a]
-        blk = {"seq": d["x"].to(DEV)}
+        # "main" is the ESM-C per-residue block the reported method is built on; "seq" is the ESM-2 per-site block.
+        # Testing the projection on top of both is the stacking question -- on "seq" alone it is a weaker base.
+        blk = {"seq": d["x"].to(DEV), "main": d["main"].to(DEV)}
         sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
         si = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
         srow = np.array([si.get(m, -1) for m in d["mut"]])
@@ -210,11 +217,12 @@ def main():
             with torch.no_grad():
                 enc_r = rnd_proj.net[1](rnd_proj.net[0](xa))
             blk["rnd"] = enc_r[torch.as_tensor(okk)]
-        for k2 in ("seq",):
+        for k2 in ("seq", "main"):
             blk[k2] = blk[k2][torch.as_tensor(okk)]
         y = d["y"][torch.as_tensor(okk)]
         fold = d["fold"][okk]
-        vers = [["seq", "evo"], ["seq", "evo", "adapt"]]
+        vers = [["seq", "evo"], ["seq", "evo", "adapt"],
+                ["main", "seq", "evo"], ["main", "seq", "evo", "adapt"]]
         if rnd_proj is not None:
             vers.append(["seq", "evo", "rnd"])
         for ver in vers:
