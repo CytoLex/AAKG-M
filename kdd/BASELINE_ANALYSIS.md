@@ -39,20 +39,39 @@ Kermut's own ablation on 174 of the 217 assays, as change in mean Spearman when 
 | inter-residue distance | **$-0.035$** | $-0.0016$ |
 | learned mean function | **$-0.026$** | $+0.0007$ |
 
-**Every component we share is worth several times more to Kermut than to us.** That is the single most useful diagnostic in this
-document, because it says our problem is not the combination rule --- it is that **the same-named components are implemented
-differently and ours are weaker.**
+**Every component we share is worth several times more to Kermut than to us --- and at least in the structural case it is literally
+the same input model.** That is the single most useful diagnostic here, and it points somewhere more specific than "our features are
+weaker": **the same ProteinMPNN probabilities are combined and scaled very differently in the two kernels.** Kermut composes four
+base kernels over them and tunes every length scale and the mixing weight by marginal likelihood; we use one descriptor at a length
+scale fixed at the block width. **The gap is in the kernel construction and the tuning, on identical information.**
 
 ## Three concrete improvements, in order of expected size
 
-### 1. Replace the structural featurisation with the one the baseline uses
+### 1. CORRECTION: we already use the same structural featuriser as the baseline
 
-Kermut's structure kernel is the **single most important component in their model at $-0.065$**, and it is built from **ProteinMPNN
-local structure environments** plus a composition of four base kernels over mutation probability, site composition and inter-residue
-distance.
+**An earlier version of this document said we had never tried ProteinMPNN and that adopting it was the largest available gain.
+That was wrong, and the project's own metadata proves it.** The structural asset records its provenance:
 
-**Ours is a structure-conditioned per-residue distribution from a language model, worth $+0.0122$** --- five times less. We have never
-tried ProteinMPNN. **This is the largest single gap identified here**, and it is a feature swap, not a new method.
+```
+source:  https://github.com/dauparas/ProteinMPNN
+weights: vanilla_model_weights/v_48_020.pt
+mode:    official conditional_probs(backbone_only=False); p(a_i | X, WT_-i)
+```
+
+**That is the official ProteinMPNN checkpoint, computing conditional amino-acid probabilities --- the same class of structural signal
+Kermut's structure kernel is built from.**
+
+**Which makes the gap worse, not better.** Two models use the same structural featuriser, and removing it costs the baseline $0.065$
+while adding it gains us $0.0122$ --- **a factor of five from the same input.** The difference cannot be the feature. It has to be
+what the two models do with it:
+
+- **Kermut composes four base structure kernels** --- mutation probability, site composition, inter-residue distance and the
+  local-environment term --- and **tunes every length scale and the mixing weight $\pi$ by marginal likelihood.**
+- **We use one structural descriptor** --- the per-residue distribution, its LLR, and a $\pm4$ sequence-neighbourhood mean ---
+  **at a length scale fixed at the block width, with no tuning.**
+
+**So the actionable question is not "should we add ProteinMPNN" but "why does the same featuriser carry five times more in their
+kernel than in ours".** That is a fair comparison to run and it is much better posed than the one I originally proposed.
 
 ### 2. Put the inter-residue distance kernel back, done the way they do it
 
