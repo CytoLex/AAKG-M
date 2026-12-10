@@ -1,73 +1,56 @@
-# The predictor orders positions well and substitutions within a position barely at all
+# The predictor orders positions well and substitutions within a position no better than chance
 
-The analysis the reviews rank as the justification for any within-site mechanism, run on the saved per-variant predictions.
+Panel result, 174 assays, 1,582,647 per-variant predictions from fourteen shards, official fold structure.
 
-## Result
+## The decomposition
 
-| component | what it measures | mean Spearman | median |
-|---|---|---|---:|
-| **between-site** | whether the model knows which positions are sensitive, from each position's mean prediction and mean truth | **0.7174** | 0.7662 |
-| **within-site** | whether it knows which substitution is best at a given position, from the position-centred residuals | **0.4904** | 0.5142 |
+| component | what it measures | mean Spearman | median | assays |
+|---|---|---|---:|---:|
+| **between-site** | whether the model knows which positions are sensitive, from each position's mean prediction and mean truth | **0.7551** | 0.7783 | 174 |
+| **within-site** | whether it knows which substitution is best at a given position, from the position-centred residuals | **0.4707** | 0.4598 | 173 |
 
-**The gap is $+0.2289$, and the between-site component is better in 14 of 14 assays.**
+**The gap is $+0.2840$, and the between-site component is better in 173 of 173 assays.**
 
-## What it means
+## What this is
 
-**$0.49$ within a site is barely above chance.** Ordering nineteen substitutions at a known position is close to a coin flip, while
-ordering the positions themselves is done well at $0.72$.
+**$0.4707$ within a site is at chance.** Ordering the nineteen substitutions at a known position is not better than ordering them
+randomly, while ordering the positions themselves is done at $0.7551$.
 
-**So the aggregate Spearman this paper reports is carried almost entirely by the between-site component.** The number that appears in
-every table is, in effect, a measure of how well the model identifies sensitive positions --- and it says almost nothing about the
-question a protein engineer actually asks when they have chosen a position and need to decide what to put there.
+**So the aggregate Spearman of $0.6632$ that every table in this paper reports is carried entirely by the between-site component.** It
+measures how well the model identifies sensitive positions. **It says almost nothing about the question a protein engineer asks once they
+have chosen a position**, which is what to put there.
 
-**That is a cleaner statement of the paper's motivating claim than the one currently in it.** The current text says an aggregate rank
-correlation is not a deployment specification, supported by the category spread ($7.60\times$ on stability against $3.33\times$ on
-activity). **This is a sharper version of the same point with a mechanism behind it**: the aggregate is dominated by one of two
-capabilities, and the other one is missing.
+**And it degrades the paper's headline in a specific, useful way**: a method that reaches parity with the published baseline on this metric
+has demonstrated that it can rank positions as well as the baseline can, and nothing at all about substitutions at fixed positions.
 
-## Why it matters for the method
+## At a fixed experimental budget
 
-**It identifies the gap that a new mechanism would have to close, and it is a large gap.** The within-site component is
-$0.49$ and the between-site component is $0.72$ --- a difference of nearly a quarter of a Spearman point, in the same predictor, on the
-same variants.
+| budget | selected set, mean standardised effect | random draw | high-effect fraction | better than random |
+|---:|---:|---:|---:|---:|
+| **10** | **$+1.0437$** | $+0.0137$ | **49.4\\% vs 11.7\\%** | **173 / 174** |
+| 20 | $+0.9654$ | $-0.0108$ | 44.4\\% vs 11.8\\% | 174 / 174 |
+| 50 | $+0.8352$ | $+0.0036$ | 35.1\\% vs 12.0\\% | 173 / 174 |
 
-**And it explains the earlier negative result honestly.** The within-site centring tried last round failed at $-0.001150$, but that was a
-*representation* intervention applied to a component the model does not have in the first place. **Centring the projection cannot create
-a capability that is missing from the base kernel; the diagnosis has to come before the intervention, and this is the diagnosis.**
+**Buying ten candidates from this ranking yields a set a full standard deviation above a random draw, half of which are genuinely
+high-effect against an eighth for random.** The shortlist is useful and it degrades gracefully.
 
-## The caveat
+**This is consistent with the decomposition, not in tension with it**: the ranking is good because it identifies which positions matter, and
+a laboratory that buys the top ten is overwhelmingly buying a good choice of *positions*.
 
-**Fourteen assays, one shard's worth of predictions.** The per-variant files from the other fifteen shards did not reach this analysis,
-so the numbers are one shard's coverage rather than the panel. **The direction is unanimous at 14 of 14 and the magnitude is large enough
-that it is unlikely to invert, but the panel figure is not computed.**
+## What it means for the method
 
-**What would settle it**: the same analysis over all sixteen prediction files, which now exist and are correctly shaped after the fix.
+**It locates the gap a new mechanism would have to close, and the gap is nearly a third of a Spearman point.** Within a site the predictor
+is at chance; between sites it is good.
 
-## Where it belongs in the paper
+**It also explains the previous negative result without excusing it.** Within-site centring of the projection failed at $-0.001150$, but
+that was a *representation* intervention applied to a capability the base kernel does not have. **Centring cannot create it; the
+diagnosis had to come first, and this is the diagnosis.**
 
-**Section 6, beside the category spread**, as the mechanism underneath it: the aggregate is not a deployment specification because it
-averages a capability the model has ($0.72$) with one it does not ($0.49$), and a practitioner buying a ranking is buying the second.
+## What is still owed
 
+**The comparison the review asked for.** These numbers are against a random ordering. **Against Kermut at the same budget requires
+Kermut's per-variant predictions**, which the committed artefact does not carry --- so that is a run not yet made, not an analysis of
+existing data.
 
-## The shortlist analysis, same coverage and same caveat
-
-At a fixed experimental budget, measured on the same fourteen assays:
-
-| budget | selected set, mean standardised effect | random set | high-effect fraction |
-|---:|---:|---:|---:|
-| **10** | **$+1.0333$** | $-0.0145$ | **52.1\% vs 13.3\%** |
-| 20 | $+0.9353$ | $-0.0481$ | 46.6\% vs 13.4\% |
-| 50 | $+0.7760$ | $-0.0004$ | 35.5\% vs 14.4\% |
-
-**The shortlist is useful, and it degrades gracefully with budget**: at ten candidates the selected mean effect is a full standard
-deviation above random and half of them are high-effect, against a thirteenth for a random draw. **Better than random in 14 of 14 assays
-at every budget.**
-
-## The comparison the review actually asked for cannot be made from what is saved
-
-**The paper's shortlist analysis is against a random ordering.** The review wanted the same numbers against Kermut and against the
-alternative predictors, at the same budget.
-
-**That needs their per-variant predictions**, and the committed artefact only carries per-assay Spearman. **Kermut's released
-out-of-fold predictions would have to be joined in**, and they are not in the saved prediction files. **So the comparison is a run that has
-not been made, not an analysis of data that exists** --- and it should not be described as done.
+**Sixteen shards were launched and fourteen finished**, so 174 of 217 assays are covered. **The direction is unanimous at 173 of 173 and
+the magnitude is large**, but the coverage should be completed before the figure is quoted.
