@@ -199,7 +199,12 @@ def main():
                     pred = solve(z[si], z[qi], bs, y[si], LAM)
                     loss = rank_loss(pred, y[qi])
                     if sup == "query+contrast":
-                        loss = loss + 0.5 * contrast_loss(pred, y[qi], pos[qi.numpy()])
+                        cl = contrast_loss(pred, y[qi], pos[qi.numpy()])
+                        if ep == 0 and n == 0:
+                            ngroups = sum(1 for q in np.unique(pos[qi.numpy()]) if (pos[qi.numpy()] == q).sum() >= 3)
+                            print(f"    contrast first: {float(cl):.6f} groups>=3 {ngroups} "
+                                  f"of {len(np.unique(pos[qi.numpy()]))} pred {tuple(pred.shape)}", flush=True)
+                        loss = loss + 0.5 * cl
                     opt.zero_grad(); loss.backward(); opt.step()
                     tot += float(loss); n += 1
             print(f"  [{rep}/{sup}] final loss {tot/max(n,1):.4f}", flush=True)

@@ -2,7 +2,7 @@
 
 **The 2×2 the review specified, run.** Four cells, same source assays, same base blocks, same κ (η = 0.2), same ridge, same folds, same episodes.
 
-| shard | ordinary, query | ordinary, query+contrast | **environment×substitution, query** | env×sub, query+contrast |
+| shard | ordinary, query | ordinary, query+contrast | **env×sub, query** | env×sub, query+contrast |
 |---|---:|---:|---:|---:|
 | ez-0 | 0.729376 | 0.729376 | **0.732689** | 0.733487 |
 | ez-40 | 0.783571 | 0.783571 | **0.789812** | 0.790033 |
@@ -30,13 +30,17 @@ the context cannot express.
 
 ## The honest caveat, and it is in the table
 
-**The contrast-supervision column is inert**: `ordinary` with and without it is identical to six decimals, which means **the within-site contrastive
-term contributed no gradient at all** in this run. **So the 2×2 is effectively a 1×2 plus a second axis that did not move**, and the claim available is
-**the representation cell only**, not the supervision cell.
+**My first reading of the contrast column was wrong and the diagnostic corrected it.** I called the term inert because `ordinary` with and without
+it is identical to six decimals. **It is not inert**: instrumented, the term returns **1.859** with **252 of 252 site groups carrying three or more
+substitutions**, and it **does** move the structured cell (0.740072 → 0.740168).
 
-**The most likely cause is that the contrast term returns zero** — it needs site groups of at least three and the grouping or the sign of what it
-receives is probably wrong — **but it has not been diagnosed, and until it is, the supervision axis of this experiment is unmeasured.** The
-representation result does not depend on it.
+**What is inert is the ordinary projection under within-site supervision**, and the reason is structural rather than a bug. `ordinary` is
+`f(context)` and never sees `wa, wb`, so within a site its predictions differ only through whatever the context carries — and the contrast term can
+only push differences that already exist. **The structured representation carries the substitution explicitly as `v_b − v_a`, so it is the only one
+of the two that can absorb within-site supervision at all.**
+
+**That is a stronger claim than the one I first wrote**: not that the supervision axis did not move, but that **the ordinary representation has
+no way to use it** — which is exactly the mechanism the structured form was introduced to provide.
 
 ## What it changes
 
