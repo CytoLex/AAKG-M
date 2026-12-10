@@ -90,14 +90,22 @@ def load(a):
     for mm in m:
         p = str(mm).split(":")[0]
         wa.append(AAI.get(p[0], 0)); wb.append(AAI.get(p[-1], 0))
+    main_t = torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor([i6[x] for x in m])]
+    evo_t = sraw["side"].float()[torch.as_tensor([isd[x] for x in m])]
+    # the three caches do not always agree on the row count for a variant list; take the common prefix rather than
+    # letting one block's gram come out a row short and abort the solve
+    n = min(main_t.shape[0], evo_t.shape[0], len(m))
+    if n < 150:
+        return None
+    main_t, evo_t, m = main_t[:n], evo_t[:n], m[:n]
     return {"assay": a, "mut": m,
-            "main": torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor([i6[x] for x in m])],
-            "evo": sraw["side"].float()[torch.as_tensor([isd[x] for x in m])],
-            "ctx": torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor([i6[x] for x in m])][:, :1024],
-            "wa": torch.tensor(wa, dtype=torch.long), "wb": torch.tensor(wb, dtype=torch.long),
+            "main": main_t,
+            "evo": evo_t,
+            "ctx": main_t[:, :1024],
+            "wa": torch.tensor(wa[:n], dtype=torch.long), "wb": torch.tensor(wb[:n], dtype=torch.long),
             "pos": np.asarray(fp["positions"], np.int64)[[i6[x] for x in m]],
-            "y": torch.tensor(((y[keep] - y[keep].mean()) / (y[keep].std() + 1e-12)).tolist(), dtype=torch.float32),
-            "fold": np.asarray(e["fold_random_5"], np.int64)[keep]}
+            "y": torch.tensor(((y[keep][:n] - y[keep][:n].mean()) / (y[keep][:n].std() + 1e-12)).tolist(), dtype=torch.float32),
+            "fold": np.asarray(e["fold_random_5"], np.int64)[keep][:n]}
 
 
 def rank_loss(pred, tgt, m=128):
