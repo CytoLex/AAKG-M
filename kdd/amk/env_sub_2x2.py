@@ -54,10 +54,19 @@ class EnvSub(nn.Module):
         super().__init__()
         self.qw = nn.Linear(d_in, d_out)
         self.v = nn.Parameter(torch.randn(len(AA), d_out) * 0.1)
+        # the control: a fixed permutation of the amino-acid identity. Every parameter stays, the structure stays, and the
+        # correspondence between an amino acid and its response vector is destroyed.
+        if os.environ.get("AAKG_PERMAA") == "1":
+            g = torch.Generator().manual_seed(1234)
+            self.register_buffer("perm", torch.randperm(len(AA), generator=g), persistent=False)
+        else:
+            self.perm = None
         self.a_i = None
 
     def forward(self, ctx, wa, wb):
         q = torch.sigmoid(self.qw(ctx))
+        if self.perm is not None:
+            wa, wb = self.perm[wa], self.perm[wb]
         return q * (self.v[wb] - self.v[wa])
 
 
@@ -199,7 +208,7 @@ def main():
     data = [(a, d) for a, d in data if d is not None]
     print(f"  usable {len(data)}", flush=True)
     d_in = data[0][1]["ctx"].shape[1]
-    rows = []
+    rows, sel_rows = [], []
     for rep in ("ordinary", "envsub"):
         for sup in ("query", "query+contrast"):
             torch.manual_seed(7)
@@ -256,8 +265,16 @@ def main():
                         r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
                         if np.isfinite(r):
                             rows.append({"assay": a, "sch": sch, "rep": rep, "sup": sup, "r": float(r)})
+                            if sch == "fold_random_5" and f == 0:
+                                pv = pred.detach().cpu().numpy(); tv = y[te].detach().cpu().numpy()
+                                for bb in range(0, len(pv), 512):
+                                    sl = slice(bb, bb + 512)
+                                    sel_rows.append({"assay": a, "rep": rep, "sup": sup,
+                                                     "p": pv[sl].tolist(), "t": tv[sl].tolist()})
     df = pd.DataFrame(rows)
     df.to_csv(OUT / f"envsub_{off}.csv", index=False)
+    if sel_rows:
+        pd.DataFrame(sel_rows).to_csv(OUT / f"sel_{off}.csv", index=False)
     print(f"rows {len(df)} | assays {df.assay.nunique() if len(df) else 0}", flush=True)
     for (rep, sup), g in df.groupby(["rep", "sup"]):
         per = g.groupby("assay")["r"].mean()
