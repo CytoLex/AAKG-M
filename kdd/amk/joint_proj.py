@@ -149,6 +149,16 @@ def main():
                     projs["random"] = torch.randn(P.shape, generator=g0, dtype=torch.float32, device=DEV)
                     # the PCA control, computed once per assay on the CPU: pca_lowrank on a CUDA tensor of this width returned
                     # tensors on inconsistent devices and took down every assay that had a projection file
+                    # rank-one direction of the projection itself: the closest available stand-in for a scalar head
+                    try:
+                        pn_ = P.detach().cpu().numpy().astype(np.float64)
+                        pn_ = pn_ - pn_.mean(0, keepdims=True)
+                        _, _, pvt = np.linalg.svd(pn_, full_matrices=False)
+                        dir1 = pvt[0]
+                        projs["proj_pc1"] = torch.from_numpy(
+                            ((pn_ @ dir1)[:, None]).astype(np.float32)).to(DEV)
+                    except Exception:
+                        pass
                     try:
                         xn = blk["seq"].detach().cpu().numpy()
                         xn = xn - xn.mean(0, keepdims=True)
