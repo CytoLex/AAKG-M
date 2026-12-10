@@ -114,7 +114,8 @@ def main():
             s = z.sum(1) / (z.shape[1] ** 0.5)
             o = rng.permutation(len(s))
             half = len(s) // 2
-            i, j = torch.as_tensor(o[:half]), torch.as_tensor(o[half:])
+            # both halves must be the same length or the difference below is not elementwise
+            i, j = torch.as_tensor(o[:half]), torch.as_tensor(o[half:2 * half])
             dy = y[i] - y[j]
             k = dy.abs() > 1e-9
             if not bool(k.any()):
