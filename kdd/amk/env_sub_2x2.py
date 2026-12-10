@@ -135,6 +135,30 @@ def contrast_loss(pred, tgt, pos):
     return tot / n if n else pred.sum() * 0.0
 
 
+BUDGET = int(os.environ.get("AAKG_BUDGET", "0"))       # 0 keeps every training label
+SITES = int(os.environ.get("AAKG_SITES", "0"))         # 0 keeps every position
+_RNG = np.random.default_rng(11)
+
+
+def subsample(tr, pos, budget, sites):
+    """Nested support subsample, optionally capped to a number of positions.
+
+    budget caps the labels and sites caps the distinct positions they come from, so the two effects can be separated:
+    a small budget over many positions is a different experiment from the same budget over few.
+    """
+    if budget <= 0 and sites <= 0:
+        return tr
+    idx = tr.numpy()
+    if sites > 0:
+        uniq = np.unique(pos[idx])
+        if len(uniq) > sites:
+            keep_sites = _RNG.choice(uniq, size=sites, replace=False)
+            idx = idx[np.isin(pos[idx], keep_sites)]
+    if budget > 0 and len(idx) > budget:
+        idx = _RNG.choice(idx, size=budget, replace=False)
+    return torch.as_tensor(np.sort(idx))
+
+
 def solve(z_s, z_q, blocks, ys, lam):
     # `blocks` is a list of (support gram, query gram) pairs, one per base block. Passing two such pairs positionally
     # made the support gram of one block pair with the support gram of the next, which is what the size check caught.
@@ -221,6 +245,7 @@ def main():
                 for sch, fold in d["schemes"].items():
                     for f in range(5):
                         tr = torch.as_tensor(np.where(fold != f)[0]); te = torch.as_tensor(np.where(fold == f)[0])
+                        tr = subsample(tr, d["pos"], BUDGET, SITES)
                         if len(tr) < 60 or len(te) < 20: continue
                         bs = []
                         for b in (M, E):
