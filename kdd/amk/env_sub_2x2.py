@@ -91,7 +91,8 @@ def load(a):
     y = np.asarray(e["DMS_score"], float)
     i6 = {str(m): i for i, m in enumerate(fp["mutants"])}
     isd = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
-    keep = np.array([i for i, m in enumerate(mut) if m in i6 and m in isd])
+    s2i = {m: i for i, m in enumerate(np.asarray(s2["mutant"]).astype(str))}
+    keep = np.array([i for i, m in enumerate(mut) if m in i6 and m in isd and m in s2i])
     if len(keep) < 150:
         return None
     m = mut[keep]
@@ -101,15 +102,17 @@ def load(a):
         wa.append(AAI.get(p[0], 0)); wb.append(AAI.get(p[-1], 0))
     main_t = torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor([i6[x] for x in m])]
     evo_t = sraw["side"].float()[torch.as_tensor([isd[x] for x in m])]
+    seq_t = torch.from_numpy(np.asarray(s2["emb"], np.float32))[torch.as_tensor([s2i[x] for x in m])]
     # the three caches do not always agree on the row count for a variant list; take the common prefix rather than
     # letting one block's gram come out a row short and abort the solve
-    n = min(main_t.shape[0], evo_t.shape[0], len(m))
+    n = min(main_t.shape[0], evo_t.shape[0], seq_t.shape[0], len(m))
     if n < 150:
         return None
-    main_t, evo_t, m = main_t[:n], evo_t[:n], m[:n]
+    main_t, evo_t, seq_t, m = main_t[:n], evo_t[:n], seq_t[:n], m[:n]
     return {"assay": a, "mut": m,
             "main": main_t,
             "evo": evo_t,
+            "seq": seq_t,
             "ctx": main_t[:, :1024],
             "wa": torch.tensor(wa[:n], dtype=torch.long), "wb": torch.tensor(wb[:n], dtype=torch.long),
             "pos": np.asarray(fp["positions"], np.int64)[[i6[x] for x in m]],
@@ -174,7 +177,7 @@ def solve(z_s, z_q, blocks, ys, lam):
     parts = [(bb[0], bb[1]) for bb in blocks]
     za, zq = std_t(z_s, z_q)
     parts.append((gauss(za, za, z_s.shape[1]) * ETA, gauss(zq, za, z_s.shape[1]) * ETA))
-    den = 2 + ETA
+    den = len(blocks) + ETA
     sizes = [tuple(p[0].shape) for p in parts]
     if len({s_[0] for s_ in sizes}) != 1:
         raise RuntimeError(f"block sizes differ: {sizes} | support {tuple(z_s.shape)} query {tuple(z_q.shape)}")
@@ -228,7 +231,7 @@ def main():
                     if len(si) < 60 or len(qi) < 60: continue
                     z = net(ctx, wa, wb)
                     bs = []
-                    for key in ("main", "evo"):
+                    for key in ("main", "evo", "seq"):
                         b = d[key].to(DEV); aa_, bb_ = std_t(b[si], b[qi])
                         bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
                     pred = solve(z[si], z[qi], bs, y[si], LAM)
@@ -248,7 +251,7 @@ def main():
                 d = load(a)
                 if d is None: continue
                 ctx, y, wa, wb = d["ctx"].to(DEV), d["y"].to(DEV), d["wa"].to(DEV), d["wb"].to(DEV)
-                M, E = d["main"].to(DEV), d["evo"].to(DEV)
+                M, E, S = d["main"].to(DEV), d["evo"].to(DEV), d["seq"].to(DEV)
                 with torch.no_grad():
                     z = net(ctx, wa, wb)
                 for sch, fold in d["schemes"].items():
