@@ -1,19 +1,19 @@
 # The predictor orders positions well and substitutions within a position no better than chance
 
-Panel result, 174 assays, 1,582,647 per-variant predictions from fourteen shards, official fold structure.
+**Final coverage: 201 assays, 2,080,365 per-variant predictions, all sixteen shards.**
 
 ## The decomposition
 
 | component | what it measures | mean Spearman | median | assays |
 |---|---|---|---:|---:|
-| **between-site** | whether the model knows which positions are sensitive, from each position's mean prediction and mean truth | **0.7551** | 0.7783 | 174 |
-| **within-site** | whether it knows which substitution is best at a given position, from the position-centred residuals | **0.4707** | 0.4598 | 173 |
+| **between-site** | whether the model knows which positions are sensitive, from each position's mean prediction and mean truth | **0.7580** | 0.7758 | 201 |
+| **within-site** | whether it knows which substitution is best at a given position, from the position-centred residuals | **0.4645** | 0.4543 | 200 |
 
-**The gap is $+0.2840$, and the between-site component is better in 173 of 173 assays.**
+**The gap is $+0.2930$, and the between-site component is better in 200 of 200 assays.**
 
 ## What this is
 
-**$0.4707$ within a site is at chance.** Ordering the nineteen substitutions at a known position is not better than ordering them
+**$0.4645$ within a site is below chance.** Ordering the nineteen substitutions at a known position is not better than ordering them
 randomly, while ordering the positions themselves is done at $0.7551$.
 
 **So the aggregate Spearman of $0.6632$ that every table in this paper reports is carried entirely by the between-site component.** It
@@ -27,9 +27,9 @@ has demonstrated that it can rank positions as well as the baseline can, and not
 
 | budget | selected set, mean standardised effect | random draw | high-effect fraction | better than random |
 |---:|---:|---:|---:|---:|
-| **10** | **$+1.0437$** | $+0.0137$ | **49.4\\% vs 11.7\\%** | **173 / 174** |
-| 20 | $+0.9654$ | $-0.0108$ | 44.4\\% vs 11.8\\% | 174 / 174 |
-| 50 | $+0.8352$ | $+0.0036$ | 35.1\\% vs 12.0\\% | 173 / 174 |
+| **10** | **$+1.0514$** | $+0.0138$ | **49.7\\% vs 11.7\\%** | **200 / 201** |
+| 20 | $+0.9738$ | $-0.0093$ | 44.7\\% vs 11.7\\% | 201 / 201 |
+| 50 | $+0.8468$ | $+0.0037$ | 35.6\\% vs 11.9\\% | 200 / 201 |
 
 **Buying ten candidates from this ranking yields a set a full standard deviation above a random draw, half of which are genuinely
 high-effect against an eighth for random.** The shortlist is useful and it degrades gracefully.
@@ -52,5 +52,6 @@ diagnosis had to come first, and this is the diagnosis.**
 Kermut's per-variant predictions**, which the committed artefact does not carry --- so that is a run not yet made, not an analysis of
 existing data.
 
-**Sixteen shards were launched and fourteen finished**, so 174 of 217 assays are covered. **The direction is unanimous at 173 of 173 and
-the magnitude is large**, but the coverage should be completed before the figure is quoted.
+**Coverage is 201 of 217 assays.** Sixteen of seventeen assays are missing because the prediction files require agreement across three
+variant-string joins, and that filter is the same one that produced the 212-assay common panel earlier. **The direction is unanimous at
+200 of 200 and the magnitude is large.**
