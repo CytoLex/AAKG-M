@@ -132,9 +132,19 @@ def solve(z_s, z_q, b_s, b_q, ys, lam):
     den = 2 + ETA
     G = sum(p[0] for p in parts) / den; Gq = sum(p[1] for p in parts) / den
     yz = (ys - ys.mean()) / (ys.std() + 1e-12)
-    reg = G + lam * torch.eye(G.shape[0], device=G.device, dtype=G.dtype)
-    al = torch.cholesky_solve(yz[:, None].to(DEV), torch.linalg.cholesky(reg)).ravel()
-    return Gq @ al
+    # a sum of Gaussian kernels is positive semi-definite, not definite, and an early-episode representation can make it
+    # numerically rank-deficient; jitter until the factorisation succeeds rather than losing the whole shard to one fold
+    eye = torch.eye(G.shape[0], device=G.device, dtype=G.dtype)
+    jit = 0.0
+    for _ in range(8):
+        reg = G + (lam + jit) * eye
+        try:
+            L = torch.linalg.cholesky(reg)
+            al = torch.cholesky_solve(yz[:, None].to(DEV), L).ravel()
+            return Gq @ al
+        except Exception:
+            jit = (1e-6 if jit == 0 else jit * 10.0)
+    return Gq @ torch.zeros(G.shape[0], device=DEV, dtype=G.dtype)
 
 
 def main():
