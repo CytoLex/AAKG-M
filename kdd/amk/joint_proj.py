@@ -177,6 +177,11 @@ def main():
                     te = np.where(fold == f)[0]
                     if len(tr) < 60 or len(te) < 20:
                         continue
+                    TRUNC = float(__import__("os").environ.get("AAKG_TRUNC", "0"))
+                    if TRUNC and 0 < TRUNC < 1:
+                        rng_t = np.random.default_rng(99)
+                        n_keep = max(60, int(len(tr) * TRUNC))
+                        tr = np.sort(rng_t.choice(tr, size=min(n_keep, len(tr)), replace=False))
                     tri, tei = torch.as_tensor(tr), torch.as_tensor(te)
                     gb, gqb = base_kernel(blk, names_used, tri, tei)
                     # site ids for the same assay, so the projection can be centred within a site
