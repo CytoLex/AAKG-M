@@ -218,9 +218,14 @@ def main():
                                     rows.append({"assay": assay, "scheme": scheme, "fold": f,
                                                  "cfg": f"{vtag}_eta{eta}", "r": float(r)})
                                     if __import__("os").environ.get("AAKG_SAVE_PRED") and vtag == "trained" and eta == 0.01:
-                                        prow.append({"assay": assay, "scheme": scheme, "fold": f,
-                                                     "mutant": mut[te], "pred": pred, "true": y[te],
-                                                     "pos": pos_all[te]})
+                                        # one row per variant, not one row holding a whole fold: appending the arrays
+                                        # produced a frame whose every row was a list, which the downstream analysis read
+                                        # as a single observation per fold
+                                        _m, _y, _p = mut[te], y[te], pos_all[te]
+                                        for _k in range(len(pred)):
+                                            prow.append({"assay": assay, "scheme": scheme, "fold": f,
+                                                         "mutant": _m[_k], "pred": float(pred[_k]),
+                                                         "true": float(_y[_k]), "pos": int(_p[_k])})
         except Exception as e:
             import traceback
             if not globals().get("_shown"):
