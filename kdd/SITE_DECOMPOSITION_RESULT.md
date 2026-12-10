@@ -47,3 +47,27 @@ that it is unlikely to invert, but the panel figure is not computed.**
 
 **Section 6, beside the category spread**, as the mechanism underneath it: the aggregate is not a deployment specification because it
 averages a capability the model has ($0.72$) with one it does not ($0.49$), and a practitioner buying a ranking is buying the second.
+
+
+## The shortlist analysis, same coverage and same caveat
+
+At a fixed experimental budget, measured on the same fourteen assays:
+
+| budget | selected set, mean standardised effect | random set | high-effect fraction |
+|---:|---:|---:|---:|
+| **10** | **$+1.0333$** | $-0.0145$ | **52.1\% vs 13.3\%** |
+| 20 | $+0.9353$ | $-0.0481$ | 46.6\% vs 13.4\% |
+| 50 | $+0.7760$ | $-0.0004$ | 35.5\% vs 14.4\% |
+
+**The shortlist is useful, and it degrades gracefully with budget**: at ten candidates the selected mean effect is a full standard
+deviation above random and half of them are high-effect, against a thirteenth for a random draw. **Better than random in 14 of 14 assays
+at every budget.**
+
+## The comparison the review actually asked for cannot be made from what is saved
+
+**The paper's shortlist analysis is against a random ordering.** The review wanted the same numbers against Kermut and against the
+alternative predictors, at the same budget.
+
+**That needs their per-variant predictions**, and the committed artefact only carries per-assay Spearman. **Kermut's released
+out-of-fold predictions would have to be joined in**, and they are not in the saved prediction files. **So the comparison is a run that has
+not been made, not an analysis of data that exists** --- and it should not be described as done.
