@@ -29,6 +29,7 @@ R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-25310854
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
 POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
+SITE2 = R / "cytolex-aakg-s-1030-v1" / "emb650_site217"
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 OUT = Path(os.environ.get("AAKG_OUT", "/tmp"))
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
@@ -87,6 +88,7 @@ def load(a):
     fp = torch.load(SITE / a / "features.pt", map_location="cpu", weights_only=False)
     sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
     e = np.load(POOLED / f"{a}.npz", allow_pickle=True)
+    s2 = np.load(SITE2 / f"{a}.npz", allow_pickle=True)
     mut = np.asarray(e["mutant"]).astype(str)
     y = np.asarray(e["DMS_score"], float)
     i6 = {str(m): i for i, m in enumerate(fp["mutants"])}
