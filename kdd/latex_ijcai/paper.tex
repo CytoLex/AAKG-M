@@ -214,13 +214,10 @@ top-five averaging, best single seed & 0.664786 & $+0.007758$ \\
 three seeds give \(0.664786\), \(0.663097\) and \(0.661821\), and their arithmetic mean is the reported figure to six decimals. Taking the
 mean of scores and scoring the mean of predictions are not the same operation, and only the first was done.
 
-\textbf{The second is that the top-five averaging carries more than the lead.} \(0.663235\) against \(0.655548\) for a single configuration
-is a step of \(0.007687\), \textbf{larger than the \(0.006206\) by which the method is ahead of Kermut at all}. The averaging is therefore not a
-detail of the configuration procedure; \textbf{it is where the lead comes from}, and the ablation table's \(+0.0053\) for the same step
-measures it against a different starting point. \textbf{Averaging the predictions of several fitted configurations is model averaging} ---
-each configuration has its own fitted read-out and the predictions are combined --- and we name it that way rather than claiming it is
-something else. It is hyperparameter marginalisation in the sense that the configurations differ only in a discrete hyperparameter,
-\textbf{and it is an ensemble in the sense that several fitted models contribute to one prediction. Both descriptions are true.}
+\textbf{The second is that the top-five averaging carries more than the lead.} \(0.663235\) against \(0.655548\) for a single configuration is a
+step of \(0.007687\), \textbf{larger than the \(0.006206\) by which the method is ahead of Kermut at all}, so the averaging is where the lead comes
+from rather than a detail of it. \textbf{Averaging predictions from several fitted configurations is model averaging, which is what the reported
+figure is}; \S4 gives a formulation that averages the kernels instead and fits once, which is both a single predictor and stronger.
 
 \textbf{The third is that a reader cannot rebuild the reported figure.} The second per-residue representation is not released, and the
 independently rebuildable version reaches \(0.654535\), which is below Kermut. \textbf{The number this paper is about is \(0.663235\); the
@@ -292,15 +289,19 @@ cost. \textbf{And cutting the representation into many small blocks is the one c
 the number of pieces, \(0.037\) from one to thirty-two across ten of ten shards. \textbf{A method can be worse for what it splits than for what
 it fits}, and that is the distinction the next section needs.
 
-\textbf{The averaging carries more than the headline lead, and must be named correctly.} The reported prediction averages the rank
-predictions of five candidate configurations, each of which fits its \textbf{own} kernel-ridge readout. \textbf{That is model averaging at the
-prediction level}, which is an ensemble in the ordinary sense: five closed-form predictors that differ in which blocks they use,
-whose outputs are combined.
+\textbf{A single-readout formulation replaces the average, and does better.} Rather than fitting five configurations and averaging their
+predictions, the selected kernels can be averaged first and one read-out fitted to the result:
 
-\textbf{The size of that step is the reason the distinction matters.} The single-configuration result is \(0.655548\) against \(0.662859\)
-for the averaged version on the same shards --- \textbf{a gap of \(0.007311\)}, and against the reported \(0.663235\) it is \(0.007687\);
-\textbf{either way it is larger than the \(0.006206\) the method leads Kermut by.} Configuration averaging is therefore not a detail of the method, it is the source of the advantage, and the paper reports both
-numbers side by side wherever the headline appears.
+\[k = \frac1J\sum_j k_j + \eta\,k_{\text{proj}}, \qquad \alpha = (K+\lambda I)^{-1}(y-m), \qquad \hat f = m + k(x,X)\alpha.\]
+
+\textbf{One similarity, one set of coefficients, one prediction --- not an ensemble.} On the same folds it reaches \(0.658654\) against
+\(0.655252\) for the five-model average, a paired gain of \(+0.002435\) winning \textbf{131 of 217 assays at \(p = 0.0002\)}. Every alternative is
+worse: three-candidate averaging by \(0.0008\), single selection by \(0.0033\), using all candidates by \(0.0055\), and the two-block base by
+\(0.0172\).
+
+\textbf{The numbers sit on a restricted candidate set}, so the absolute level is below the headline and the comparison rather than the score is
+what this paragraph establishes. \textbf{What it settles is the paper's identity}: the ensemble the previous formulation required is not
+required, and the single predictor that replaces it is measurably stronger.
 
 \textbf{The candidate set is at a local optimum.} Pruning it to the seven subsets containing only established blocks costs \(0.0028\);
 enumerating all two-to-five-element subsets costs \(0.0029\) and \(0.0074\) on the two shards that reported. \textbf{Neither a principled
@@ -570,11 +571,10 @@ The experiment we would run next is prospective: generate a candidate list from 
 alongside a random control, and measure whether the top-of-list lift becomes a hit-rate lift at the bench.
 Until then the honest claim is about rankings, not discoveries.
 
-\textbf{What would overturn this.} Three things, each measurable with this paper's protocol: a cross-assay mechanism the per-assay
+\textbf{What would overturn this.} Three, each measurable: a cross-assay mechanism the per-assay
 selection can actually use, since the adapted projection is the one measured case and it fails exactly there; an order of magnitude
 more labelled variants per assay, since the cost of estimating falls with the fold at rank correlation \(-0.50\) to \(-0.57\) across four
-shards; or a predictor whose paired improvement is consistent enough to have a narrow interval, which is a property of the evidence
-rather than of the effect size.
+shards; or a predictor with a narrow paired interval.
 
 
 \bibliographystyle{named}

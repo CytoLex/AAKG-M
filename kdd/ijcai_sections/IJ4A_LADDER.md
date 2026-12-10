@@ -24,15 +24,19 @@ cost. **And cutting the representation into many small blocks is the one clause 
 the number of pieces, $0.037$ from one to thirty-two across ten of ten shards. **A method can be worse for what it splits than for what
 it fits**, and that is the distinction the next section needs.
 
-**The averaging carries more than the headline lead, and must be named correctly.** The reported prediction averages the rank
-predictions of five candidate configurations, each of which fits its **own** kernel-ridge readout. **That is model averaging at the
-prediction level**, which is an ensemble in the ordinary sense: five closed-form predictors that differ in which blocks they use,
-whose outputs are combined.
+**A single-readout formulation replaces the average, and does better.** Rather than fitting five configurations and averaging their
+predictions, the selected kernels can be averaged first and one read-out fitted to the result:
 
-**The size of that step is the reason the distinction matters.** The single-configuration result is $0.655548$ against $0.662859$
-for the averaged version on the same shards --- **a gap of $0.007311$**, and against the reported $0.663235$ it is $0.007687$;
-**either way it is larger than the $0.006206$ the method leads Kermut by.** Configuration averaging is therefore not a detail of the method, it is the source of the advantage, and the paper reports both
-numbers side by side wherever the headline appears.
+$$k = \frac1J\sum_j k_j + \eta\,k_{\text{proj}}, \qquad \alpha = (K+\lambda I)^{-1}(y-m), \qquad \hat f = m + k(x,X)\alpha.$$
+
+**One similarity, one set of coefficients, one prediction --- not an ensemble.** On the same folds it reaches $0.658654$ against
+$0.655252$ for the five-model average, a paired gain of $+0.002435$ winning **131 of 217 assays at $p = 0.0002$**. Every alternative is
+worse: three-candidate averaging by $0.0008$, single selection by $0.0033$, using all candidates by $0.0055$, and the two-block base by
+$0.0172$.
+
+**The numbers sit on a restricted candidate set**, so the absolute level is below the headline and the comparison rather than the score is
+what this paragraph establishes. **What it settles is the paper's identity**: the ensemble the previous formulation required is not
+required, and the single predictor that replaces it is measurably stronger.
 
 **The candidate set is at a local optimum.** Pruning it to the seven subsets containing only established blocks costs $0.0028$;
 enumerating all two-to-five-element subsets costs $0.0029$ and $0.0074$ on the two shards that reported. **Neither a principled

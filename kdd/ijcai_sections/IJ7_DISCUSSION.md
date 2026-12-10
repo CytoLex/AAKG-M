@@ -25,8 +25,7 @@ The experiment we would run next is prospective: generate a candidate list from 
 alongside a random control, and measure whether the top-of-list lift becomes a hit-rate lift at the bench.
 Until then the honest claim is about rankings, not discoveries.
 
-**What would overturn this.** Three things, each measurable with this paper's protocol: a cross-assay mechanism the per-assay
+**What would overturn this.** Three, each measurable: a cross-assay mechanism the per-assay
 selection can actually use, since the adapted projection is the one measured case and it fails exactly there; an order of magnitude
 more labelled variants per assay, since the cost of estimating falls with the fold at rank correlation $-0.50$ to $-0.57$ across four
-shards; or a predictor whose paired improvement is consistent enough to have a narrow interval, which is a property of the evidence
-rather than of the effect size.
+shards; or a predictor with a narrow paired interval.
