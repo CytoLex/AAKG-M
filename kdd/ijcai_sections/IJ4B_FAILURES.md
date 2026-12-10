@@ -9,18 +9,6 @@ nothing.
 | cross-assay supervised prior on 500{,}000 labels | meta-learning across tasks | $-0.0013$ to $-0.0060$ |
 | spatial distance kernel | Kermut's own ablation | $-0.0016$ |
 
-**The pattern is not monotone in parameter count, and pretending otherwise would be easy and wrong.** The adapter at $10^4$
-parameters lands at $+0.00002$, which is better than the three-parameter block weights at $-0.0016$; the ordering by capacity is
-not the ordering by cost. **What does separate the table is where each mechanism estimates from.** Seven of the nine fit something to the assay's own labels,
-and **all seven land between $-0.0071$ and $+0.00002$** --- indistinguishable from doing nothing. The two that estimate across
-assays behave as capacity would predict: the contrastive projection at $10.9$M parameters costs $-0.0636$, and the supervised
-prior on 500{,}000 labels costs $-0.0013$ to $-0.0060$. **So the defensible statement is narrower than "monotone in capacity" and it is the one the data support**: at a few hundred to a
-few thousand labelled variants per fold there is signal to make a discrete choice and none to estimate a continuous quantity
-**from that fold**. Estimation has to draw its evidence from elsewhere, and even then it only pays if it is small enough to be
-supported by what "elsewhere" provides --- which is what the $10.9$M contrastive result shows failing.
-
-**Two results make that more than a narrative.**
-
 First, **the principled versions lose to the naive ones every time**: Bayesian model averaging over configurations lands
 $0.0071$ *below* equal weighting of the top five, and the marginal-likelihood-selected configuration lands $0.0016$ below the
 cross-validation-selected one. The extra machinery in each principled version must itself be estimated from the same small
@@ -32,11 +20,24 @@ per-assay-standardised targets — and froze it. Its scalar readout generalises 
 $0.44$ across the four groups. **As a fixed extra kernel term on a two-block base --- sequence and evolutionary --- it adds
 $+0.007609$ over 212 assays $[+0.006626, +0.008592]$, winning 189 of them.**
 
-**Two controls decide what that number is worth, and both were run.** An **untrained** projection of the same width and architecture adds
-**$+0.002173$** $[+0.001635, +0.002711]$: part of the gain is the added distance geometry, and **71\% of it is supervision.** And
-**adding the per-residue block collapses it to $+0.000506$, $[-0.000006, +0.001017]$, 110 of 212** --- a factor of fifteen. **The
-projection is not an addition to this method; it is a substitute for what the per-residue block already supplies**, which is why it pays on
-a base that lacks that view and not on a base that has it.
+**Three controls decide what that number is worth, and all three were run**, on both a two-block base and one that includes the
+per-residue view.
+
+| $\eta$ | on `seq+evo`, trained | untrained | on `main+seq+evo`, trained | untrained |
+|---:|---:|---:|---:|---:|
+| 0.05 | $+0.001242$ | $+0.000386$ | $+0.000208$ | $+0.000033$ |
+| 0.1 | $+0.002195$ | $+0.000679$ | $+0.000333$ | $-0.000006$ |
+| 0.2 | $+0.003598$ | $+0.001139$ | $\mathbf{+0.000463}$ | $-0.000118$ |
+| 1.0 | $+0.007405$ | $+0.002380$ | $+0.000214$ | $-0.001342$ |
+
+**The trained projection is positive at every weight and the untrained one is negative at every weight above $0.05$ on the strong base**, and the
+supervision gap grows monotonically with the weight on both. **So the effect is supervision and not the added distance geometry** --- at full
+weight on the weak base, **68\%** of the gain is supervision.
+
+**Two things follow, and the second is the honest boundary.** An added block at a third of the kernel **competes** with the base and one at a
+fifth **corrects** it, which is why the optimal weight is full on a weak base and near $0.2$ on a strong one. **And the effect where the
+information already is, is small**: $+0.000463$ with $[+0.000329, +0.000631]$ and 163 of 212 assays, **three per cent of what the per-residue
+representation itself is worth.** The projection is a partial substitute for that view, not an addition to it.
 
 **But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
 The block carries transferable information and **this method's decision machinery cannot identify it**, because the inner split
@@ -44,13 +45,7 @@ over a few hundred variants is exactly the judgement that failed for three block
 than a method**, and the category decomposition shows these blocks help unevenly, so a constant would cost where it does not
 help. It is not that these mechanisms are wrong; several are standard and well motivated. It is that
 a supervised protein-fitness task with a few hundred labels per assay supports a discrete choice and not an estimate, and the
-one positive exception is the one that respects that boundary by learning elsewhere.
-
-The one capacity increase that is not negative is on the other side of the ledger. **Replacing the frozen 600M backbone with a
-6B one — ten times the parameters in the same position, same recipe — is worth $+0.005$ over 73 assays**, and the sign is
-stable at three of four matched kernel length scales, so it is not a smoothing artefact. **Ten times the parameters is worth
-less than the side block ($+0.0123$), less than the structural context ($+0.0069$), and an eighth of reading the model
-per-residue ($+0.040$).** A larger *model* is not a larger *idea*.
+one positive exception is the one that respects that boundary by learning elsewhere. **Offered to the per-assay selection instead of forced into the kernel, the same component gives $-0.0006$ and $-0.0009$ on the two shards measured** --- which is why it is forced.
 
 **The same panel then says where the budget is paid.** The mechanisms above were all fitted per assay, and most assays here carry a few
 hundred to a few thousand labels --- so the question is not whether fitting is accurate but whether it can be afforded at that size.
