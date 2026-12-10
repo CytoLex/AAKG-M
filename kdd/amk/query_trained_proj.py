@@ -111,7 +111,7 @@ def episode(d, proj, support_idx, query_idx):
     blocks.append((gauss(za_s, za_s, za.shape[1]) * ETA, gauss(zav_s, za_s, za.shape[1]) * ETA))
     G = sum(b[0] for b in blocks) / (len(blocks) - 1 + ETA)
     Gq = sum(b[1] for b in blocks) / (len(blocks) - 1 + ETA)
-    ys = d["y"][support_idx]
+    ys = d["y"][support_idx].to(DEV)
     yz = (ys - ys.mean()) / (ys.std() + 1e-12)
     reg = G + LAM * torch.eye(G.shape[0], device=G.device, dtype=G.dtype)
     al = torch.cholesky_solve(yz[:, None], torch.linalg.cholesky(reg)).ravel()
