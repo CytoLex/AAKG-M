@@ -24,19 +24,18 @@ cost. **And cutting the representation into many small blocks is the one clause 
 the number of pieces, $0.037$ from one to thirty-two across ten of ten shards. **A method can be worse for what it splits than for what
 it fits**, and that is the distinction the next section needs.
 
-**A single-readout formulation replaces the average, and does better.** Rather than fitting five configurations and averaging their
-predictions, the selected kernels can be averaged first and one read-out fitted to the result:
+**Averaging the kernels instead of the predictions was tried, and it is worse.** The alternative formulation averages the selected
+kernels and fits one read-out, $k = \frac1J\sum_j k_j + \eta k_{\text{proj}}$ with a single Cholesky solve. **On the full candidate set it
+reaches $0.664684$ against $0.664239$ for the five-model average --- a paired difference of $-0.000475$, winning only 88 of 217 assays at
+$p = 0.0247$.**
 
-$$k = \frac1J\sum_j k_j + \eta\,k_{\text{proj}}, \qquad \alpha = (K+\lambda I)^{-1}(y-m), \qquad \hat f = m + k(x,X)\alpha.$$
+**So the ensemble is not incidental, it is necessary**, and the paper should say so rather than defend it reluctantly. Averaging five
+fitted predictors is measurably better than any single fit over the same information: the kernel average loses by $0.0005$, three-candidate
+averaging by $0.0012$, and fitting one configuration by $0.0067$.
 
-**One similarity, one set of coefficients, one prediction --- not an ensemble.** On the same folds it reaches $0.658654$ against
-$0.655252$ for the five-model average, a paired gain of $+0.002435$ winning **131 of 217 assays at $p = 0.0002$**. Every alternative is
-worse: three-candidate averaging by $0.0008$, single selection by $0.0033$, using all candidates by $0.0055$, and the two-block base by
-$0.0172$.
-
-**The numbers sit on a restricted candidate set**, so the absolute level is below the headline and the comparison rather than the score is
-what this paragraph establishes. **What it settles is the paper's identity**: the ensemble the previous formulation required is not
-required, and the single predictor that replaces it is measurably stronger.
+**A restricted candidate set gave the opposite answer** and nearly put a false claim in this section: on five candidates the kernel average
+led by $+0.0024$ with 131 of 217 won. **The advantage inverted at full width**, which is the reason the comparison has to be run on the
+candidate set the paper actually uses.
 
 **The candidate set is at a local optimum.** Pruning it to the seven subsets containing only established blocks costs $0.0028$;
 enumerating all two-to-five-element subsets costs $0.0029$ and $0.0074$ on the two shards that reported. **Neither a principled

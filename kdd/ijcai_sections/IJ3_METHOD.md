@@ -54,7 +54,8 @@ mean of scores and scoring the mean of predictions are not the same operation, a
 **The second is that the top-five averaging carries more than the lead.** $0.663235$ against $0.655548$ for a single configuration is a
 step of $0.007687$, **larger than the $0.006206$ by which the method is ahead of Kermut at all**, so the averaging is where the lead comes
 from rather than a detail of it. **Averaging predictions from several fitted configurations is model averaging, which is what the reported
-figure is**; \S4 gives a formulation that averages the kernels instead and fits once, which is both a single predictor and stronger.
+figure is**, and \S4 shows that averaging the kernels and fitting once instead is worse --- so the ensemble is necessary rather than
+merely tolerated.
 
 **The third is that a reader cannot rebuild the reported figure.** The second per-residue representation is not released, and the
 independently rebuildable version reaches $0.654535$, which is below Kermut. **The number this paper is about is $0.663235$; the
