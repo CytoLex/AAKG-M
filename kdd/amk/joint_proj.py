@@ -89,6 +89,7 @@ def main():
     mine = names[OFF * N:(OFF + 1) * N]
     print(f"shard {OFF}: {len(mine)} assays | ridge {LAM} | device {DEV}", flush=True)
     rows = []
+    prow = []
     for assay in mine:
         try:
             fp = torch.load(SITE / assay / "features.pt", map_location="cpu", weights_only=False)
@@ -206,6 +207,10 @@ def main():
                                 if np.isfinite(r):
                                     rows.append({"assay": assay, "scheme": scheme, "fold": f,
                                                  "cfg": f"{vtag}_eta{eta}", "r": float(r)})
+                                    if __import__("os").environ.get("AAKG_SAVE_PRED") and vtag == "trained" and eta == 0.01:
+                                        prow.append({"assay": assay, "scheme": scheme, "fold": f,
+                                                     "mutant": mut[te], "pred": pred, "true": y[te],
+                                                     "pos": pos_all[te]})
         except Exception as e:
             import traceback
             if not globals().get("_shown"):
@@ -217,6 +222,9 @@ def main():
             print(f"  {assay}: {type(e).__name__} {str(e)[:70]}", flush=True)
         if DEV == "cuda":
             torch.cuda.empty_cache()
+    if prow:
+        pd.DataFrame(prow).to_csv(OUT / f"pred_{OFF}.csv", index=False)
+        print(f"predictions saved: {len(prow)} rows", flush=True)
     df = pd.DataFrame(rows)
     if len(df):
         df.to_csv(OUT / f"jointproj_{OFF}.csv", index=False)
