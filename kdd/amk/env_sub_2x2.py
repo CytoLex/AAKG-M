@@ -275,7 +275,8 @@ def main():
                                 for bb in range(0, len(pv), 512):
                                     sl = slice(bb, bb + 512)
                                     sel_rows.append({"assay": a, "rep": rep, "sup": sup,
-                                                     "p": pv[sl].tolist(), "t": tv[sl].tolist()})
+                                                     "p": pv[sl].tolist(), "t": tv[sl].tolist(),
+                                                     "pos": d["pos"][te.numpy()][sl].tolist()})
     df = pd.DataFrame(rows)
     df.to_csv(OUT / f"envsub_{off}.csv", index=False)
     if sel_rows:
