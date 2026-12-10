@@ -1,0 +1,214 @@
+"""Does an environment-conditioned substitution structure beat an ordinary projection, and does it need its own supervision?
+
+The scalar-prior result says the 512-dimension projection is decoration: a one-dimensional kernel on its mean does as well. That leaves exactly one
+question that could make this component a geometry rather than a prior, and this is its 2x2.
+
+  representation   ordinary linear projection of the mutation       vs   environment x substitution
+  supervision      query ranking loss on unseen sites               vs   query loss + a within-site contrastive term
+
+The structured representation is
+
+    u(i, a->b) = q(t_i) . (v_b - v_a)          q(t_i) = sigmoid(W t_i)
+
+with t_i the frozen site context, v the amino-acid response vectors and q a per-coordinate modulation, so the effect of a substitution depends on
+where it happens and the module is exactly zero when a substitution does not happen. The contrastive term compares predicted differences between
+two substitutions at one site against the observed difference, which is invariant to any shift applied to all of a site's labels.
+
+Usage: python3 env_sub_2x2.py <offset> <count> [epochs]
+"""
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+
+R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
+SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
+SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
+POOLED = R / "cytolex-aakg-s-1030-v1" / "emb650_full2"
+REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
+OUT = Path(os.environ.get("AAKG_OUT", "/tmp"))
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
+LAM = 0.3
+ETA = 0.2
+DIM = int(os.environ.get("AAKG_DIM", "256"))
+AA = "ACDEFGHIKLMNPQRSTVWY"
+AAI = {c: i for i, c in enumerate(AA)}
+
+
+class Ordinary(nn.Module):
+    def __init__(self, d_in, d_out):
+        super().__init__()
+        self.f = nn.Sequential(nn.Linear(d_in, 512), nn.GELU(), nn.Linear(512, d_out))
+
+    def forward(self, ctx, wa, wb):
+        # context is the only input: ordinary projections are the comparison, so no explicit substitution term
+        return self.f(ctx)
+
+
+class EnvSub(nn.Module):
+    def __init__(self, d_in, d_out):
+        super().__init__()
+        self.qw = nn.Linear(d_in, d_out)
+        self.v = nn.Parameter(torch.randn(len(AA), d_out) * 0.1)
+        self.a_i = None
+
+    def forward(self, ctx, wa, wb):
+        q = torch.sigmoid(self.qw(ctx))
+        return q * (self.v[wb] - self.v[wa])
+
+
+def gauss(a, b, ls):
+    d = (a.square().sum(1)[:, None] + b.square().sum(1)[None, :] - 2 * a @ b.T).clamp_min(0)
+    return torch.exp(-0.5 * d / ls)
+
+
+def std_t(tr, ev):
+    c, s = tr.mean(0), tr.std(0, unbiased=False)
+    ok = s > 1e-8
+    sd = torch.where(ok, s, torch.ones_like(s))
+    return (torch.where(ok, (tr - c) / sd, torch.zeros_like(tr)),
+            torch.where(ok, (ev - c) / sd, torch.zeros_like(ev)))
+
+
+def load(a):
+    fp = torch.load(SITE / a / "features.pt", map_location="cpu", weights_only=False)
+    sraw = torch.load(SIDE / f"{a}.pt", map_location="cpu", weights_only=False)
+    e = np.load(POOLED / f"{a}.npz", allow_pickle=True)
+    mut = np.asarray(e["mutant"]).astype(str)
+    y = np.asarray(e["DMS_score"], float)
+    i6 = {str(m): i for i, m in enumerate(fp["mutants"])}
+    isd = {m: i for i, m in enumerate(np.asarray(sraw["mutants"]).astype(str))}
+    keep = np.array([i for i, m in enumerate(mut) if m in i6 and m in isd])
+    if len(keep) < 150:
+        return None
+    m = mut[keep]
+    seq_ctx, wa, wb = [], [], []
+    for mm in m:
+        p = str(mm).split(":")[0]
+        wa.append(AAI.get(p[0], 0)); wb.append(AAI.get(p[-1], 0))
+    return {"assay": a, "mut": m,
+            "main": torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor([i6[x] for x in m])],
+            "evo": sraw["side"].float()[torch.as_tensor([isd[x] for x in m])],
+            "ctx": torch.from_numpy(np.asarray(fp["features"], np.float32))[torch.as_tensor([i6[x] for x in m])][:, :1024],
+            "wa": torch.tensor(wa, dtype=torch.long), "wb": torch.tensor(wb, dtype=torch.long),
+            "pos": np.asarray(fp["positions"], np.int64)[[i6[x] for x in m]],
+            "y": torch.tensor(((y[keep] - y[keep].mean()) / (y[keep].std() + 1e-12)).tolist(), dtype=torch.float32),
+            "fold": np.asarray(e["fold_random_5"], np.int64)[keep]}
+
+
+def rank_loss(pred, tgt, m=128):
+    n = pred.shape[0]
+    if n < 8: return pred.sum() * 0.0
+    tot, seen = 0.0, 0
+    for _ in range(3):
+        i = torch.randint(0, n, (m,), device=pred.device); j = torch.randint(0, n, (m,), device=pred.device)
+        dy = tgt[i] - tgt[j]; k = dy.abs() > 1e-9
+        if bool(k.any()):
+            tot = tot + torch.nn.functional.softplus(-(pred[i] - pred[j])[k] * dy[k].sign()).mean(); seen += 1
+    return tot / seen if seen else pred.sum() * 0.0
+
+
+def contrast_loss(pred, tgt, pos):
+    """Within-site differences only: any constant added to a site's labels cancels, so this supervises the substitution and not the site."""
+    tot, n = 0.0, 0
+    for p in np.unique(pos):
+        idx = torch.as_tensor(np.where(pos == p)[0], device=pred.device)
+        if len(idx) < 3: continue
+        dp = pred[idx][:, None] - pred[idx][None, :]
+        dy = tgt[idx][:, None] - tgt[idx][None, :]
+        iu = torch.triu_indices(len(idx), len(idx), 1, device=pred.device)
+        tot = tot + ((dp - dy)[iu[0], iu[1]] ** 2).mean(); n += 1
+    return tot / n if n else pred.sum() * 0.0
+
+
+def solve(z_s, z_q, b_s, b_q, ys, lam):
+    parts = [(b_s[0], b_q[0]), (b_s[1], b_q[1])]
+    za, zq = std_t(z_s, z_q)
+    parts.append((gauss(za, za, z_s.shape[1]) * ETA, gauss(zq, za, z_s.shape[1]) * ETA))
+    den = 2 + ETA
+    G = sum(p[0] for p in parts) / den; Gq = sum(p[1] for p in parts) / den
+    yz = (ys - ys.mean()) / (ys.std() + 1e-12)
+    reg = G + lam * torch.eye(G.shape[0], device=G.device, dtype=G.dtype)
+    al = torch.cholesky_solve(yz[:, None].to(DEV), torch.linalg.cholesky(reg)).ravel()
+    return Gq @ al
+
+
+def main():
+    off = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    cnt = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+    epochs = int(sys.argv[3]) if len(sys.argv) > 3 else 10
+    ref = pd.read_csv(REF).set_index("DMS_id")
+    names = sorted(p.stem for p in SITE.glob("*") if (p / "features.pt").is_file())
+    tr_names = names[off:off + cnt]
+    ev_names = names[(off + cnt) % max(len(names) - 40, 1):][:40]
+    print(f"env-sub 2x2: {len(tr_names)} source, {len(ev_names)} eval | dim {DIM} eta {ETA}", flush=True)
+    data = [(a, load(a)) for a in tr_names]
+    data = [(a, d) for a, d in data if d is not None]
+    print(f"  usable {len(data)}", flush=True)
+    d_in = data[0][1]["ctx"].shape[1]
+    rows = []
+    for rep in ("ordinary", "envsub"):
+        for sup in ("query", "query+contrast"):
+            torch.manual_seed(7)
+            net = (Ordinary(d_in, DIM) if rep == "ordinary" else EnvSub(d_in, DIM)).to(DEV)
+            opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+            rng = np.random.default_rng(0)
+            for ep in range(epochs):
+                tot, n = 0.0, 0
+                for _, d in data:
+                    ctx, y, pos = d["ctx"].to(DEV), d["y"].to(DEV), d["pos"]
+                    wa, wb = d["wa"].to(DEV), d["wb"].to(DEV)
+                    us = np.unique(pos)
+                    perm = rng.permutation(us); half = max(2, len(perm)//2)
+                    ss, qs = set(perm[:half].tolist()), set(perm[half:].tolist())
+                    si = torch.as_tensor([i for i, p in enumerate(pos) if p in ss])
+                    qi = torch.as_tensor([i for i, p in enumerate(pos) if p in qs])
+                    if len(si) < 60 or len(qi) < 60: continue
+                    z = net(ctx, wa, wb)
+                    bs = []
+                    for key in ("main", "evo"):
+                        b = d[key].to(DEV); aa_, bb_ = std_t(b[si], b[qi])
+                        bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
+                    pred = solve(z[si], z[qi], bs[0], bs[1], y[si], LAM)
+                    loss = rank_loss(pred, y[qi])
+                    if sup == "query+contrast":
+                        loss = loss + 0.5 * contrast_loss(pred, y[qi], pos[qi.numpy()])
+                    opt.zero_grad(); loss.backward(); opt.step()
+                    tot += float(loss); n += 1
+            print(f"  [{rep}/{sup}] final loss {tot/max(n,1):.4f}", flush=True)
+            # evaluate on held-out assays
+            for a in ev_names:
+                d = load(a)
+                if d is None: continue
+                ctx, y, wa, wb = d["ctx"].to(DEV), d["y"].to(DEV), d["wa"].to(DEV), d["wb"].to(DEV)
+                M, E = d["main"].to(DEV), d["evo"].to(DEV)
+                with torch.no_grad():
+                    z = net(ctx, wa, wb)
+                fold = d["fold"]
+                for f in range(5):
+                    tr = torch.as_tensor(np.where(fold != f)[0]); te = torch.as_tensor(np.where(fold == f)[0])
+                    if len(tr) < 60 or len(te) < 20: continue
+                    bs = []
+                    for b in (M, E):
+                        aa_, bb_ = std_t(b[tr], b[te])
+                        bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
+                    pred = solve(z[tr], z[te], bs[0], bs[1], y[tr], LAM)
+                    from scipy.stats import spearmanr
+                    r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
+                    if np.isfinite(r):
+                        rows.append({"assay": a, "rep": rep, "sup": sup, "r": float(r)})
+    df = pd.DataFrame(rows)
+    df.to_csv(OUT / f"envsub_{off}.csv", index=False)
+    print(f"rows {len(df)} | assays {df.assay.nunique() if len(df) else 0}", flush=True)
+    for (rep, sup), g in df.groupby(["rep", "sup"]):
+        per = g.groupby("assay")["r"].mean()
+        print(f"  ES {rep:9s} {sup:14s} {per.mean():.6f} ({len(per)})", flush=True)
+    print("ENVSUB_DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()
