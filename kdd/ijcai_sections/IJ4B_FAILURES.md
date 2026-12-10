@@ -18,7 +18,8 @@ Second, **the one mechanism that helped is the only one estimated outside the fo
 per-site embeddings on the labelled variants of other assays — assay-disjoint over four groups, half a million labels,
 per-assay-standardised targets — and froze it. Its scalar readout generalises to assays it never saw at Spearman $0.34$ to
 $0.44$ across the four groups. **As a fixed extra kernel term on a two-block base --- sequence and evolutionary --- it adds
-$+0.007609$ over 212 assays $[+0.006626, +0.008592]$, winning 189 of them.**
+$+0.007{609}$ over 212 assays $[+0.006{626}, +0.008{592}]$, winning 189 of them** under equal weighting; the tabulated sweep below uses the
+weighted form and gives $+0.007{405}$ at the same point, the difference being the denominator rather than the effect.
 
 **Three controls decide what that number is worth, and all three were run**, on both a two-block base and one that includes the
 per-residue view.
