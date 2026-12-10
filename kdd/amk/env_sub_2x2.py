@@ -130,6 +130,9 @@ def solve(z_s, z_q, b_s, b_q, ys, lam):
     za, zq = std_t(z_s, z_q)
     parts.append((gauss(za, za, z_s.shape[1]) * ETA, gauss(zq, za, z_s.shape[1]) * ETA))
     den = 2 + ETA
+    sizes = [tuple(p[0].shape) for p in parts]
+    if len({s_[0] for s_ in sizes}) != 1:
+        raise RuntimeError(f"block sizes differ: {sizes} | support {tuple(z_s.shape)} query {tuple(z_q.shape)}")
     G = sum(p[0] for p in parts) / den; Gq = sum(p[1] for p in parts) / den
     yz = (ys - ys.mean()) / (ys.std() + 1e-12)
     # a sum of Gaussian kernels is positive semi-definite, not definite, and an early-episode representation can make it
