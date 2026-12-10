@@ -105,7 +105,9 @@ def load(a):
             "wa": torch.tensor(wa[:n], dtype=torch.long), "wb": torch.tensor(wb[:n], dtype=torch.long),
             "pos": np.asarray(fp["positions"], np.int64)[[i6[x] for x in m]],
             "y": torch.tensor(((y[keep][:n] - y[keep][:n].mean()) / (y[keep][:n].std() + 1e-12)).tolist(), dtype=torch.float32),
-            "fold": np.asarray(e["fold_random_5"], np.int64)[keep][:n]}
+            "fold": np.asarray(e["fold_random_5"], np.int64)[keep][:n],
+            "schemes": {k: np.asarray(e[k], np.int64)[keep][:n]
+                        for k in ("fold_random_5", "fold_modulo_5", "fold_contiguous_5") if k in e}}
 
 
 def rank_loss(pred, tgt, m=128):
@@ -216,25 +218,31 @@ def main():
                 M, E = d["main"].to(DEV), d["evo"].to(DEV)
                 with torch.no_grad():
                     z = net(ctx, wa, wb)
-                fold = d["fold"]
-                for f in range(5):
-                    tr = torch.as_tensor(np.where(fold != f)[0]); te = torch.as_tensor(np.where(fold == f)[0])
-                    if len(tr) < 60 or len(te) < 20: continue
-                    bs = []
-                    for b in (M, E):
-                        aa_, bb_ = std_t(b[tr], b[te])
-                        bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
-                    pred = solve(z[tr], z[te], bs, y[tr], LAM)
-                    from scipy.stats import spearmanr
-                    r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
-                    if np.isfinite(r):
-                        rows.append({"assay": a, "rep": rep, "sup": sup, "r": float(r)})
+                for sch, fold in d["schemes"].items():
+                    for f in range(5):
+                        tr = torch.as_tensor(np.where(fold != f)[0]); te = torch.as_tensor(np.where(fold == f)[0])
+                        if len(tr) < 60 or len(te) < 20: continue
+                        bs = []
+                        for b in (M, E):
+                            aa_, bb_ = std_t(b[tr], b[te])
+                            bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
+                        pred = solve(z[tr], z[te], bs, y[tr], LAM)
+                        from scipy.stats import spearmanr
+                        r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
+                        if np.isfinite(r):
+                            rows.append({"assay": a, "sch": sch, "rep": rep, "sup": sup, "r": float(r)})
     df = pd.DataFrame(rows)
     df.to_csv(OUT / f"envsub_{off}.csv", index=False)
     print(f"rows {len(df)} | assays {df.assay.nunique() if len(df) else 0}", flush=True)
     for (rep, sup), g in df.groupby(["rep", "sup"]):
         per = g.groupby("assay")["r"].mean()
-        print(f"  ES {rep:9s} {sup:14s} {per.mean():.6f} ({len(per)})", flush=True)
+        # the official metric: per-assay Spearman, mean over schemes, then within UniProt and category, then over categories
+        by_sch = g.groupby(["assay", "sch"])["r"].mean().reset_index()
+        agg = by_sch.groupby("assay")["r"].mean().to_frame("v").join(
+            ref[["UniProt_ID", "coarse_selection_type"]]).dropna()
+        off = (agg.groupby(["UniProt_ID", "coarse_selection_type"])["v"].mean()
+                  .groupby(level=1).mean().mean()) if not agg.empty else float("nan")
+        print(f"  ES {rep:9s} {sup:14s} mean {per.mean():.6f} | official {off:.6f} ({per.shape[0]})", flush=True)
     print("ENVSUB_DONE", flush=True)
 
 
