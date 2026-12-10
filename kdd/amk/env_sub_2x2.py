@@ -133,8 +133,10 @@ def contrast_loss(pred, tgt, pos):
     return tot / n if n else pred.sum() * 0.0
 
 
-def solve(z_s, z_q, b_s, b_q, ys, lam):
-    parts = [(b_s[0], b_q[0]), (b_s[1], b_q[1])]
+def solve(z_s, z_q, blocks, ys, lam):
+    # `blocks` is a list of (support gram, query gram) pairs, one per base block. Passing two such pairs positionally
+    # made the support gram of one block pair with the support gram of the next, which is what the size check caught.
+    parts = [(bb[0], bb[1]) for bb in blocks]
     za, zq = std_t(z_s, z_q)
     parts.append((gauss(za, za, z_s.shape[1]) * ETA, gauss(zq, za, z_s.shape[1]) * ETA))
     den = 2 + ETA
@@ -194,7 +196,7 @@ def main():
                     for key in ("main", "evo"):
                         b = d[key].to(DEV); aa_, bb_ = std_t(b[si], b[qi])
                         bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
-                    pred = solve(z[si], z[qi], bs[0], bs[1], y[si], LAM)
+                    pred = solve(z[si], z[qi], bs, y[si], LAM)
                     loss = rank_loss(pred, y[qi])
                     if sup == "query+contrast":
                         loss = loss + 0.5 * contrast_loss(pred, y[qi], pos[qi.numpy()])
@@ -217,7 +219,7 @@ def main():
                     for b in (M, E):
                         aa_, bb_ = std_t(b[tr], b[te])
                         bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
-                    pred = solve(z[tr], z[te], bs[0], bs[1], y[tr], LAM)
+                    pred = solve(z[tr], z[te], bs, y[tr], LAM)
                     from scipy.stats import spearmanr
                     r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
                     if np.isfinite(r):
