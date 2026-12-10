@@ -79,9 +79,12 @@ print("       not a demonstrated one.", flush=True)
 
 banner("BY SPLIT SCHEME")
 for s, g in t.groupby("scheme"):
-    print(f"  {s:20s} method {g['method'].mean():.4f}  Kermut {g['Kermut'].mean():.4f}  "
-          f"diff {g['method'].mean() - g['Kermut'].mean():+.4f}  "
-          f"wins {int((g['method'] > g['Kermut']).sum())}/{len(g)}", flush=True)
+    # the official protocol averages within an assay before averaging across assays; a row-level mean is a
+    # different quantity because six (assay, scheme) pairs carry four folds rather than five
+    pa = g.groupby("assay")[["method", "Kermut"]].mean()
+    print(f"  {s:20s} method {pa['method'].mean():.4f}  Kermut {pa['Kermut'].mean():.4f}  "
+          f"diff {pa['method'].mean() - pa['Kermut'].mean():+.4f}  "
+          f"wins {int((pa['method'] > pa['Kermut']).sum())}/{len(pa)} (per assay)", flush=True)
 
 banner("BY CATEGORY")
 for c, g in per.groupby("coarse_selection_type"):
