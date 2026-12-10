@@ -81,14 +81,33 @@ def esc(t):
     return t
 
 
+# Keyed by the table's own header, not by its position: inserting a table shifts every positional key, which is exactly what
+# happened when the projection-weight sweep was added and left three captions describing the wrong table.
 TABLE_CAPTIONS = {
-    1: ("The five information blocks; the first two are always active.", "tab:blocks"),
-    2: ("Versions of the predictor on the same folds.", "tab:versions"),
-    3: ("Every clause of the method as an ablation.", "tab:ladder"),
-    4: ("Mechanisms of this kind; none is positive.", "tab:mechanisms"),
-    5: ("Cost of eight block weights by fold size; positive is a loss.", "tab:budget"),
-    6: ("Deficit under a fixed base kernel, by label budget and directions.", "tab:fixedkernel"),
+    ("block", "content", "required"):
+        ("The five information blocks; the first two are always active.", "tab:blocks"),
+    ("version of the predictor", "score", "against Kermut"):
+        ("Versions of the predictor on the same folds.", "tab:versions"),
+    ("clause", "effect", "status"):
+        ("Every clause of the method as an ablation.", "tab:ladder"),
+    ("mechanism", "source of the idea", "effect"):
+        ("Mechanisms of this kind; none is positive.", "tab:mechanisms"),
+    ("$\\eta$", "on `seq+evo`, trained"):
+        ("Increment from adding a projection of weight $\\eta$, on a two-block and a three-block base.", "tab:eta"),
+    ("fold size", "labels, median"):
+        ("Cost of eight block weights by fold size; positive is a loss.", "tab:budget"),
+    ("training labels", "$d=1$"):
+        ("Adaptation deficit under a fixed base kernel, by label budget and number of directions.", "tab:fixedkernel"),
 }
+
+
+def caption_for(hdr):
+    for key, val in TABLE_CAPTIONS.items():
+        if tuple(hdr[:len(key)]) == key:
+            return val
+    return None
+
+
 WIDE_TABLES = {1}   # the seven-mechanism comparison needs the full width
 
 
@@ -140,8 +159,9 @@ def make_table(n):
         r = r + [""] * (len(hdr) - len(r))
         o.append(" & ".join(esc(c) for c in r[:len(hdr)]) + r" \\")
     o += ["\\hline", "\\end{tabular}"]
-    if n in TABLE_CAPTIONS:
-        cap, lab = TABLE_CAPTIONS[n]
+    _cap = caption_for(hdr)
+    if _cap:
+        cap, lab = _cap
         o += ["\\caption{" + cap + "}", "\\label{" + lab + "}"]
     o += ["\\end{" + env + "}"]
     return "\n".join(o)

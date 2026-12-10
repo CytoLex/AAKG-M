@@ -64,3 +64,20 @@ Official aggregation over 212 assays: `trained_eta0.01` 0.670630, `pca_eta0.01` 
 UniProt and category before averaging, so a set of assays with favourable composition can move the aggregate without moving the paired
 mean. **The paired comparison is the one to quote here**, and this is the second time in this project that the aggregate and the paired
 mean have disagreed by an order of magnitude.
+
+
+## A parameterisation difference that limits how far these numbers travel
+
+**The paper defines the coefficient as a normalised average**, $K_\eta = (K_{\mathrm{main}}+K_{\mathrm{seq}}+K_{\mathrm{evo}}+\eta K_P)/(3+\eta)$,
+so $\eta=0.2$ is a $6.25\%$ admixture and $\eta=1$ is $25\%$.
+
+**The runs in this note used an unnormalised sum**, $\bar K_{\mathrm{base}} + \eta K_P$. **Those are different estimators.** The sum raises the
+kernel's diagonal from about $1$ to $1+\eta$, and since kernel ridge with $K+\lambda I$ is equivalent to $cK + c\lambda I$, **an $\eta$ of $1$
+halves the effective ridge** while a normalised average leaves it alone.
+
+**So the degradation at large $\eta$ in these runs is partly a regularisation artefact rather than kernel competition**, and the small-$\eta$
+results are the ones to trust: at $\eta = 0.01$ the effective ridge moves by one per cent, which is negligible.
+
+**This does not affect the conclusion** --- the trained projection is worth $+0.000839$ at the smallest weight tested under either
+parameterisation, and the centred variant loses under either --- **but the two $\eta$ scales must not be mixed across documents**, and a
+future run should adopt the paper's normalised form so the coefficient means one thing everywhere.

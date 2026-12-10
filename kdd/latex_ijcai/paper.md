@@ -260,10 +260,14 @@ per-residue view.
 supervision gap grows monotonically with the weight on both. **So the effect is supervision and not the added distance geometry** --- at full
 weight on the weak base, **68\%** of the gain is supervision.
 
-**Two things follow, and the second is the honest boundary.** An added block at a third of the kernel **competes** with the base and one at a
-fifth **corrects** it, which is why the optimal weight is full on a weak base and near $0.2$ on a strong one. **And the effect where the
-information already is, is small**: $+0.000463$ with $[+0.000329, +0.000631]$ and 163 of 212 assays, **three per cent of what the per-residue
-representation itself is worth.** The projection is a partial substitute for that view, not an addition to it.
+**The weight is defined as $K_\eta=(K_{\mathrm{main}}+K_{\mathrm{seq}}+K_{\mathrm{evo}}+\eta K_P)/(3+\eta)$, so a coefficient of $0.2$ gives
+the added block $6.25\%$ of the kernel and a coefficient of $1$ gives it $25\%$.**
+
+**Two things follow, and the second is the honest boundary.** A block at a quarter of the kernel **competes** with the base and one at a
+sixteenth **corrects** it, which is why the optimal coefficient is full on a weak base and near $0.2$ on a strong one. **And the effect where the
+information already is, is small**: $+0.000463$ with $[+0.000329, +0.000631]$ and 163 of 212 assays, **just over one per cent of what the
+per-residue representation itself is worth.** The projection gives a small positive contribution on the strong base; whether it substitutes for
+the per-residue view is a separate question that needs $B+P$ against $B+V$ directly, not the two increments measured here.
 
 **But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
 The block carries transferable information and **this method's decision machinery cannot identify it**, because the inner split
@@ -285,7 +289,7 @@ estimating **eight** block weights is monotone in the labels available:
 | third | 1,899 | $+0.0093$ |
 | largest quartile | 6,367 | $-0.0095$ |
 
-**Positive is a loss.** On the smallest folds, estimating costs three points; on the largest it costs nothing. Rank correlation
+**Positive is a loss.** On the smallest folds estimating costs three points; on the largest the sign reverses and it is worth **$0.0095$**. Rank correlation
 between label count and cost is $-0.572$, $-0.512$, $-0.533$ and $-0.501$ across four independent shards, all $p<0.001$, and the
 ordering is monotone in every one of them. **And the cost grows with the number estimated**: from a single weight to thirty-two, the
 same panel loses $0.037$ in every one of ten shards.
@@ -314,7 +318,7 @@ range measured, is make it **positive**: every full-fold estimate is still below
 the wrong direction** --- $d = 4$ worse than $d = 2$ worse than $d = 1$ at every budget, which says the extra freedom is not being used
 well rather than not being affordable.
 
-**And a supervised encoder trained through the exact predictor lands at zero.** Nineteen parameters, one non-negative weight per block,
+**And nineteen kernel weights learned through the exact predictor are worth a small positive point estimate with no established gain.** Nineteen parameters, one non-negative weight per block,
 applied to the block's kernel; the gradient of a held-out ranking loss flows through the Cholesky solve of the deployed predictor itself
 rather than through a proxy. Over six shards and 55 held-out assays the change is **$+0.0017$ with a standard error of $0.0008$**, four of six shards
 positive, and a sign test on four of six gives $p=0.34$ --- **a small positive point estimate with no established cross-protein
