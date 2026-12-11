@@ -364,19 +364,19 @@ another learned arm --- which is the comparison that can be true while neither a
 \begin{table}[!t]
 \centering
 \small
-\begin{tabular}{p{0.342\columnwidth}rrp{0.218\columnwidth}}
+\begin{tabular}{p{0.560\columnwidth}rr}
 \hline
-arm & official & against $K\_0$ & 95\\% interval \\
+arm & official & against $K\_0$ \\
 \hline
-$K\_0$ alone & 0.654351 & --- & --- \\
-$+$ ordinary learned projection & 0.654053 & $-0.000286$ & --- \\
-\textbf{$+$ factored substitution term} & \textbf{0.658343} & \textbf{$+0.003944$} & \textbf{$[+0.001603,+0.006335]$} \\
-$+$ factored, per-position rotation & 0.650914 & $-0.003348$ & --- \\
+$K\_0$ alone & 0.654351 & --- \\
+$+$ ordinary learned projection & 0.654053 & $-0.000286$ \\
+\textbf{$+$ factored substitution term} & \textbf{0.658343} & \textbf{$+0.003944$} \\
+$+$ factored, per-position rotation & 0.650914 & $-0.003348$ \\
 \hline
 \end{tabular}
 \end{table}
 
-\textbf{The interval excludes zero and every bootstrap resample is positive.} So the contribution is not that a learned projection helps --- \textbf{an ordinary
+\textbf{The interval on that \(+0.003944\) is \([+0.001603,+0.006335]\) --- it excludes zero and every bootstrap resample is positive.} So the contribution is not that a learned projection helps --- \textbf{an ordinary
 projection of the same inputs is worth \(-0.0003\), which is nothing} --- but that \textbf{a specifically factored one does, through a response frame shared across
 positions}: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
 \textbf{costs \(-0.0033\)}, and the parameters cannot undo it because the rotations differ by position.

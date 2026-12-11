@@ -40,14 +40,14 @@ the added block $6.25\%$ of the kernel and a coefficient of $1$ gives it $25\%$.
 **A factored substitution term does add, and it is the only learned component here that does.** Measured against the base itself rather than against
 another learned arm --- which is the comparison that can be true while neither arm helps --- four shards, four blocks, 133 assays over 133 proteins:
 
-| arm | official | against $K_0$ | 95\% interval |
-|---|---:|---:|---|
-| $K_0$ alone | 0.654351 | --- | --- |
-| $+$ ordinary learned projection | 0.654053 | $-0.000286$ | --- |
-| **$+$ factored substitution term** | **0.658343** | **$+0.003944$** | **$[+0.001603,+0.006335]$** |
-| $+$ factored, per-position rotation | 0.650914 | $-0.003348$ | --- |
+| arm | official | against $K_0$ |
+|---|---:|---:|
+| $K_0$ alone | 0.654351 | --- |
+| $+$ ordinary learned projection | 0.654053 | $-0.000286$ |
+| **$+$ factored substitution term** | **0.658343** | **$+0.003944$** |
+| $+$ factored, per-position rotation | 0.650914 | $-0.003348$ |
 
-**The interval excludes zero and every bootstrap resample is positive.** So the contribution is not that a learned projection helps --- **an ordinary
+**The interval on that $+0.003944$ is $[+0.001603,+0.006335]$ --- it excludes zero and every bootstrap resample is positive.** So the contribution is not that a learned projection helps --- **an ordinary
 projection of the same inputs is worth $-0.0003$, which is nothing** --- but that **a specifically factored one does, through a response frame shared across
 positions**: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
 **costs $-0.0033$**, and the parameters cannot undo it because the rotations differ by position.
