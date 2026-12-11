@@ -33,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and the way a few assay labels are used --- so a score difference cannot be attributed to any of them. \textbf{We separate them on the full 217-assay panel under matched controls.} Representation and kernel construction carry the large effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the weight adaptation we measure is worth little, and \textbf{a representation learned across proteins pays only if it is structured so that its gain comes from the form of the learned term rather than from replacing information the kernel already has}: measured against the base itself, an ordinary learned projection is worth $-0.0003$, which is nothing, while \textbf{a factored substitution term is worth $+0.0033$ with a protein-clustered interval of $[+0.0015,+0.0050]$ that excludes zero and every resample positive}, and \textbf{destroying the cross-position coordinate frame costs $-0.0037$}. \textbf{That term's gain is three and a half times larger within a position than between positions} --- the component where the base is weaker, at a within-site rank correlation of $0.46$ against $0.75$ between sites --- so the ranking is carried by identifying sensitive positions rather than by choosing the substitution, and \textbf{at a fixed budget of ten candidates the selected set is a full standard deviation above random and still ahead of the published baseline in 121 of 207 assays at $p=0.0213$.}
+Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and the way a few assay labels are used --- so a score difference cannot be attributed to any of them. \textbf{We separate them on the full 217-assay panel under matched controls.} Representation and kernel construction carry the large effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the weight adaptation we measure is worth little, and \textbf{a representation learned across proteins pays only if it is structured so that its gain comes from the form of the learned term rather than from replacing information the kernel already has}: measured against the base itself, an ordinary learned projection is worth $-0.0003$, which is nothing, while \textbf{a factored substitution term is worth $+0.0033$ with a protein-clustered interval of $[+0.0015,+0.0050]$ that excludes zero and every resample positive}, and \textbf{destroying the cross-position coordinate frame costs $-0.0070$}. \textbf{That term's gain is three and a half times larger within a position than between positions} --- the component where the base is weaker, at a within-site rank correlation of $0.46$ against $0.75$ between sites --- so the ranking is carried by identifying sensitive positions rather than by choosing the substitution, and \textbf{at a fixed budget of ten candidates the selected set is a full standard deviation above random and still ahead of the published baseline in 121 of 207 assays at $p=0.0213$.}
 \end{abstract}
 \section{Introduction}\label{introduction}
 
@@ -212,7 +212,7 @@ from rather than a detail of it.
 read-out reaches \(0.658654\) against \(0.655252\) for averaging five separately fitted predictions --- \(+0.0024\), \textbf{131 of 217 assays won, Wilcoxon
 \(p=0.0002\)} --- and against a single configuration \(0.653077\) it is \(+0.0056\). \textbf{One similarity, one set of coefficients, one prediction, and it is
 better.} The ordering over the candidate pool is: average the kernels and fit once, then average more predictions, then do not average at all
-(\(-0.0008\) for one configuration, \(-0.0016\) for every candidate). \textbf{So the reported object is replaced rather than defended: the method is a single
+(\(-0.0008\) for one configuration, \(-0.0016\) for every candidate). \textbf{So the method is a single
 predictor, and the ensemble framing that dominated earlier revisions is a historical artefact of which combination order was tried first.} Those
 runs sit on a five-candidate restricted set, so \(0.6587\) is a comparison at that width rather than a new headline.
 
@@ -284,11 +284,11 @@ kernels and fits one read-out, \(k = \frac1J\sum_j k_j + \eta k_{\text{proj}}\) 
 reaches \(0.664684\) against \(0.664239\) for the five-model average --- a paired difference of \(-0.000475\), winning only 88 of 217 assays at
 \(p = 0.0247\).}
 
-\textbf{So the ensemble is not incidental, it is necessary}, and the paper should say so rather than defend it reluctantly. Averaging five
+\textbf{So the ensemble is not incidental, it is necessary.} Averaging five
 fitted predictors is measurably better than any single fit over the same information: the kernel average loses by \(0.0005\), three-candidate
 averaging by \(0.0012\), and fitting one configuration by \(0.0067\).
 
-\textbf{A restricted candidate set gave the opposite answer} and nearly put a false claim in this section: on five candidates the kernel average
+\textbf{A restricted candidate set gives the opposite answer}: on five candidates the kernel average
 led by \(+0.0024\) with 131 of 217 won. \textbf{The advantage inverted at full width}, which is the reason the comparison has to be run on the
 candidate set the paper actually uses.
 
@@ -370,16 +370,19 @@ arm & official & against $K\_0$ \\
 \hline
 $K\_0$ alone & 0.646087 & --- \\
 $+$ ordinary learned projection & 0.645808 & $-0.000279$ \\
-\textbf{$+$ factored substitution term} & \textbf{0.649438} & \textbf{$+0.003326$} \\
+\textbf{$+$ factored substitution term} & \textbf{0.649438} & \textbf{$+0.003351$} \\
 $+$ factored, per-position rotation & 0.642420 & $-0.003667$ \\
 \hline
 \end{tabular}
 \end{table}
 
-\textbf{The interval on that \(+0.003326\) is \([+0.001508,+0.005036]\) --- it excludes zero and every bootstrap resample is positive.} So the contribution is not that a learned projection helps --- \textbf{an ordinary
+\textbf{The interval on the gain is \([+0.001508,+0.005036]\) from a bootstrap that rebuilds the aggregation on resampled proteins --- it excludes zero and
+every resample is positive. It is the interval on a \(+0.003326\) resampling mean rather than on the \(+0.003351\) the absolute scores subtract to, and the
+two differ because the official aggregation is not linear in the assay set.} So the contribution is not that a learned projection helps --- \textbf{an ordinary
 projection of the same inputs is worth \(-0.0003\), which is nothing} --- but that \textbf{a specifically factored one does, through a response frame shared across
 positions}: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
-\textbf{costs more than the term is worth, at \(-0.003667\)}, and the parameters cannot undo it because the rotations differ by position.
+\textbf{costs \(-0.007018\) against the unfactored term --- nearly twice what the term is worth --- and the parameters cannot undo it because the rotations
+differ by position. Read against the base instead it is \(-0.003667\), which is a different quantity and is not the ablation effect.}
 
 \textbf{Three controls fix what the gain is.} It is \textbf{\(3.6\times\) larger within a position (\(+0.0147\)) than between positions (\(+0.0041\))}, the
 component this class of model is worst at. It \textbf{needs labels and position coverage}: \(+0.0043\) at the full fold, \(+0.0007\) at 512, \(+0.00005\) at
@@ -535,7 +538,7 @@ requires five information blocks, two of which are representations from a second
 48\textasciitilde GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
 reaches $0.654535$} on the same panel, which is \(0.0025\) \emph{below} Kermut rather than above it.
 
-\textbf{Both numbers are the honest pair.} The predictor described in this paper reaches \(0.663235\) and that is what the paper is
+The predictor described in this paper reaches \(0.663235\) and that is what the paper is
 about; the artefact a reader can run today reaches \(0.654535\), and shipping the two missing blocks would mean shipping a second
 backbone. \textbf{We regard the second number as the one a deployment decision should use}, and report the first because it is the
 method the paper analyses.
@@ -547,15 +550,13 @@ method the paper analyses.
 A protein engineer choosing mutations against an assay budget needs a ranking they can act on, and the numbers this paper reports do not
 say whether they have one. \textbf{The decomposition does.} At a budget of ten candidates the ranking returns a set \(1.05\) standard deviations
 above a random draw, half of it high-effect against an eighth --- \textbf{and the reason it works is that it identifies which positions to avoid,
-because within a fixed position the ordering is at chance.}
+and within a fixed position the ordering is real but much weaker, \(0.46\) against \(0.75\).}
 
 \textbf{That is the deliverable}: a calibrated expectation that the shortlist is worth buying for its choice of positions, and the boundary that
-it carries no information about which substitution to make once the position is chosen. \textbf{For a practitioner the boundary is worth more than
+it carries \textbf{much less} information about which substitution to make once the position is chosen --- \(0.4645\) against \(0.7580\), a real but weaker capability, not an absent one. \textbf{For a practitioner the boundary is worth more than
 the mean}, and this one is sharp enough to act on.
 
-Three challenges arise. Wet-lab validation is the binding constraint, so the claims sit at the ranking. Assay data is heterogeneous in
-ways metadata does not capture, so a category-averaged metric can look stable while individual assays move both ways. And the ecosystem
-rewards leaderboard movement over characterisation.
+Three challenges arise: wet-lab validation binds, so the claims sit at the ranking; assay data is heterogeneous in ways metadata misses; and the ecosystem rewards leaderboard movement over characterisation.
 
 
 \bibliographystyle{named}

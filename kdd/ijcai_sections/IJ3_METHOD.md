@@ -67,7 +67,7 @@ from rather than a detail of it.
 read-out reaches $0.658654$ against $0.655252$ for averaging five separately fitted predictions --- $+0.0024$, **131 of 217 assays won, Wilcoxon
 $p=0.0002$** --- and against a single configuration $0.653077$ it is $+0.0056$. **One similarity, one set of coefficients, one prediction, and it is
 better.** The ordering over the candidate pool is: average the kernels and fit once, then average more predictions, then do not average at all
-($-0.0008$ for one configuration, $-0.0016$ for every candidate). **So the reported object is replaced rather than defended: the method is a single
+($-0.0008$ for one configuration, $-0.0016$ for every candidate). **So the method is a single
 predictor, and the ensemble framing that dominated earlier revisions is a historical artefact of which combination order was tried first.** Those
 runs sit on a five-candidate restricted set, so $0.6587$ is a comparison at that width rather than a new headline.
 

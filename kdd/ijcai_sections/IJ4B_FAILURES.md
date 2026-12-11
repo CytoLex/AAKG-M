@@ -44,13 +44,16 @@ another learned arm --- which is the comparison that can be true while neither a
 |---|---:|---:|
 | $K_0$ alone | 0.646087 | --- |
 | $+$ ordinary learned projection | 0.645808 | $-0.000279$ |
-| **$+$ factored substitution term** | **0.649438** | **$+0.003326$** |
+| **$+$ factored substitution term** | **0.649438** | **$+0.003351$** |
 | $+$ factored, per-position rotation | 0.642420 | $-0.003667$ |
 
-**The interval on that $+0.003326$ is $[+0.001508,+0.005036]$ --- it excludes zero and every bootstrap resample is positive.** So the contribution is not that a learned projection helps --- **an ordinary
+**The interval on the gain is $[+0.001508,+0.005036]$ from a bootstrap that rebuilds the aggregation on resampled proteins --- it excludes zero and
+every resample is positive. It is the interval on a $+0.003326$ resampling mean rather than on the $+0.003351$ the absolute scores subtract to, and the
+two differ because the official aggregation is not linear in the assay set.** So the contribution is not that a learned projection helps --- **an ordinary
 projection of the same inputs is worth $-0.0003$, which is nothing** --- but that **a specifically factored one does, through a response frame shared across
 positions**: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
-**costs more than the term is worth, at $-0.003667$**, and the parameters cannot undo it because the rotations differ by position.
+**costs $-0.007018$ against the unfactored term --- nearly twice what the term is worth --- and the parameters cannot undo it because the rotations
+differ by position. Read against the base instead it is $-0.003667$, which is a different quantity and is not the ablation effect.**
 
 **Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
 component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at

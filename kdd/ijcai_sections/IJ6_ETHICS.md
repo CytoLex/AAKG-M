@@ -39,7 +39,7 @@ requires five information blocks, two of which are representations from a second
 48~GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
 reaches $0.654535$} on the same panel, which is $0.0025$ \emph{below} Kermut rather than above it.
 
-**Both numbers are the honest pair.** The predictor described in this paper reaches $0.663235$ and that is what the paper is
+The predictor described in this paper reaches $0.663235$ and that is what the paper is
 about; the artefact a reader can run today reaches $0.654535$, and shipping the two missing blocks would mean shipping a second
 backbone. \textbf{We regard the second number as the one a deployment decision should use}, and report the first because it is the
 method the paper analyses.

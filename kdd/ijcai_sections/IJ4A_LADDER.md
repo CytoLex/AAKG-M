@@ -29,11 +29,11 @@ kernels and fits one read-out, $k = \frac1J\sum_j k_j + \eta k_{\text{proj}}$ wi
 reaches $0.664684$ against $0.664239$ for the five-model average --- a paired difference of $-0.000475$, winning only 88 of 217 assays at
 $p = 0.0247$.**
 
-**So the ensemble is not incidental, it is necessary**, and the paper should say so rather than defend it reluctantly. Averaging five
+**So the ensemble is not incidental, it is necessary.** Averaging five
 fitted predictors is measurably better than any single fit over the same information: the kernel average loses by $0.0005$, three-candidate
 averaging by $0.0012$, and fitting one configuration by $0.0067$.
 
-**A restricted candidate set gave the opposite answer** and nearly put a false claim in this section: on five candidates the kernel average
+**A restricted candidate set gives the opposite answer**: on five candidates the kernel average
 led by $+0.0024$ with 131 of 217 won. **The advantage inverted at full width**, which is the reason the comparison has to be run on the
 candidate set the paper actually uses.
 
