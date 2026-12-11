@@ -65,3 +65,37 @@ or better.** That is a real, defensible finding about what matters: **the substi
 with the environment does not measurably matter.**
 
 **It is not the claim the paper currently makes, and the difference is the whole novelty argument.**
+
+
+## It replicates at a reduced label budget
+
+The same comparison at a training budget of 128 labels, where **every arm covers the same 435 assays** so the aggregate column is directly
+comparable:
+
+| arm | supervision | official aggregate | paired against base | $p$ |
+|---|---|---:|---:|---:|
+| **matched MLP** | query + contrast | **0.548250** | **$+0.005897$** | **0.0053** |
+| matched MLP | query | 0.548348 | $+0.002230$ | 0.2693 |
+| factored | query + contrast | 0.544345 | $+0.003221$ | 0.0530 |
+| base $K_0$ | --- | 0.544037 | --- | --- |
+| factored | query | 0.537934 | $+0.002828$ | 0.1574 |
+
+**Head to head, factored minus matched MLP:** $+0.000597$ at $p=0.5470$ under the query loss, and $-0.002676$ at $p=0.2290$ with the
+contrastive term. **Null in the first, behind in the second.**
+
+**So the conclusion holds at a different budget and on a balanced panel**, which is the two things the first comparison could not
+establish on its own.
+
+**And the strongest single number in the table belongs to the control**: the matched MLP with the contrastive objective is $+0.0059$ over the
+base at $p=0.0053$, which is **more than twice** the factored term's gain and **the only arm in either run that is significant against the
+base**.
+
+## The budget curve this gives
+
+| budget | base | factored | matched MLP | MLP's paired gain |
+|---:|---:|---:|---:|---:|
+| 128 | 0.544037 | 0.537934 | 0.548348 | $+0.002230$ |
+| full | 0.629677 | 0.632414 | 0.637617 | $+0.000119$ |
+
+**The learned component is worth more when labels are scarce and nothing when they are not**, for both representations. **That is a
+statement about adaptive capacity under data scarcity, not about the factorisation**, and it is the same shape for the control.
