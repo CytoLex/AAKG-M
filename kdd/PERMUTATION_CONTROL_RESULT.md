@@ -1,6 +1,11 @@
-# The amino-acid identity does not matter: the gain comes from the factored structure
+# Retracted: the amino-acid permutation control was vacuous
 
-**The control that separates structure from chemistry, and it answers against the mechanistic story I had been telling.**
+**The review is right and this control proves nothing. Retracted.**
+
+A fixed random permutation installed before training **is applied consistently to a learnable lookup table**, so after training
+`v'_π(a) = v_a` can be learned exactly and the module computes the same function as before. **The permutation is a relabelling of the categories, not
+a destruction of the information.** That it costs nothing is therefore not evidence that the identity is unused — **it is evidence that the control
+was vacuous**, and the conclusion I drew from it ("the amino-acid identity is worth −0.0002") must be withdrawn.
 
 A fixed random permutation of the amino-acid identity is installed before training: **every parameter stays, the architecture stays, the modulated
 difference stays** — only **which amino acid maps to which response vector is destroyed.**
@@ -19,33 +24,19 @@ difference stays** — only **which amino acid maps to which response vector is 
 | **permuted − ordinary** | **+0.004191** |
 | **structured − permuted: what the amino-acid identity is worth** | **−0.000204** |
 
-**Scrambling which amino acid is which costs nothing — it is 0.0002 in the wrong direction.**
+**That number is uninformative and the claim built on it is withdrawn.**
 
-## What that means, and it corrects the claim
+## What a valid control would need
 
-**The gain is not "learning that this substitution is better than that one in this environment".** If it were, destroying the amino-acid
-correspondence would destroy the gain, and it does not.
+**Either a frozen table** — train the rest of the module with `v` fixed at random initialisation and never updated, so identity cannot be recovered
+by relabelling, **or a permutation of the substitution identities within the data** while the table stays learnable, which breaks the correspondence
+between an amino acid and the labels rather than renaming it.
 
-**What pays is the factored parameterisation itself** — `u = q(t) ⊙ (v_b − v_a)`:
+**Neither was run.** So the paper says nothing about whether the amino-acid identity is used, and the claim that the gain is "factorisation rather
+than chemistry" is **an interpretation the experiment does not support**.
 
-- **multiplicative**: the context gates each response coordinate instead of adding to it;
-- **difference-based**: a substitution enters as `v_b − v_a`, so the module is exactly zero when nothing changes;
-- **low-rank by construction**: 267k parameters against 656k, in a form the assay's few hundred labels can actually constrain.
+## What the run does still establish, and it is untouched
 
-**Those are inductive-bias properties, not chemical ones.** The amino-acid table behaves as **20 generic slots**, not as 20 amino acids.
-
-## Why this is worth more than a failed mechanism test
-
-**It tells the method what to claim and what not to.** The honest description is a *structured, capacity-limited representation whose gain comes from its
-factorisation*, not a *learned substitution-response chemistry*. **A paper that claimed the latter would be making a claim its own control refutes.**
-
-**And it makes the result easier to place against prior work**: the finding is about the form of the learned term, which is a modelling statement,
-rather than about protein-specific chemistry, which would have needed the permuted control to fail.
-
-## What it does not rule out
-
-**The permutation is installed before training and not re-drawn.** A single fixed permutation is enough to break the correspondence, but **it is one
-draw**; a different permutation could in principle land differently, and three or four draws would cost almost nothing.
-
-**And it does not say the structure is arbitrary** — a permuted table is still a fixed, shared set of response vectors, **so the result says the
-identity is unused, not that the module is unstructured.**
+**The factored term beats an ordinary projection of the same inputs on all four rungs of the block ladder** (+0.003987, +0.004045, +0.004248) and
+**+0.003744 with a protein-clustered interval of [+0.001615, +0.005786]**, and **its gain is 3.6× larger within a position than between positions.**
+Those do not depend on the permutation control, which is why withdrawing it costs nothing the paper needs.
