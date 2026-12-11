@@ -323,7 +323,7 @@ def main():
                         for b in (M, E):
                             aa_, bb_ = std_t(b[tr], b[te])
                             bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
-                        pred = (solve_base(bs, y[tr]) if z is None else solve(z[tr], z[te], bs, y[tr], LAM))
+                        pred = (solve_base(bs, y[tr], LAM) if z is None else solve(z[tr], z[te], bs, y[tr], LAM))
                         from scipy.stats import spearmanr
                         r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
                         if np.isfinite(r):
