@@ -160,12 +160,21 @@ def main():
         outp = OUT / f"adapt{SUFFIX}feats0"
         outp.mkdir(parents=True, exist_ok=True)
         with torch.no_grad():
-            for a in keys:
+            for a in names:
                 if grp(a) != g:
                     continue
-                x = data[a]["x"].to(DEV)
+                if a in data:
+                    x, muts = data[a]["x"].to(DEV), data[a]["mut"]
+                else:
+                    # too small to train on, but its embeddings are still readable and the projection is trained elsewhere
+                    try:
+                        s2 = np.load(SITE2 / f"{a}.npz", allow_pickle=True)
+                        x = torch.from_numpy(np.asarray(s2["emb"], np.float32)).to(DEV)
+                        muts = np.asarray(s2["mutant"]).astype(str)
+                    except Exception:
+                        continue
                 h = model(x).cpu().numpy().astype(np.float32)
-                np.savez_compressed(outp / f"{a}.npz", mutant=data[a]["mut"], emb=h)
+                np.savez_compressed(outp / f"{a}.npz", mutant=muts, emb=h)
         print(f"  group {g}: wrote {sum(1 for a in keys if grp(a)==g)} to {outp}", flush=True)
     print("META_DONE", flush=True)
 
