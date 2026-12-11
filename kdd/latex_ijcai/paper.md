@@ -272,19 +272,19 @@ the added block $6.25\%$ of the kernel and a coefficient of $1$ gives it $25\%$.
 **But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
 
 **A factored substitution term does add, and it is the only learned component here that does.** Measured against the base itself rather than against
-another learned arm --- which is the comparison that can be true while neither arm helps --- four shards, four blocks, 133 assays over 133 proteins:
+another learned arm --- which is the comparison that can be true while neither arm helps --- 182 assays over 157 proteins, three blocks, all three official schemes:
 
 | arm | official | against $K_0$ |
 |---|---:|---:|
-| $K_0$ alone | 0.654351 | --- |
-| $+$ ordinary learned projection | 0.654053 | $-0.000286$ |
-| **$+$ factored substitution term** | **0.658343** | **$+0.003944$** |
-| $+$ factored, per-position rotation | 0.650914 | $-0.003348$ |
+| $K_0$ alone | 0.646087 | --- |
+| $+$ ordinary learned projection | 0.645808 | $-0.000279$ |
+| **$+$ factored substitution term** | **0.649438** | **$+0.003326$** |
+| $+$ factored, per-position rotation | 0.642420 | $-0.003667$ |
 
-**The interval on that $+0.003944$ is $[+0.001603,+0.006335]$ --- it excludes zero and every bootstrap resample is positive.** So the contribution is not that a learned projection helps --- **an ordinary
+**The interval on that $+0.003326$ is $[+0.001508,+0.005036]$ --- it excludes zero and every bootstrap resample is positive.** So the contribution is not that a learned projection helps --- **an ordinary
 projection of the same inputs is worth $-0.0003$, which is nothing** --- but that **a specifically factored one does, through a response frame shared across
 positions**: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
-**costs $-0.0033$**, and the parameters cannot undo it because the rotations differ by position.
+**costs more than the term is worth, at $-0.003667$**, and the parameters cannot undo it because the rotations differ by position.
 
 **Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
 component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at
