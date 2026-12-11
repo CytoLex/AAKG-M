@@ -17,14 +17,17 @@ import torch
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
 CKPT_SRC = Path("/tmp/hf/models--EvolutionaryScale--esmc-600m-2024-12/snapshots/"
                 "e4d83bc7e10fd55c92e598e545f4a76bf04a6e5c/data/weights/esmc_600m_2024_12_v0.pth")
-CKPT = R / "weights_esmc600" / "esmc_600m.pth"
+CKPT = Path("/inspire/hdd/global_user/tangkezheng-253108540239/esmc_600m.pth")
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 STRUCT = R / "cytolex-structure-D-full217-20261006-v1" / "probabilities"
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
-if not CKPT.is_file():
+if not CKPT.is_file() or CKPT.stat().st_size < 2_000_000_000:
     CKPT.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(CKPT_SRC, CKPT)
+    import subprocess
+    subprocess.run(["curl", "-sSL", "--retry", "5", "--retry-delay", "5", "-C", "-", "-m", "1800", "-o", str(CKPT),
+                    "https://hf-mirror.com/EvolutionaryScale/esmc-600m-2024-12/resolve/main/"
+                    "data/weights/esmc_600m_2024_12_v0.pth"], check=False)
 print("checkpoint", CKPT, CKPT.stat().st_size, flush=True)
 
 
