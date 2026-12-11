@@ -57,8 +57,12 @@ fig, ax = plt.subplots(figsize=(3.4, 2.0))
 ax.bar(x - w, top1, w, label="top 1%", color="#1f4e79")
 ax.bar(x, top5, w, label="top 5%", color="#3a7ca5")
 ax.bar(x + w, top10, w, label="top 10%", color="#90b8d4")
-ax.plot(x, rand, "_", color="#c0392b", ms=9, mew=1.2, label="random", zorder=5)
-ax.set_xticks(x); ax.set_xticklabels(cats, fontsize=6.3)
+# the random expectation is q for a top-q budget, so each budget needs its own marker; a single constant line at 0.01
+# understates what a random ordering achieves at 5 and 10 per cent and makes the lift look larger than it is
+for off, base, col in ((-w, 0.01, "#c0392b"), (0.0, 0.05, "#c0392b"), (w, 0.10, "#c0392b")):
+    ax.plot(x + off, np.full(len(x), base), "_", color=col, ms=9, mew=1.2, zorder=5,
+            label="random" if off == -w else None)
+ax.set_xticks(x); ax.set_xticklabels(cats, fontsize=5.8, rotation=32, ha="right", rotation_mode="anchor")
 ax.set_ylabel("recall of the true top-$k$", fontsize=7)
 ax.tick_params(axis="y", labelsize=6.5)
 ax.legend(fontsize=6, frameon=False, loc="upper left", handlelength=1.1)
