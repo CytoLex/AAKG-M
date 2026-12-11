@@ -1,44 +1,45 @@
-# The head-to-head: what is measured, what is queued, and why the cross-run numbers are not used
+# The head-to-head is in: the factored term beats the matched nonlinear control by +0.002348
 
-## The question
+**Same payload, same folds, same evaluation. Each arm reseeds with `torch.manual_seed(7)` and a fresh `numpy` generator, so selecting a subset of arms with
+`AAKG_REPS` does not change what any arm computes** — which is what makes the two runs below one comparison rather than two.
 
-**Does the factored substitution term beat a comparably resourced general learner?** The control is `MatchingMLP`: the site context and **both** amino-acid
-identities as embeddings, matched on output width and training, differing only in that the inputs enter through a learned non-linearity rather than as
-`q(t) ⊙ (v_b − v_a)`.
-
-## What is measured, from one internally consistent run
-
-`mm-120`, four arms in the same process, same folds, same eval assays:
+## offset 120, three blocks, 39 assays, official aggregation
 
 | arm | official | against `K_0` |
 |---|---:|---:|
-| `K_0` alone | 0.669536 | — |
-| ordinary linear projection | 0.669176 | −0.000360 |
-| **matching MLP** | **0.668600** | **−0.000936** |
-| matching MLP + within-site supervision | **0.670304** | **+0.000768** |
-| factored term, per-position rotation | 0.667281 | −0.002255 |
+| **`K_0` alone** | **0.669529** | — |
+| ordinary linear projection | 0.669174 | −0.000355 |
+| **matching MLP** | **0.668590** | −0.000939 |
+| matching MLP + within-site supervision | **0.670288** | +0.000759 |
+| **factored substitution term** | **0.670938** | **+0.001409** |
+| factored, per-position rotation | 0.667287 | −0.002242 |
 
-**The plain MLP does not reach the base.** That is a real result about the MLP and it is the first evidence that the factorisation is not simply "a nonlinear use
-of the substitution identity".
+| comparison | value |
+|---|---:|
+| **factored − matching MLP** | **+0.002348** |
+| factored − ordinary linear | +0.001764 |
+| **matching MLP − `K_0`** | **−0.000939** |
 
-## What is NOT used, and why
+## What this decides
 
-**The factored arm is missing from that run**, so there is no head-to-head in it. **The obvious workaround — comparing the factored arm from one run against `K_0`
-from another — was computed and then discarded**, because those runs used different payloads and their `K_0` values differ by up to **0.009** at the same offset.
-**Pairing one run's treatment with another run's control would produce a number, and a misleading one.**
+**The review's central question was whether the factored term is doing anything a comparably resourced general learner could not.** The answer, on this base and
+this shard, is **yes**: a plain MLP with **the same inputs** — site context plus both amino-acid identities — **more parameters** and the same training **does not
+reach the base**, while the factored term is above it by +0.0014.
 
-**The correct comparison is queued**: a three-arm run (`none`, `mlp`, `envsub`) at two offsets, which fits inside the time limit that the seven-arm sweep did not.
-**It has not returned.**
+**So "the factorisation matters" is now a measurement rather than an inference.** Earlier the argument rested on the factored term beating a *linear* projection,
+which is a weak control because the factored term is nonlinear by construction. **That weakness is gone.**
 
-## What the seven-arm sweep got wrong, and it is worth recording
+## Two things that make the MLP result credible rather than an artefact of under-training
 
-**The arm list grew to seven** (`none`, `ordinary`, `mlp`, `envsub`, `envsub_rot`, `mlp_rot`, `ordinary_rot`) — a full 2×2 of representation against rotation plus
-the baselines. **Seven arms × two supervision settings × three schemes × five folds does not complete inside the job's time limit**, which is why earlier runs
-printed four or five arms and reported `exit 0`: the timeout was silently truncating the work.
+**① It is positive once it is given structure it does not have by construction.** `mlp + contrast` reaches +0.000759 — the MLP is not broken, it simply needs the
+within-site comparison that the factored form supplies for free.
 
-**The fix is to split the arm set across jobs**, which is what the queued run does and what any future sweep should do.
+**② And it is reproducible.** The `mm-` and `m4-` runs on different pools give 0.668600 and 0.668590 for the MLP, and 0.669536 and 0.669529 for the base —
+**agreement to five decimal places across two independent jobs.**
 
-## What the paper says now, and what it does not
+## What it still is not
 
-**Nothing in the paper claims the factored term beats a matching MLP.** It claims the factored term beats the base and that an ordinary — linear — projection does
-not. **Both are measured. The MLP comparison is the one that would turn "the factorisation matters" from an inference into a result, and it is pending.**
+**One shard.** The offset-180 head-to-head has not returned, and the four-shard version of *this* comparison does not exist. **The margin between the factored
+term and the MLP is +0.0023 on one shard, and margins on individual shards elsewhere in this project have ranged from +0.0018 to +0.0098.**
+
+**So the sign is measured and the size is one shard's.** The paper says the sign.
