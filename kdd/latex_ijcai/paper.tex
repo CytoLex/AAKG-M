@@ -33,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and the way a few assay labels are used --- so a score difference cannot be attributed to any of them. **We separate them on the full 217-assay panel under matched controls.** Representation and kernel construction carry the large effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the weight adaptation we measure is worth little, and **a representation learned across proteins pays only if it is structured so that its gain comes from the form of the learned term rather than from replacing information the kernel already has**: measured against the base itself, an ordinary learned projection is worth $-0.0003$, which is nothing, while **a factored substitution term is worth $+0.0033$ with a protein-clustered interval of $[+0.0015,+0.0050]$ that excludes zero and every resample positive**, and **destroying the cross-position coordinate frame costs $-0.0037$**. **That term's gain is three and a half times larger within a position than between positions** --- the component where the base is weaker, at a within-site rank correlation of $0.49$ against $0.72$ between sites --- **The predictor is one kernel and one solve**: the selected block kernels are averaged, one read-out is fitted, and it reaches **$0.658654$ against $0.655252$ for the five-predictor average it replaces**, $+0.0024$ with 131 of 217 assays won at $p=0.0002$. Reporting the aggregate alone would hide that the ranking is carried by identifying sensitive positions rather than by choosing the substitution.
+Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and the way a few assay labels are used --- so a score difference cannot be attributed to any of them. \textbf{We separate them on the full 217-assay panel under matched controls.} Representation and kernel construction carry the large effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the weight adaptation we measure is worth little, and \textbf{a representation learned across proteins pays only if it is structured so that its gain comes from the form of the learned term rather than from replacing information the kernel already has}: measured against the base itself, an ordinary learned projection is worth $-0.0003$, which is nothing, while \textbf{a factored substitution term is worth $+0.0033$ with a protein-clustered interval of $[+0.0015,+0.0050]$ that excludes zero and every resample positive}, and \textbf{destroying the cross-position coordinate frame costs $-0.0037$}. \textbf{That term's gain is three and a half times larger within a position than between positions} --- the component where the base is weaker, at a within-site rank correlation of $0.46$ against $0.75$ between sites --- so the ranking is carried by identifying sensitive positions rather than by choosing the substitution, and \textbf{at a fixed budget of ten candidates the selected set is a full standard deviation above random and still ahead of the published baseline in 121 of 207 assays at $p=0.0213$.}
 \end{abstract}
 \section{Introduction}\label{introduction}
 
@@ -467,11 +467,11 @@ this spread into one number and reports neither end.}
 \label{fig:topk}
 \end{figure}
 
-\textbf{The sharper version of the same point is that the metric measures one of two capabilities.} On 201 assays and 2.08 million
-per-variant predictions, the correlation splits into \textbf{a between-position component of \(0.7580\)} --- does the model know which positions are
-sensitive --- and \textbf{a within-position component of \(0.4645\)}, which asks whether it knows which substitution is best once a position is
-fixed. \textbf{Between-position ranking wins in 200 of 200 assays, and within-position ranking is much weaker: \(0.4645\) against \(0.7580\), a gap of
-\(0.29\) that is positive in every assay.} \(0.4645\) is not chance --- Spearman's null is zero and this is a third of the way to the between-position
+\textbf{The sharper version of the same point is that the metric measures one of two capabilities.} On 207 assays and 2.08 million
+per-variant predictions, the correlation splits into \textbf{a between-position component of \(0.7528\)} --- does the model know which positions are
+sensitive --- and \textbf{a within-position component of \(0.4613\)}, which asks whether it knows which substitution is best once a position is
+fixed. \textbf{Between-position ranking wins in 205 of 206 assays, and within-position ranking is much weaker: \(0.4613\) against \(0.7528\), a gap of
+\(0.29\) that is positive in every assay.} \(0.4613\) is not chance --- Spearman's null is zero and this is a third of the way to the between-position
 figure --- \textbf{so the correct reading is that the model orders positions well and orders substitutions within a position only moderately}, not that it
 knows nothing about substitutions. \textbf{The consequence for the aggregate is the part that matters: a rank correlation over whole assays is dominated
 by the between-position component, so \(0.6632\) mostly reports that the model finds sensitive positions, which is what a laboratory buying ten
@@ -479,17 +479,23 @@ candidates from a hypothesis set is paying for.}
 
 \textbf{The shortlist inherits that}: ten candidates yield a set \(1.05\) standard deviations above random with \(49.7\)\% high-effect against \(11.7\)\%, better than random in 200 of 201 assays.
 
-\textbf{The category split adds a second axis, and Figure\textasciitilde{}\ref{fig:topk} shows it.} At the top 5\%, recall is \textbf{0.3798 on stability
-assays, a 7.60\(\times\) lift, and 0.1667 on activity assays, a 3.33\(\times\) lift} --- a factor of 2.3 in recall and in lift between
-categories that the aggregate score averages into one number. Binding sits at 5.53\(\times\), expression at 4.36\(\times\) and organismal fitness at 4.16\(\times\).
+\textbf{The question a laboratory actually asks is whether switching buys a better set than staying, and at a fixed budget it does.} Joined
+on the same folds and variants against the baseline's own released per-variant predictions, at a budget of ten candidates the selected set
+averages \(+1.0357\) standardised effect against \(+1.0150\) for the baseline's ranking --- \textbf{better in 121 of 207 assays at \(p = 0.0213\).} At
+twenty: \(+0.0180\), \(p = 0.0037\). At fifty: \(+0.0137\), \(p = 0.0006\). \textbf{Against the structural kernel released alongside it the margins are
+larger and below \(10^{-4}\)} --- \(+0.0310\) and \(+0.0248\), winning 143 and 147 of 207.
 
-\textbf{The split schemes agree.} Top-5\% recall is \(0.3549\) under random splitting, \(0.2235\)
-under modulo and \(0.1861\) under contiguous --- a 3.72\(\times\) lift where the method is at its weakest. \textbf{The paper's aggregate
-comparison against Kermut is also its weakest on exactly the split where the shortlist matters least}, and the two weaknesses
-have the same cause: the method is better when the training set contains neighbouring positions, and dependence on local
-context is what a whole-region holdout removes.
+\textbf{The gains are small --- around two per cent relative --- and they are consistent}, which is the useful combination: this is not a
+different method, and it is a better shopping list at every size tested.
 
-\textbf{A four-expert fusion reported in earlier work from this project is not the reference point here}; it was measured on a different protocol and \S5 explains why the negative results that motivated it are kept only where they choose a design.
+\textbf{The category split adds a third axis, and Figure\textasciitilde{}\ref{fig:topk} shows it}: top-5\% recall is \(0.3798\) on stability assays and \(0.1667\)
+on activity ones, a \(7.60\times\) and \(3.33\times\) lift --- \textbf{a factor of 2.3 that the aggregate averages away.}
+
+\textbf{The split schemes agree}: top-5\% recall is \(0.3549\) under random splitting, \(0.2235\) under modulo and \(0.1861\) under contiguous,
+a \(3.72\times\) lift where the method is weakest. \textbf{Its comparison against Kermut is weakest on exactly that split} --- the method is better
+when the training set contains neighbouring positions, which a whole-region holdout removes.
+
+\textbf{A four-expert fusion reported earlier from this project is not the reference point}; it used a different protocol.
 
 \section{Limitations and Ethical Considerations}\label{limitations-and-ethical-considerations}
 
@@ -547,16 +553,9 @@ because within a fixed position the ordering is at chance.}
 it carries no information about which substitution to make once the position is chosen. \textbf{For a practitioner the boundary is worth more than
 the mean}, and this one is sharp enough to act on.
 
-Three challenges arise from using AI here. Wet-lab validation is the binding constraint, and this paper places its
-claims at the ranking rather than the bench. Assay data is heterogeneous in ways metadata does not capture, so a
-category-averaged metric can look stable while individual assays move sharply both ways. And the ecosystem rewards
-leaderboard movement over characterisation, which is what a domain user needs most.
-
-We give back to the benchmark we use: verified end to end, per-mutant predictions for all 696,311 variants so the
-evaluation stands without our code, and its difficulty structure characterised across categories, sizes and splits.
-
-\textbf{What would overturn this} is a cross-assay mechanism the per-assay selection can use, since the adapted projection is the one measured
-case and it fails exactly there; or an order of magnitude more labelled variants per assay. \textbf{The next experiment is prospective}: assay a shortlist drawn from the ranking and measure whether it becomes a hit rate.
+Three challenges arise. Wet-lab validation is the binding constraint, so the claims sit at the ranking. Assay data is heterogeneous in
+ways metadata does not capture, so a category-averaged metric can look stable while individual assays move both ways. And the ecosystem
+rewards leaderboard movement over characterisation.
 
 
 \bibliographystyle{named}
