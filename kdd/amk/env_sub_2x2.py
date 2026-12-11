@@ -190,13 +190,15 @@ def _per_position_rotations(z, pos, seed=99):
     """
     g = torch.Generator().manual_seed(seed)
     out = z.clone()
+    d_ = z.shape[1]
     for q in np.unique(pos):
         idx = torch.as_tensor(np.where(pos == q)[0], device=z.device)
         if len(idx) < 2:
             continue
-        A = torch.randn(z.shape[1], z.shape[1], generator=g, device=z.device)
+        # build the rotation on the host: a CPU generator cannot drive a device tensor
+        A = torch.randn(d_, d_, generator=g)
         Q, _ = torch.linalg.qr(A)
-        out[idx] = z[idx] @ Q
+        out[idx] = z[idx] @ Q.to(z.device, z.dtype)
     return out
 
 
