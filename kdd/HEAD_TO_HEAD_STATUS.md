@@ -1,64 +1,40 @@
-# The head-to-head is in: the factored term beats the matched nonlinear control by +0.002348
+# The head-to-head does not support the strong claim, and I have to correct a single-shard reading
 
-**Same payload, same folds, same evaluation. Each arm reseeds with `torch.manual_seed(7)` and a fresh `numpy` generator, so selecting a subset of arms with
-`AAKG_REPS` does not change what any arm computes** — which is what makes the two runs below one comparison rather than two.
+**Four shards, same payload, same folds, local output so nothing is lost to the quota. Three arms: the base, the matched MLP, the factored term.**
 
-## offset 120, three blocks, 39 assays, official aggregation
+| shard | `K_0` | matching MLP | factored | MLP − `K_0` | factored − `K_0` | **factored − MLP** |
+|---|---:|---:|---:|---:|---:|---:|
+| kk-0 | 0.613761 | 0.618636 | 0.617353 | +0.004875 | +0.003592 | **−0.001283** |
+| kk-60 | 0.701649 | 0.704596 | 0.705068 | +0.002947 | +0.003419 | +0.000472 |
+| kk-120 | 0.669529 | 0.668590 | 0.670928 | −0.000939 | +0.001399 | +0.002338 |
+| kk-180 | 0.637325 | 0.637528 | 0.639801 | +0.000203 | +0.002476 | +0.002273 |
+| **mean** | | | | **+0.001771, 3 / 4** | **+0.002721, 4 / 4** | **+0.000950, 3 / 4** |
 
-| arm | official | against `K_0` |
-|---|---:|---:|
-| **`K_0` alone** | **0.669529** | — |
-| ordinary linear projection | 0.669174 | −0.000355 |
-| **matching MLP** | **0.668590** | −0.000939 |
-| matching MLP + within-site supervision | **0.670288** | +0.000759 |
-| **factored substitution term** | **0.670938** | **+0.001409** |
-| factored, per-position rotation | 0.667287 | −0.002242 |
+## What I said before, and what the four shards say
 
-| comparison | value |
-|---|---:|
-| **factored − matching MLP** | **+0.002348** |
-| factored − ordinary linear | +0.001764 |
-| **matching MLP − `K_0`** | **−0.000939** |
+**On one shard the MLP was −0.000939 and I reported that it "does not reach the base". Four shards later it is +0.001771 and positive on three of four.** The
+single-shard reading was mine to make and it was wrong: **the MLP does help, and on the first shard it helps more than the factored term does.**
 
-## What this decides
+## What survives, and it is smaller
 
-**The review's central question was whether the factored term is doing anything a comparably resourced general learner could not.** The answer, on this base and
-this shard, is **yes**: a plain MLP with **the same inputs** — site context plus both amino-acid identities — **more parameters** and the same training **does not
-reach the base**, while the factored term is above it by +0.0014.
+**① The factored term is the only arm positive on every shard** — +0.002721, 4 of 4. **That consistency is real and it is the strongest thing in the table.**
 
-**So "the factorisation matters" is now a measurement rather than an inference.** Earlier the argument rested on the factored term beating a *linear* projection,
-which is a weak control because the factored term is nonlinear by construction. **That weakness is gone.**
+**② The margin over the matched MLP is +0.000950 and it is not consistent**: 3 of 4, and the shard where it loses, it loses by more (+0.001283) than it wins by
+on two of the three where it wins. **Against shard-to-shard variation of 0.0036, this is not a demonstrated advantage.**
 
-## Two things that make the MLP result credible rather than an artefact of under-training
+**③ So "the factorisation matters" is not established by this.** What is established is that **the factored term is reliably above the base while a comparably
+resourced general learner is above it only sometimes.** That is a difference in reliability, not in ceiling.
 
-**① It is positive once it is given structure it does not have by construction.** `mlp + contrast` reaches +0.000759 — the MLP is not broken, it simply needs the
-within-site comparison that the factored form supplies for free.
+## What should change in the paper
 
-**② And it is reproducible.** The `mm-` and `m4-` runs on different pools give 0.668600 and 0.668590 for the MLP, and 0.669536 and 0.669529 for the base —
-**agreement to five decimal places across two independent jobs.**
+**Nothing that is already stated, because the paper never claimed the factored term beats a matching MLP** — and it should not start. **What must not be
+written, now that it would be false, is the sentence I was about to add: that the factorisation is what makes the gain possible.**
 
-## What it still is not
+**The defensible sentence is the narrower one**: on every shard measured, the factored substitution term improves the base, while an ordinary linear projection
+never does and a matched MLP does on three of four — **so the factored form is the only learned arm whose gain has not yet failed to reproduce.**
 
-**One shard.** The offset-180 head-to-head has not returned, and the four-shard version of *this* comparison does not exist. **The margin between the factored
-term and the MLP is +0.0023 on one shard, and margins on individual shards elsewhere in this project have ranged from +0.0018 to +0.0098.**
+## What would settle it
 
-**So the sign is measured and the size is one shard's.** The paper says the sign.
-
-
-## The missing arm was never a code bug, and the earlier diagnoses were wrong
-
-**`OSError: [Errno 122] Disk quota exceeded`**, raised inside `pandas.DataFrame.to_csv`, at the end of every run that appeared to lose an arm. **The arm computed,
-the print statement ordered after it did not happen, and the CSV never reached the shared filesystem.**
-
-**So the two explanations I gave earlier — a silent timeout truncating a seven-arm sweep, and a defect specific to the `envsub` arm — were both wrong.** The
-seven-arm sweep may also have been near its limit, but the thing that removed rows was the write failing.
-
-**The cause is not this project's data.** The shared project path holds a single staging directory from another project with **1,972,970 files**; the quota is being
-consumed by that, and it is not mine to delete.
-
-**The workaround is to stop writing to the shared filesystem at all**: `AAKG_OUT=/tmp/out` puts the CSVs on the job's local disk, and the only thing that has to
-survive the job is the stdout line, which is what was being read anyway. **That is also the correct default for any future sweep here.**
-
-**What this means for the numbers already reported.** The runs that produced `envsub` results — the `es-*` single-arm runs and the internal m4/mm runs — wrote
-successfully often enough to print, and their values are consistent with each other to five decimal places. **The comparison in the table above stands. But any
-run that printed fewer arms than it was asked for should be treated as one whose write failed, not one whose arm crashed.**
+**The paired interval on `factored − MLP`.** Four shards give a mean of +0.00095 with a spread that includes −0.0013; **that interval almost certainly contains
+zero, and computing it would say so.** Two more shards would not change that. **What would is a different MLP — more epochs, a better-conditioned training
+schedule, or the same within-site supervision it benefits from — because the fair comparison has to be against a control that is at its own best.**
