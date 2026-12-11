@@ -4,7 +4,7 @@ has to choose which of the remaining ones to assay, so the quantity that matters
 ordering over a few hundred candidates. **The question this paper asks is what a protein language model has to be *asked* for that
 ordering**: which representation of a substitution carries its effect, and how much of it is already present in a frozen model.
 
-**The published baseline.** On ProteinGym's supervised substitution benchmark the reference is Kermut, a composite-kernel
+**The published baseline.** On ProteinGym's supervised substitution benchmark \cite{proteingym} the reference is Kermut \cite{kermut}, a composite-kernel
 Gaussian process whose hyperparameters are fitted by marginal likelihood over sequence, structure and zero-shot features. It
 scores 0.657 on 217 assays when recomputed from its released out-of-fold predictions on the folds we evaluate on.
 
