@@ -297,7 +297,10 @@ def main():
                         loss = loss + 0.5 * cl
                     opt.zero_grad(); loss.backward(); opt.step()
                     tot += float(loss); n += 1
-            print(f"  [{rep}/{sup}] final loss {tot/max(n,1):.4f}", flush=True)
+            if rep == "none":
+                print(f"  [{rep}/{sup}] no training, base only", flush=True)
+            else:
+                print(f"  [{rep}/{sup}] final loss {tot/max(n,1):.4f}", flush=True)
             # evaluate on held-out assays
             for a in ev_names:
                 d = load(a)
