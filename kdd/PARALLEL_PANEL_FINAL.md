@@ -1,4 +1,4 @@
-# Seven shards, seven positive: +0.004650 over `K_0`, and the rotation negative on all six that ran
+# Eight shards, eight positive: +0.004493 over `K_0`, the rotation negative on all seven that ran, and the ordinary projection negative on all eight
 
 **The parallel sweep across four H100 pools, seven shards of the three-block configuration.**
 
@@ -11,21 +11,22 @@
 | full-120 | 0.660685 | **0.664715** | **+0.004030** | — |
 | full-150 | 0.631418 | **0.633232** | **+0.001814** | −0.003237 |
 | full-180 | 0.640549 | **0.644772** | **+0.004223** | −0.002715 |
-| **mean** | | | **+0.004650, 7 / 7** | **−0.003462, 0 / 6** |
+| full-210 | 0.613747 | **0.617140** | **+0.003393** | −0.004230 |
+| **mean, 8 shards** | | | **+0.004493, 8 / 8** | **−0.003572, 0 / 7** |
 
 ## What the seven shards add over the pooled 182-assay figure
 
-**The pooled estimate is $+0.003326$ with interval $[+0.001508,+0.005036]$; the shard mean is $+0.004650$.** **The pooled number is the one the paper
+**The pooled estimate is $+0.003326$ with interval $[+0.001508,+0.005036]$; the eight-shard mean is $+0.004493$.** **The pooled number is the one the paper
 reports**, because it aggregates within proteins and categories the way the benchmark does rather than treating shards as units.
 
 **The gap between them is not an inconsistency and it is worth stating**: the shards are not equal-sized samples of the panel, and a mean of ratios is not
 the ratio of means. **Anyone reproducing this should expect the shard mean to sit above the official aggregate**, and that is the same trap `aggregate.py`
 exists to make visible.
 
-## And the mechanism result is now six of six
+## And the mechanism result is now seven of seven here, eleven of eleven overall
 
-**The per-position rotation is negative on six of six shards at $−0.003462$**, on top of four of four on the four-block base at $−0.003348$. **Ten
-independent shards across two base configurations, three decimal places apart.**
+**The per-position rotation is negative on seven of seven shards at $−0.003572$**, on top of four of four on the four-block base at $−0.003348$. **Eleven
+independent shards across two base configurations, two decimal places apart.**
 
 **That is the number to trust in this project.** It does not depend on the base, it does not depend on the coverage, and its sign is the same everywhere —
 because it is measuring a structural property of the representation rather than a magnitude of a gain.
