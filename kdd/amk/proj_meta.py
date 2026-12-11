@@ -175,7 +175,7 @@ def main():
                         continue
                 h = model(x).cpu().numpy().astype(np.float32)
                 np.savez_compressed(outp / f"{a}.npz", mutant=muts, emb=h)
-        print(f"  group {g}: wrote {sum(1 for a in keys if grp(a)==g)} to {outp}", flush=True)
+        print(f"  group {g}: wrote {len(list(outp.glob(chr(42) + chr(46) + chr(110) + chr(112) + chr(122))))} files total so far to {outp}", flush=True)
     print("META_DONE", flush=True)
 
 
