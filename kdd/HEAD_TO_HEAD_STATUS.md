@@ -43,3 +43,22 @@ within-site comparison that the factored form supplies for free.
 term and the MLP is +0.0023 on one shard, and margins on individual shards elsewhere in this project have ranged from +0.0018 to +0.0098.**
 
 **So the sign is measured and the size is one shard's.** The paper says the sign.
+
+
+## The missing arm was never a code bug, and the earlier diagnoses were wrong
+
+**`OSError: [Errno 122] Disk quota exceeded`**, raised inside `pandas.DataFrame.to_csv`, at the end of every run that appeared to lose an arm. **The arm computed,
+the print statement ordered after it did not happen, and the CSV never reached the shared filesystem.**
+
+**So the two explanations I gave earlier — a silent timeout truncating a seven-arm sweep, and a defect specific to the `envsub` arm — were both wrong.** The
+seven-arm sweep may also have been near its limit, but the thing that removed rows was the write failing.
+
+**The cause is not this project's data.** The shared project path holds a single staging directory from another project with **1,972,970 files**; the quota is being
+consumed by that, and it is not mine to delete.
+
+**The workaround is to stop writing to the shared filesystem at all**: `AAKG_OUT=/tmp/out` puts the CSVs on the job's local disk, and the only thing that has to
+survive the job is the stdout line, which is what was being read anyway. **That is also the correct default for any future sweep here.**
+
+**What this means for the numbers already reported.** The runs that produced `envsub` results — the `es-*` single-arm runs and the internal m4/mm runs — wrote
+successfully often enough to print, and their values are consistent with each other to five decimal places. **The comparison in the table above stands. But any
+run that printed fewer arms than it was asked for should be treated as one whose write failed, not one whose arm crashed.**
