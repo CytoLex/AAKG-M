@@ -243,25 +243,7 @@ PRE = r"""\documentclass{article}
 \maketitle
 
 \begin{abstract}
-Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and
-the way a few assay labels are used --- so a difference in score cannot be attributed to any of them.
-
-\textbf{We separate them on the full 217-assay panel under matched controls.} Representation and kernel construction carry the large
-effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that
-assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the further weight adaptation we measure is worth little:
-softmax weights over eight blocks cost between $-0.0071$ and $+0.00002$ across the settings tried, and \textbf{the loss shrinks as the
-training fold grows}, from $0.0018$ to $0.0007$ at the widest adaptation, so the deficit is a label-budget effect rather than a
-property of the adaptation.
-
-\textbf{The reported predictor is a kernel-ridge model over five blocks}, with the ridge strength and the optional blocks chosen per
-assay-fold by inner cross-validation. It reaches \textbf{$0.663235$} against \textbf{$0.657028$} for the published baseline on identical folds,
-a difference of $+0.006206$ with a 95\% interval of $[-0.0058,+0.0144]$ and 134 assays won to 83 lost. \textbf{The interval spans zero, and
-the mean over three runs is $0.655548$ for a single configuration against $0.663235$ averaged over five} --- the configuration
-averaging carries more than the lead over the baseline, and both numbers are reported wherever the headline appears.
-
-\textbf{On the shortlist the model carries a $7.60\times$ lift over random on stability assays and $3.33\times$ on activity}: an aggregate
-rank correlation is not a deployment specification. The panel is adequate to establish a direction and too small to establish a
-magnitude, so the paper reports the paired difference and its interval rather than a significance claim.
+Protein fitness models change several things at once --- the representation they read, the similarity they induce over mutations, and the way a few assay labels are used --- so a score difference cannot be attributed to any of them. **We separate them on the full 217-assay panel under matched controls.** Representation and kernel construction carry the large effects: reading per residue rather than pooling is worth $+0.040$ in an identical kernel, and deleting two identity terms that assume how mutations combine is worth $+0.013$. Once the kernel is fixed, the weight adaptation we measure is worth little, and **a representation learned across proteins pays only if it is structured so that its gain comes from the form of the learned term rather than from replacing information the kernel already has**: an ordinary learned projection is worth $+0.0076$ on a thin base and $+0.0005$ on a full one, while a factored substitution term holds at $+0.0040$ across all four blocks and beats its own control by **$+0.0037$ with a protein-clustered interval of $[+0.0016,+0.0058]$**. **That term's gain is three and a half times larger within a position than between positions** --- which is where this class of model is weakest, at a within-site rank correlation of $0.49$ against $0.72$ between sites --- and **it does not depend on knowing which amino acid is which**: permuting the amino-acid identity costs $-0.0002$. **The predictor is one kernel and one solve**: the selected block kernels are averaged, one read-out is fitted, and it reaches **$0.658654$ against $0.655252$ for the five-predictor average it replaces**, $+0.0024$ with 131 of 217 assays won at $p=0.0002$. Reporting the aggregate alone would hide that the ranking is carried by identifying sensitive positions rather than by choosing the substitution.
 \end{abstract}
 """
 

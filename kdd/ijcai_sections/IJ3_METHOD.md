@@ -43,6 +43,7 @@ artefact produces.
 | version of the predictor | score | against Kermut |
 |---|---:|---:|
 | **reported: mean score over 3 runs, five configurations averaged** | **0.663235** | **$+0.006206$** |
+| **one joint read-out on the averaged kernel, same widths** | **0.658654** | $+0.001626$ |
 | top-five averaging, best single seed | 0.664786 | $+0.007758$ |
 | **one configuration, no averaging** | **0.655548** | **$-0.001480$** |
 | **independently rebuildable** | **0.654535** | **$-0.002493$** |
@@ -53,9 +54,15 @@ mean of scores and scoring the mean of predictions are not the same operation, a
 
 **The second is that the top-five averaging carries more than the lead.** $0.663235$ against $0.655548$ for a single configuration is a
 step of $0.007687$, **larger than the $0.006206$ by which the method is ahead of Kermut at all**, so the averaging is where the lead comes
-from rather than a detail of it. **Averaging predictions from several fitted configurations is model averaging, which is what the reported
-figure is**, and \S4 shows that averaging the kernels and fitting once instead is worse --- so the ensemble is necessary rather than
-merely tolerated.
+from rather than a detail of it.
+
+**But the averaging can be moved before the fit, and then it is not an ensemble at all.** Averaging the selected kernels and fitting **one**
+read-out reaches $0.658654$ against $0.655252$ for averaging five separately fitted predictions --- $+0.0024$, **131 of 217 assays won, Wilcoxon
+$p=0.0002$** --- and against a single configuration $0.653077$ it is $+0.0056$. **One similarity, one set of coefficients, one prediction, and it is
+better.** The ordering over the candidate pool is: average the kernels and fit once, then average more predictions, then do not average at all
+($-0.0008$ for one configuration, $-0.0016$ for every candidate). **So the reported object is replaced rather than defended: the method is a single
+predictor, and the ensemble framing that dominated earlier revisions is a historical artefact of which combination order was tried first.** Those
+runs sit on a five-candidate restricted set, so $0.6587$ is a comparison at that width rather than a new headline.
 
 **The third is that a reader cannot rebuild the reported figure.** The second per-residue representation is not released, and the
 independently rebuildable version reaches $0.654535$, which is below Kermut. **The number this paper is about is $0.663235$; the

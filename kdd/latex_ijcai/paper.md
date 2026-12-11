@@ -131,6 +131,7 @@ artefact produces.
 | version of the predictor | score | against Kermut |
 |---|---:|---:|
 | **reported: mean score over 3 runs, five configurations averaged** | **0.663235** | **$+0.006206$** |
+| **one joint read-out on the averaged kernel, same widths** | **0.658654** | $+0.001626$ |
 | top-five averaging, best single seed | 0.664786 | $+0.007758$ |
 | **one configuration, no averaging** | **0.655548** | **$-0.001480$** |
 | **independently rebuildable** | **0.654535** | **$-0.002493$** |
@@ -141,9 +142,15 @@ mean of scores and scoring the mean of predictions are not the same operation, a
 
 **The second is that the top-five averaging carries more than the lead.** $0.663235$ against $0.655548$ for a single configuration is a
 step of $0.007687$, **larger than the $0.006206$ by which the method is ahead of Kermut at all**, so the averaging is where the lead comes
-from rather than a detail of it. **Averaging predictions from several fitted configurations is model averaging, which is what the reported
-figure is**, and \S4 shows that averaging the kernels and fitting once instead is worse --- so the ensemble is necessary rather than
-merely tolerated.
+from rather than a detail of it.
+
+**But the averaging can be moved before the fit, and then it is not an ensemble at all.** Averaging the selected kernels and fitting **one**
+read-out reaches $0.658654$ against $0.655252$ for averaging five separately fitted predictions --- $+0.0024$, **131 of 217 assays won, Wilcoxon
+$p=0.0002$** --- and against a single configuration $0.653077$ it is $+0.0056$. **One similarity, one set of coefficients, one prediction, and it is
+better.** The ordering over the candidate pool is: average the kernels and fit once, then average more predictions, then do not average at all
+($-0.0008$ for one configuration, $-0.0016$ for every candidate). **So the reported object is replaced rather than defended: the method is a single
+predictor, and the ensemble framing that dominated earlier revisions is a historical artefact of which combination order was tried first.** Those
+runs sit on a five-candidate restricted set, so $0.6587$ is a comparison at that width rather than a new headline.
 
 **The third is that a reader cannot rebuild the reported figure.** The second per-residue representation is not released, and the
 independently rebuildable version reaches $0.654535$, which is below Kermut. **The number this paper is about is $0.663235$; the
@@ -265,19 +272,28 @@ weight on the weak base, **68\%** of the gain is supervision.
 **The weight is defined as $K_\eta=(K_{\mathrm{main}}+K_{\mathrm{seq}}+K_{\mathrm{evo}}+\eta K_P)/(3+\eta)$, so a coefficient of $0.2$ gives
 the added block $6.25\%$ of the kernel and a coefficient of $1$ gives it $25\%$.**
 
-**Two things follow, and the second is the honest boundary.** A block at a quarter of the kernel **competes** with the base and one at a
-sixteenth **corrects** it, which is why the optimal coefficient is full on a weak base and near $0.2$ on a strong one. **And the effect where the
-information already is, is small**: $+0.000463$ with $[+0.000329, +0.000631]$ and 163 of 212 assays, **just over one per cent of what the
-per-residue representation itself is worth.** The projection gives a small positive contribution on the strong base; whether it substitutes for
-the per-residue view is a separate question that needs $B+P$ against $B+V$ directly, not the two increments measured here.
+**A block at a quarter of the kernel competes with the base and one at a sixteenth corrects it**, which is why the optimal coefficient is full
+on a weak base and near $0.2$ on a strong one, and why the effect where the information already is comes to only $+0.000463$, just over one per cent
+of what the per-residue view is worth.
 
 **But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
-The block carries transferable information and **this method's decision machinery cannot identify it**, because the inner split
-over a few hundred variants is exactly the judgement that failed for three block weights. **Forcing it on is a constant rather
-than a method**, and the category decomposition shows these blocks help unevenly, so a constant would cost where it does not
-help. It is not that these mechanisms are wrong; several are standard and well motivated. It is that
-a supervised protein-fitness task with a few hundred labels per assay supports a discrete choice and not an estimate, and the
-one positive exception is the one that respects that boundary by learning elsewhere. **Offered to the per-assay selection instead of forced into the kernel, the same component gives $-0.0006$ and $-0.0009$ on the two shards measured** --- which is why it is forced.
+
+**A factored substitution term does not substitute, it adds.** The same ladder run again with a learned representation of the form
+$u=q(t)\odot(v_b-v_a)$ --- the substitution entering only as a difference of amino-acid response vectors, modulated per coordinate by the frozen
+site context --- against an ordinary linear projection of the same inputs, same kernel, same supervision, same folds:
+
+| base | two blocks | $+$seq | $+$struct |
+|---|---:|---:|---:|
+| factored term minus ordinary projection | $+0.003987$ | $+0.004045$ | $+0.004248$ |
+
+**The ordinary projection collapses across that ladder and this one does not** --- the first loses its gain when the base gains a block, the second
+keeps it. On the 155-assay panel the factored term is **$+0.003744$ with a protein-clustered interval of $[+0.001615,+0.005786]$**, positive in
+$99.9\%$ of resamples.
+
+**Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
+component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at
+128. And **it does not depend on knowing which amino acid is which** --- permuting the amino-acid identity costs $-0.0002$, so the gain is the
+factorisation rather than a learned substitution chemistry.
 
 **The same panel then says where the budget is paid.** The mechanisms above were all fitted per assay, and most assays here carry a few
 hundred to a few thousand labels --- so the question is not whether fitting is accurate but whether it can be afforded at that size.
