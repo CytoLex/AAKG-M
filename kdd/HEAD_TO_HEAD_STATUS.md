@@ -1,40 +1,50 @@
-# The head-to-head does not support the strong claim, and I have to correct a single-shard reading
+# At equal supervision the factored term has no advantage, and the real finding is what supervision is worth
 
-**Four shards, same payload, same folds, local output so nothing is lost to the quota. Three arms: the base, the matched MLP, the factored term.**
+**The comparison that decides the method question is not factored-versus-MLP. It is factored-versus-MLP when both are given the same supervision**, because the
+factored form supplies a within-site comparison for free while a plain MLP does not. Pairing the factored arm's default against the MLP's default compares a
+structure against a structure-plus-nothing.
 
-| shard | `K_0` | matching MLP | factored | MLP − `K_0` | factored − `K_0` | **factored − MLP** |
-|---|---:|---:|---:|---:|---:|---:|
-| kk-0 | 0.613761 | 0.618636 | 0.617353 | +0.004875 | +0.003592 | **−0.001283** |
-| kk-60 | 0.701649 | 0.704596 | 0.705068 | +0.002947 | +0.003419 | +0.000472 |
-| kk-120 | 0.669529 | 0.668590 | 0.670928 | −0.000939 | +0.001399 | +0.002338 |
-| kk-180 | 0.637325 | 0.637528 | 0.639801 | +0.000203 | +0.002476 | +0.002273 |
-| **mean** | | | | **+0.001771, 3 / 4** | **+0.002721, 4 / 4** | **+0.000950, 3 / 4** |
+| shard | `K_0` | factored | factored + within-site | MLP | **MLP + within-site** |
+|---|---:|---:|---:|---:|---:|
+| kk-0 | 0.613761 | 0.617353 | 0.618028 | 0.618636 | **0.620540** |
+| kk-60 | 0.701649 | 0.705068 | 0.705527 | 0.704596 | **0.706093** |
+| kk-120 | 0.669529 | 0.670928 | **0.670937** | 0.668590 | 0.670288 |
+| kk-180 | 0.637325 | 0.639801 | **0.640562** | 0.637528 | 0.640362 |
+| **mean vs `K_0`** | | **+0.002721, 4/4** | **+0.003197, 4/4** | **+0.001771, 3/4** | **+0.003755, 4/4** |
 
-## What I said before, and what the four shards say
+| comparison | mean | shards favouring the MLP |
+|---|---:|---:|
+| MLP − factored, **no supervision** | −0.000950 | 1 / 4 |
+| **MLP − factored, same within-site supervision** | **+0.000557** | **2 / 4** |
 
-**On one shard the MLP was −0.000939 and I reported that it "does not reach the base". Four shards later it is +0.001771 and positive on three of four.** The
-single-shard reading was mine to make and it was wrong: **the MLP does help, and on the first shard it helps more than the factored term does.**
+## What this means, and it costs the method its claim
 
-## What survives, and it is smaller
+**The factored term's apparent advantage over the MLP exists only while the MLP is denied the within-site comparison.** Give both arms that term and the
+MLP is slightly ahead. **So the thing that pays is not the factorisation — it is the within-site supervision, which the factored form happens to supply for
+free and which a plain MLP can be given for the price of one extra loss term.**
 
-**① The factored term is the only arm positive on every shard** — +0.002721, 4 of 4. **That consistency is real and it is the strongest thing in the table.**
+**That is a real result about this problem, and it is not the result the method needs.** "Our structure gives you a within-site comparison for free" is a
+convenience, not a contribution.
 
-**② The margin over the matched MLP is +0.000950 and it is not consistent**: 3 of 4, and the shard where it loses, it loses by more (+0.001283) than it wins by
-on two of the three where it wins. **Against shard-to-shard variation of 0.0036, this is not a demonstrated advantage.**
+## And it explains the whole pattern
 
-**③ So "the factorisation matters" is not established by this.** What is established is that **the factored term is reliably above the base while a comparably
-resourced general learner is above it only sometimes.** That is a difference in reliability, not in ceiling.
+**The factored term was positive on every shard against the base, and that is still true** (+0.002721, 4 of 4). **But so is the MLP once supervised**
+(+0.003755, 4 of 4, and higher). **The consistency I credited to the factorisation was the supervision's.**
 
-## What should change in the paper
+**It also explains the rotation result**: destroying the cross-position frame costs the factored arm 0.0070, which is consistent with its gain depending on
+cross-position geometry — **but the MLP with within-site supervision does not need a cross-position frame to beat it, so the geometry is not what the gain was.**
 
-**Nothing that is already stated, because the paper never claimed the factored term beats a matching MLP** — and it should not start. **What must not be
-written, now that it would be false, is the sentence I was about to add: that the factorisation is what makes the gain possible.**
+## What the paper can still say, and it is much less
 
-**The defensible sentence is the narrower one**: on every shard measured, the factored substitution term improves the base, while an ordinary linear projection
-never does and a matched MLP does on three of four — **so the factored form is the only learned arm whose gain has not yet failed to reproduce.**
+**The base-relative result stands and is unchanged**: a factored substitution term improves the fixed kernel by about three thousandths on every shard
+measured, with an interval that excludes zero over 182 assays. **What cannot be said is that this is because of the factorisation.**
 
-## What would settle it
+**The honest framing is a single-predictor method whose gain comes from a cross-protein learned representation trained with within-site supervision**, with the
+factored parameterisation reported as an implementation choice that makes that supervision free — **and a control showing that a plain MLP given the same
+supervision does at least as well**, which is a limitation to state rather than a comparison to win.
 
-**The paired interval on `factored − MLP`.** Four shards give a mean of +0.00095 with a spread that includes −0.0013; **that interval almost certainly contains
-zero, and computing it would say so.** Two more shards would not change that. **What would is a different MLP — more epochs, a better-conditioned training
-schedule, or the same within-site supervision it benefits from — because the fair comparison has to be against a control that is at its own best.**
+## What I would do next, if there were time
+
+**Train the MLP with within-site supervision and more capacity.** It is already ahead on the mean with only one extra loss term and no tuning. **The fair
+comparison has to be against a control at its own best, and this one is not there yet — but it is close enough that the factored form's margin is unlikely to
+survive.**
