@@ -1,5 +1,4 @@
-The predictor is a kernel-ridge regressor over five information blocks. Each block contributes a squared-exponential kernel
-with length scale set to that block's width; the blocks are summed and divided by the number of active terms.
+**The predictor is a kernel-ridge regressor over four information blocks, with one read-out.** The block kernels are averaged, one solve is taken on the target assay's training fold, and the prediction is the prior mean plus that solve. **There is no configuration selection and no prediction averaging.**
 
 | block | content | required |
 |---|---|---|
@@ -16,16 +15,27 @@ closed-form solve; **nothing else is learned, and no representation or kernel me
 method throughout as *closed-form supervised adaptation on frozen representations* rather than as untrained, because it is the
 former.
 
-**Two decisions are made per assay-fold by position-split inner cross-validation inside the training fold**, so neither can
-exploit local proximity: the ridge strength, from a grid containing $0.3$; and which subset of the optional blocks to use,
-with the inner score averaged over three splits. **The reported prediction is the equal-weight average of the rank predictions
-of the five best-supported subsets**, and the procedure is repeated under three inner-split seeds and averaged.
-
 **Coverage.** A structural asset exists for 210 of the 217 assays: 182 have their own, **28 reuse a structurally solved assay
 of the same protein at matching wild type**, and the remaining 7 fall back to the two-block kernel. **The reported panel figure
 is therefore a mixture of two configurations**, and any submission must declare that.
 
-**Where the training happens, and why not per assay.** Nine mechanisms fitted to an assay's own fold were measured and none is positive (\S5). The one learned component that pays is trained elsewhere: a 512-dimensional projection of the per-residue embeddings fitted on the labelled variants of *other* assays --- assay-disjoint over four groups, half a million labels --- then frozen and used as a kernel block. Its readout generalises to unseen assays at Spearman **0.34 to 0.44**. **It adds $+0.0076$ to a two-block base but only $+0.0005$ once the per-residue block is present (\S5), so it is reported as a substitute for that view rather than as an addition to the method**, and every number in the results below belongs to the configuration without it.
+**Where the training happens, and what is trained.** Nine mechanisms fitted to an assay's own fold were measured and none is positive (\S5). The one
+learned component that improves the base is trained elsewhere and frozen: a **factored substitution term** fitted on the labelled variants of other
+*proteins*, entering the kernel as
+
+$$u(i,a\rightarrow b)=q(t_i)\odot(v_b-v_a),\qquad q(t_i)=\sigma(Wt_i),$$
+
+with $t_i$ the frozen site context, $v$ a table of amino-acid response vectors and $q$ a per-coordinate modulation. **Three properties are by
+construction rather than by training**: the term is **exactly zero when a substitution does not happen**, it is an **explicit feature map** so the kernel
+it induces is positive semi-definite, and the effect of a given substitution **depends on where it happens**, which a projection of the context alone
+cannot express. It enters at a fixed weight $\eta=0.2$ --- **a fifth of the kernel corrects, whereas a third competes**, which is why the weight is small
+and not learned.
+
+**It is trained against the predictor it is deployed in**, not against a scalar regression: a source assay is split **by site** into support and query
+sets, the joint ridge is solved on the support set, and the loss is the ranking error on the query set, so the gradient reaches the representation
+through the exact predictor. **Measured against the base itself on 182 assays it is worth $+0.003326$ with a protein-clustered interval of
+$[+0.001508,+0.005036]$ (\S5), and an ordinary projection of the same inputs is worth $-0.000279$** --- so the contribution is the factorisation, not
+learning as such.
 
 **Protocol.** Evaluation uses the benchmark's **full supervised substitution panel of 217 assays**, all three official split
 schemes, and the official aggregation: per-assay Spearman, averaged over schemes, then within UniProt and functional category, then
@@ -36,9 +46,6 @@ against our ablation table differ in coverage as well as in reference point.
 Kermut recomputed from its released out-of-fold predictions on identical folds: **$+0.006206$**, a 95\% interval over assays of
 **[$-0.0058$, $+0.0144$]**, and **134 assays won to 83 lost**. **The interval includes zero.** We report a lead on the point
 estimate, not a demonstrated superiority.
-
-**That figure needs three qualifications, and they belong here rather than in a footnote.** Every one is a number the same
-artefact produces.
 
 | version of the predictor | score | against Kermut |
 |---|---:|---:|
@@ -64,20 +71,13 @@ better.** The ordering over the candidate pool is: average the kernels and fit o
 predictor, and the ensemble framing that dominated earlier revisions is a historical artefact of which combination order was tried first.** Those
 runs sit on a five-candidate restricted set, so $0.6587$ is a comparison at that width rather than a new headline.
 
-**The third is that a reader cannot rebuild the reported figure.** The second per-residue representation is not released, and the
+**The third is that a reader cannot rebuild the reported figure from the reported pipeline.** One per-residue representation it uses is not released, and the
 independently rebuildable version reaches $0.654535$, which is below Kermut. **The number this paper is about is $0.663235$; the
 artefact a reader can run today is $0.654535$.** The reproducibility section states the same pair, and neither is reported without the
 other.
 
-**The panel figure does not depend on how the configuration is chosen.** Held-out cross-validation and the marginal likelihood share
-no computation and give $0.663185$ and $0.663087$.
-
 **What the interval does and does not say.** A 95\% interval containing zero is often read as "no effect". That reading is wrong
 here, and the two statistics below say why.
-
-The per-assay difference has mean $+0.0061$ and **standard deviation $0.0507$** across 217 assays, so the standard error of the
-mean is $0.0034$ and the interval on the mean spans zero. But **the direction is far more consistent than the magnitude**: the
-method is better on **134 of 217 assays, 61.8\%, a one-sided sign test at $p = 0.0003$**.
 
 **The two numbers describe different things, and only one of them is a claim about the mean.** An average over a population with
 $\sigma = 0.05$ needs a very large sample to pin down a mean of $0.006$. **The sign test answers a different question — how often the
