@@ -285,7 +285,7 @@ def main():
     d_in = data[0][1]["ctx"].shape[1]
     rows, sel_rows = [], []
     only = os.environ.get("AAKG_REPS", "").strip()
-    reps = tuple(x for x in only.split(",") if x) if only else ("none", "ordinary", "mlp", "envsub", "envsub_rot")
+    reps = tuple(x for x in only.split(",") if x) if only else ("none", "ordinary", "mlp", "envsub", "envsub_rot", "mlp_rot", "ordinary_rot")
     for rep in reps:
         for sup in ("query", "query+contrast"):
             torch.manual_seed(7)
@@ -293,9 +293,9 @@ def main():
                 # K_0 alone: no learned block at all, so the two learned arms can be compared against the real base
                 pass
             else:
-                if rep == "ordinary":
+                if rep.startswith("ordinary"):
                     net = Ordinary(d_in, DIM).to(DEV)
-                elif rep == "mlp":
+                elif rep.startswith("mlp"):
                     net = MatchingMLP(d_in, DIM).to(DEV)
                 else:
                     net = EnvSub(d_in, DIM).to(DEV)
@@ -344,7 +344,7 @@ def main():
                 else:
                     with torch.no_grad():
                         z = net(ctx, wa, wb)
-                    if rep == "envsub_rot":
+                    if rep.endswith("_rot"):
                         z = _per_position_rotations(z, d["pos"])
                 for sch, fold in d["schemes"].items():
                     for f in range(5):
