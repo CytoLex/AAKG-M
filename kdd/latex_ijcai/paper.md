@@ -376,7 +376,7 @@ larger and below $10^{-4}$** --- $+0.0310$ and $+0.0248$, winning 143 and 147 of
 **The gains are small --- around two per cent relative --- and they are consistent**, which is the useful combination: this is not a
 different method, and it is a better shopping list at every size tested.
 
-**The category split adds a third axis, and Figure~\ref{fig:topk} shows it**: top-5\% recall is $0.3798$ on stability assays and $0.1667$
+**The category split adds a third axis, and Figure \ref{fig:topk} shows it**: top-5\% recall is $0.3798$ on stability assays and $0.1667$
 on activity ones, a $7.60\times$ and $3.33\times$ lift --- **a factor of 2.3 that the aggregate averages away.**
 
 **The split schemes agree**: top-5\% recall is $0.3549$ under random splitting, $0.2235$ under modulo and $0.1861$ under contiguous,
@@ -425,7 +425,7 @@ third-party methods.
 
 **Reproducibility of the reported figure is bounded, and the bound is stated here rather than discovered later.** The $0.663235$
 requires five information blocks, two of which are representations from a second backbone that exists for this work only as a
-48~GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
+48\,GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
 reaches $0.654535$} on the same panel, which is $0.0025$ \emph{below} Kermut rather than above it.
 
 The predictor described in this paper reaches $0.663235$ and that is what the paper is

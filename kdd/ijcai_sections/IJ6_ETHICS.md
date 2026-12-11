@@ -36,7 +36,7 @@ third-party methods.
 
 **Reproducibility of the reported figure is bounded, and the bound is stated here rather than discovered later.** The $0.663235$
 requires five information blocks, two of which are representations from a second backbone that exists for this work only as a
-48~GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
+48\,GB cached feature set. \textbf{A standalone implementation that computes its features from the shipped per-residue backbone
 reaches $0.654535$} on the same panel, which is $0.0025$ \emph{below} Kermut rather than above it.
 
 The predictor described in this paper reaches $0.663235$ and that is what the paper is
