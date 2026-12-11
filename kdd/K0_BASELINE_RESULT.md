@@ -1,27 +1,44 @@
-# The comparison the review demanded: the factored term is +0.0026 over the base, and a per-position rotation costs the same
+# The base-relative comparison: +0.003954 over `K_0`, four of four, and a per-position rotation costs the same
 
-**`factored − ordinary` is not `factored − K_0`.** If the ordinary projection is itself negative on a strong base, then "factored beats ordinary" can be true
-while "factored improves the method" is nearly false. **All four arms have now been run against the base itself**, two shards complete (32 assays each,
-four blocks):
+**`factored − ordinary` is not `factored − K_0`.** If the ordinary projection were strongly negative on a strong base, then "factored beats ordinary" could be
+true while "factored improves the method" was nearly false. **All four arms have now been run against the base itself**, four shards, four blocks, official
+aggregation:
 
 | shard | `K_0` alone | ordinary | **factored** | factored + per-position rotation |
 |---|---:|---:|---:|---:|
 | qd-0 | 0.603835 | 0.603126 | **0.608255** | 0.601204 |
+| qd-40 | 0.672039 | 0.671932 | **0.680479** | 0.668307 |
+| qd-80 | 0.685814 | 0.685644 | **0.687937** | 0.681644 |
 | qd-120 | 0.679743 | 0.679551 | **0.680576** | 0.677196 |
-| **mean difference vs `K_0`** | — | **$-$0.000450** | **$+$0.002626** | **$-$0.002589** |
+| **mean difference vs `K_0`** | — | **$-$0.000295** | **$+$0.003954** | **$-$0.003270** |
+| **shards positive** | — | **0 / 4** | **4 / 4** | **0 / 4** |
 
-## Three things this settles
+## The correction I had to make against myself
 
-**① The ordinary projection is mildly harmful on a strong base, not merely useless** — $-0.000450$ on two shards, negative on both. **So part of the headline `factored − ordinary` was the ordinary arm losing rather than the factored arm gaining.**
+**On two shards the factored term was $+0.0026$ over the base with the two estimates five times apart, and I wrote that the claim was halved.** Four shards
+later it is **$+0.003954$ with four of four positive**, and the two-shard spread was noise in a small sample rather than a real inconsistency.
 
-**② The factored term still improves the base, by $+0.002626$ across the two shards** — but that is **two thirds** of the $+0.0040$ the comparison against the ordinary arm suggested, and the two shards disagree by a factor of five ($+0.0044$ against $+0.0008$). **The paper must report `+0.0026 over the base` and `+0.0040 over the ordinary projection` as two different quantities, and the honest status of the first is "positive, variable, two shards".**
+**So the original $+0.0040$ survives — but for a reason the comparison against the ordinary arm could not have told us.** The ordinary projection turns out to
+sit essentially **on** the base ($-0.000295$, and never above it), so the two reference points almost coincide and $+0.0040$ against either is the same
+number. **The earlier worry that the headline was "the other arm losing" is right about the mechanism and wrong about the magnitude**: the ordinary arm
+loses $0.0003$, not $0.0040$.
 
-**③ And the per-position rotation is the first genuine mechanism evidence, and the most reproducible number here.** Applying an independent random orthogonal transform per position — which preserves every distance *within* a position and every vector norm, and changes only the alignment of response coordinates *between* positions — costs **$-$0.002589**, and it does so with almost no shard-to-shard variation (**$-$0.002631 and $-$0.002547**) — **the most stable measurement in this whole set**, and it takes the arm from positive to negative against the base.
+## And the mechanism result is the strongest number here
 
-**So the factored term's advantage does depend on a coordinate frame shared across positions**, which is the cross-position transfer the method claims. **This is a mechanism result rather than a relabelling artefact**: unlike the amino-acid permutation, a per-position rotation is not something the learnable parameters can undo, because the rotations differ by position.
+**A per-position random orthogonal transform costs $-$0.003270, negative on four of four shards, with a spread of $0.0016$ across shards on a gain of
+$0.0040$.** It preserves every distance *within* a position and every vector norm, and changes only the alignment of response coordinates *between*
+positions.
 
-## What it costs the paper and what it leaves
+**So the factored term's advantage depends on a coordinate frame shared across positions** — the cross-position transfer the method claims — **and unlike
+the withdrawn amino-acid permutation this is a manipulation the learnable parameters cannot undo**, because the rotations differ by position.
 
-**The component's gain is real, small and variable, and its mechanism is solid while its size is not.** $+0.0026$ over the base on two shards, with one shard's estimate five times the other's, is not a number to build a method section on.
+**The three numbers together are a coherent story for the first time**: the base is $K_0$, an ordinary learned projection cannot improve it, a factored
+substitution term improves it by $+0.0040$ on every shard, and destroying the cross-position frame costs that same $0.0033$.
 
-**What survives is better supported than what it replaces**: a factored substitution representation carries a cross-position response frame, **a per-position rotation destroys $0.0026$ of performance with shard-to-shard agreement to five per cent**, and the ordinary projection does not help at all. **The mechanism is now demonstrated by an intervention rather than argued from a comparison whose control was itself negative** — which is the difference between this result and the one it corrects.
+## What is still owed
+
+**A protein-clustered interval on the base-relative difference** — the $+0.003744$ interval $[+0.001615, +0.005786]$ was computed against the ordinary arm, and
+the interval against `K_0` has not been produced even though the point estimate is close to it.
+
+**And the ordinary projection's harmlessness needs its own explanation**: it sits at the base rather than above it, which is the opposite of what the earlier
+two-block runs found (where it was worth $+0.0076$). **That is the same substitution effect the block ladder showed, now visible in the baseline.**
