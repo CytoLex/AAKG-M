@@ -66,7 +66,7 @@ class MatchingMLP(nn.Module):
         self.net = nn.Sequential(nn.Linear(d_in + 2 * d_out, d_out), nn.GELU(), nn.Linear(d_out, d_out))
 
     def forward(self, ctx, wa, wb):
-        return self.net(torch.cat([ctx, self.emb[wa], self.emb[wb]], dim=1))
+        return self.net(torch.cat([ctx, self.emb(wa), self.emb(wb)], dim=1))
 
 
 class EnvSub(nn.Module):
