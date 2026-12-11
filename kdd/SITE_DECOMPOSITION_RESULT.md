@@ -52,6 +52,11 @@ diagnosis had to come first, and this is the diagnosis.**
 Kermut's per-variant predictions**, which the committed artefact does not carry --- so that is a run not yet made, not an analysis of
 existing data.
 
-**Coverage is 201 of 217 assays.** Sixteen of seventeen assays are missing because the prediction files require agreement across three
-variant-string joins, and that filter is the same one that produced the 212-assay common panel earlier. **The direction is unanimous at
-200 of 200 and the magnitude is large.**
+**Coverage is 201 of 217 assays, and the cause is now known precisely.** All 217 have every source file; the sixteen are excluded by the
+350-row floor that the projection trainer applies when building episodes, and an attempted fix --- exporting for every assay and falling back
+to reading embeddings directly --- silently swallowed its own exceptions in a `try/except: continue`, so it produced 201 again without
+saying so.
+
+**The sixteen are the smallest assays in the panel**, 37 to 326 variants against a median near 500. **The direction is unanimous at 200 of
+200 and the magnitude is large ($+0.2930$), so excluding them cannot plausibly invert a unanimous result** --- but the coverage is not
+complete and the figure should be quoted with that stated.
