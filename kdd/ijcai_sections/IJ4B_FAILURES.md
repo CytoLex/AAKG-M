@@ -14,12 +14,7 @@ $0.0071$ *below* equal weighting of the top five, and the marginal-likelihood-se
 cross-validation-selected one. The extra machinery in each principled version must itself be estimated from the same small
 sample.
 
-Second, **the one mechanism that helped is the only one estimated outside the folds.** We trained a projection of the cached
-per-site embeddings on the labelled variants of other assays — assay-disjoint over four groups, half a million labels,
-per-assay-standardised targets — and froze it. Its scalar readout generalises to assays it never saw at Spearman $0.34$ to
-$0.44$ across the four groups. **As a fixed extra kernel term on a two-block base --- sequence and evolutionary --- it adds
-$+0.007{609}$ over 212 assays $[+0.006{626}, +0.008{592}]$, winning 189 of them** under equal weighting; the tabulated sweep below uses the
-weighted form and gives $+0.007{405}$ at the same point, the difference being the denominator rather than the effect.
+**And the one mechanism that helped is the only one estimated across assays rather than within one**, which separates where each mechanism estimates from how many parameters it carries: the within-assay entries are the negative ones whatever their size, and the two that estimate across assays are discussed with their own controls below.
 
 **Three controls decide what that number is worth, and all three were run**, on both a two-block base and one that includes the
 per-residue view.
@@ -38,23 +33,24 @@ weight on the weak base, **68\%** of the gain is supervision.
 **The weight is defined as $K_\eta=(K_{\mathrm{main}}+K_{\mathrm{seq}}+K_{\mathrm{evo}}+\eta K_P)/(3+\eta)$, so a coefficient of $0.2$ gives
 the added block $6.25\%$ of the kernel and a coefficient of $1$ gives it $25\%$.**
 
-**A block at a quarter of the kernel competes with the base and one at a sixteenth corrects it**, which is why the optimal coefficient is full
-on a weak base and near $0.2$ on a strong one, and why the effect where the information already is comes to only $+0.000463$, just over one per cent
-of what the per-residue view is worth.
+**A block at a quarter of the kernel competes with the base and one at a sixteenth corrects it**, so the effect where the information already is comes to $+0.000463$, just over one per cent of what the per-residue view is worth.
 
 **But offered to the per-assay selection as one more candidate, it gives $-0.0006$ and $-0.0009$ on the two shards measured.**
 
-**A factored substitution term does not substitute, it adds.** The same ladder run again with a learned representation of the form
-$u=q(t)\odot(v_b-v_a)$ --- the substitution entering only as a difference of amino-acid response vectors, modulated per coordinate by the frozen
-site context --- against an ordinary linear projection of the same inputs, same kernel, same supervision, same folds:
+**A factored substitution term does add, and it is the only learned component here that does.** Measured against the base itself rather than against
+another learned arm --- which is the comparison that can be true while neither arm helps --- four shards, four blocks, 133 assays over 133 proteins:
 
-| base | two blocks | $+$seq | $+$struct |
-|---|---:|---:|---:|
-| factored term minus ordinary projection | $+0.003987$ | $+0.004045$ | $+0.004248$ |
+| arm | official | against $K_0$ | 95\% interval |
+|---|---:|---:|---|
+| $K_0$ alone | 0.654351 | --- | --- |
+| $+$ ordinary learned projection | 0.654053 | $-0.000286$ | --- |
+| **$+$ factored substitution term** | **0.658343** | **$+0.003944$** | **$[+0.001603,+0.006335]$** |
+| $+$ factored, per-position rotation | 0.650914 | $-0.003348$ | --- |
 
-**The ordinary projection collapses across that ladder and this one does not** --- the first loses its gain when the base gains a block, the second
-keeps it. On the 155-assay panel the factored term is **$+0.003744$ with a protein-clustered interval of $[+0.001615,+0.005786]$**, positive in
-$99.9\%$ of resamples.
+**The interval excludes zero and every bootstrap resample is positive.** So the contribution is not that a learned projection helps --- **an ordinary
+projection of the same inputs is worth $-0.0003$, which is nothing** --- but that **a specifically factored one does, through a response frame shared across
+positions**: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
+**costs $-0.0033$**, and the parameters cannot undo it because the rotations differ by position.
 
 **Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
 component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at
@@ -77,9 +73,6 @@ estimating **eight** block weights is monotone in the labels available:
 between label count and cost is $-0.572$, $-0.512$, $-0.533$ and $-0.501$ across four independent shards, all $p<0.001$, and the
 ordering is monotone in every one of them. **And the cost grows with the number estimated**: from a single weight to thirty-two, the
 same panel loses $0.037$ in every one of ten shards.
-
-**The components compared above are all fitted per assay, and most assays here carry a few hundred to a few thousand labels --- the
-quartile where that cost is highest.**
 
 **A controlled version of that test, with the base kernel held fixed, revises what the comparison above can claim.** It does not
 isolate adaptation freedom from geometry: cutting a representation into pieces changes the *kernel*, not merely how many weights are
