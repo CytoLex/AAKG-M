@@ -284,7 +284,9 @@ def main():
     print(f"  usable {len(data)}", flush=True)
     d_in = data[0][1]["ctx"].shape[1]
     rows, sel_rows = [], []
-    for rep in ("none", "ordinary", "mlp", "envsub", "envsub_rot"):
+    only = os.environ.get("AAKG_REPS", "").strip()
+    reps = tuple(x for x in only.split(",") if x) if only else ("none", "ordinary", "mlp", "envsub", "envsub_rot")
+    for rep in reps:
         for sup in ("query", "query+contrast"):
             torch.manual_seed(7)
             if rep == "none":
