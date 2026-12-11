@@ -52,6 +52,23 @@ class Ordinary(nn.Module):
         return self.f(ctx)
 
 
+class MatchingMLP(nn.Module):
+    """The control that decides whether the factorisation matters.
+
+    It reads exactly what the factored term reads -- the site context and both amino-acid identities -- and is matched on output width and training. It
+    differs only in that the three inputs enter through a learned non-linearity rather than as `q(t) * (v_b - v_a)`. If it matches the factored term, the
+    gain is a mutation-aware representation rather than the factorisation.
+    """
+
+    def __init__(self, d_in, d_out):
+        super().__init__()
+        self.emb = nn.Embedding(len(AA), d_out)
+        self.net = nn.Sequential(nn.Linear(d_in + 2 * d_out, d_out), nn.GELU(), nn.Linear(d_out, d_out))
+
+    def forward(self, ctx, wa, wb):
+        return self.net(torch.cat([ctx, self.emb[wa], self.emb[wb]], dim=1))
+
+
 class EnvSub(nn.Module):
     def __init__(self, d_in, d_out):
         super().__init__()
@@ -267,14 +284,19 @@ def main():
     print(f"  usable {len(data)}", flush=True)
     d_in = data[0][1]["ctx"].shape[1]
     rows, sel_rows = [], []
-    for rep in ("none", "ordinary", "envsub", "envsub_rot"):
+    for rep in ("none", "ordinary", "mlp", "envsub", "envsub_rot"):
         for sup in ("query", "query+contrast"):
             torch.manual_seed(7)
             if rep == "none":
                 # K_0 alone: no learned block at all, so the two learned arms can be compared against the real base
                 pass
             else:
-                net = (Ordinary(d_in, DIM) if rep == "ordinary" else EnvSub(d_in, DIM)).to(DEV)
+                if rep == "ordinary":
+                    net = Ordinary(d_in, DIM).to(DEV)
+                elif rep == "mlp":
+                    net = MatchingMLP(d_in, DIM).to(DEV)
+                else:
+                    net = EnvSub(d_in, DIM).to(DEV)
             opt = torch.optim.Adam(net.parameters(), lr=1e-3) if rep != "none" else None
             rng = np.random.default_rng(0)
             for ep in (range(epochs) if rep != "none" else []):
