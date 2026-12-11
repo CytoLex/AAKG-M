@@ -292,8 +292,8 @@ $99.9\%$ of resamples.
 
 **Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
 component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at
-128. And **it does not depend on knowing which amino acid is which** --- permuting the amino-acid identity costs $-0.0002$, so the gain is the
-factorisation rather than a learned substitution chemistry.
+128. **No claim is made about whether the amino-acid identity is used**: a global permutation of a learnable table is a relabelling rather than a control,
+and the frozen-table and in-data-permutation variants that would settle it have not been run.
 
 **The same panel then says where the budget is paid.** The mechanisms above were all fitted per assay, and most assays here carry a few
 hundred to a few thousand labels --- so the question is not whether fitting is accurate but whether it can be afforded at that size.
