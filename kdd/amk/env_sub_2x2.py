@@ -181,6 +181,44 @@ def subsample(tr, pos, budget, sites):
     return torch.as_tensor(np.sort(idx))
 
 
+def _per_position_rotations(z, pos, seed=99):
+    """One random orthogonal transform per position, shared by every substitution at that position.
+
+    This keeps every distance *within* a position and every vector norm, and changes only the alignment of the response coordinates
+    *between* positions. So if the factored term's gain survives it, the gain comes from ordering substitutions at a position; if it
+    collapses, the gain depends on a coordinate frame shared across positions.
+    """
+    g = torch.Generator().manual_seed(seed)
+    out = z.clone()
+    for q in np.unique(pos):
+        idx = torch.as_tensor(np.where(pos == q)[0], device=z.device)
+        if len(idx) < 2:
+            continue
+        A = torch.randn(z.shape[1], z.shape[1], generator=g, device=z.device)
+        Q, _ = torch.linalg.qr(A)
+        out[idx] = z[idx] @ Q
+    return out
+
+
+def solve_base(blocks, ys, lam):
+    """K_0 alone: the base blocks with no learned term, same normaliser and same ridge handling as `solve`."""
+    den = len(blocks)
+    G = sum(bb[0] for bb in blocks) / den
+    Gq = sum(bb[1] for bb in blocks) / den
+    yz = (ys - ys.mean()) / (ys.std() + 1e-12)
+    eye = torch.eye(G.shape[0], device=G.device, dtype=G.dtype)
+    jit = 0.0
+    for _ in range(8):
+        reg = G + (lam + jit) * eye
+        try:
+            L = torch.linalg.cholesky(reg)
+            al = torch.cholesky_solve(yz[:, None].to(DEV), L).ravel()
+            return Gq @ al
+        except Exception:
+            jit = (1e-6 if jit == 0 else jit * 10.0)
+    return Gq @ torch.zeros(G.shape[0], device=DEV, dtype=G.dtype)
+
+
 def solve(z_s, z_q, blocks, ys, lam):
     # `blocks` is a list of (support gram, query gram) pairs, one per base block. Passing two such pairs positionally
     # made the support gram of one block pair with the support gram of the next, which is what the size check caught.
@@ -222,13 +260,17 @@ def main():
     print(f"  usable {len(data)}", flush=True)
     d_in = data[0][1]["ctx"].shape[1]
     rows, sel_rows = [], []
-    for rep in ("ordinary", "envsub"):
+    for rep in ("none", "ordinary", "envsub", "envsub_rot"):
         for sup in ("query", "query+contrast"):
             torch.manual_seed(7)
-            net = (Ordinary(d_in, DIM) if rep == "ordinary" else EnvSub(d_in, DIM)).to(DEV)
-            opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+            if rep == "none":
+                # K_0 alone: no learned block at all, so the two learned arms can be compared against the real base
+                pass
+            else:
+                net = (Ordinary(d_in, DIM) if rep == "ordinary" else EnvSub(d_in, DIM)).to(DEV)
+            opt = torch.optim.Adam(net.parameters(), lr=1e-3) if rep != "none" else None
             rng = np.random.default_rng(0)
-            for ep in range(epochs):
+            for ep in (range(epochs) if rep != "none" else []):
                 tot, n = 0.0, 0
                 for _, d in data:
                     ctx, y, pos = d["ctx"].to(DEV), d["y"].to(DEV), d["pos"]
@@ -262,8 +304,13 @@ def main():
                 if d is None: continue
                 ctx, y, wa, wb = d["ctx"].to(DEV), d["y"].to(DEV), d["wa"].to(DEV), d["wb"].to(DEV)
                 M, E, S, T = d["main"].to(DEV), d["evo"].to(DEV), d["seq"].to(DEV), d["struct"].to(DEV)
-                with torch.no_grad():
-                    z = net(ctx, wa, wb)
+                if rep == "none":
+                    z = None
+                else:
+                    with torch.no_grad():
+                        z = net(ctx, wa, wb)
+                    if rep == "envsub_rot":
+                        z = _per_position_rotations(z, d["pos"])
                 for sch, fold in d["schemes"].items():
                     for f in range(5):
                         tr = torch.as_tensor(np.where(fold != f)[0]); te = torch.as_tensor(np.where(fold == f)[0])
@@ -273,7 +320,7 @@ def main():
                         for b in (M, E):
                             aa_, bb_ = std_t(b[tr], b[te])
                             bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
-                        pred = solve(z[tr], z[te], bs, y[tr], LAM)
+                        pred = (solve_base(bs, y[tr]) if z is None else solve(z[tr], z[te], bs, y[tr], LAM))
                         from scipy.stats import spearmanr
                         r = spearmanr(pred.detach().cpu().numpy(), y[te].detach().cpu().numpy()).correlation
                         if np.isfinite(r):
