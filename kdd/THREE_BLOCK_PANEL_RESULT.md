@@ -1,39 +1,44 @@
-# The three-block panel run: +0.005306 over `K_0`, five of five positive, and the rotation costs −0.003314 on all five
+# The three-block panel: 182 assays, +0.003326 over `K_0`, interval [+0.001508, +0.005036], 100% of resamples positive
 
-**Wider coverage by dropping the fourth block.** The structural cache covers 133 of 217 assays; running the three-block configuration
-(`main + evo + seq`) covers far more and tests whether the base-relative result was a property of the four-block base.
+**The widest coverage of any result in this project, and the definitive version of the base-relative number.** Six shards, three blocks
+(`main + evo + seq`), all three official schemes, official aggregation, **182 assays over 157 proteins, 27840 per-assay-scheme rows**, protein-clustered
+bootstrap over 3000 resamples.
 
-| shard | `K_0` | factored | factored + rotation | factored − `K_0` | rotation − `K_0` |
-|---|---:|---:|---:|---:|---:|
-| full-30 | 0.625105 | **0.633591** | 0.622219 | **+0.008486** | −0.002886 |
-| full-60 | 0.686591 | **0.696414** | 0.684017 | **+0.009823** | −0.002574 |
-| full-90 | 0.685173 | **0.687356** | 0.680013 | **+0.002183** | −0.005160 |
-| full-150 | 0.631418 | **0.633232** | 0.628181 | **+0.001814** | −0.003237 |
-| full-180 | 0.640549 | **0.644772** | 0.637834 | **+0.004223** | −0.002715 |
-| **mean** | | | | **+0.005306, 5/5** | **−0.003314, 0/5** |
+| arm | official aggregate | vs `K_0` |
+|---|---:|---:|
+| **`K_0` alone** | **0.646087** | — |
+| $+$ ordinary learned projection | 0.645808 | $-0.000279$ |
+| **$+$ factored substitution term** | **0.649438** | **$+0.003326$** |
+| $+$ factored, per-position rotation | 0.642420 | $-0.003667$ |
 
-## What it settles
+| | |
+|---|---:|
+| **factored − `K_0`** | **$+0.003326$** |
+| **95\% interval, resampling proteins and rebuilding the aggregation** | **$[+0.001508, +0.005036]$** |
+| resamples positive | **100.0\%** |
 
-**The result is not a property of the fourth block.** On three blocks the factored term is **+0.005306 with five of five shards positive**, against
-**+0.003944 with four of four** on four blocks. **Same sign, same order, and the effect is if anything slightly larger without the structural block** —
-which is the substitution pattern this project has measured repeatedly: **a learned term is worth most where the base supplies least.**
+## The three numbers and what they mean together
 
-**And the rotation is negative on five of five at −0.003314**, against −0.003348 on four blocks. **The mechanism result reproduces to three decimal places
-across two different bases and nine shards in total.** That is now the most reproducible measurement in the project.
+**① An ordinary learned projection is worth $-0.000279$** — it sits exactly on the base, on 182 assays. **The "learning helps" hypothesis is dead on this
+data.**
 
-## What it does not give
+**② A factored substitution term is worth $+0.003326$ with an interval that excludes zero and never a single negative resample.** Small, real, and now
+measured on 84 per cent of the benchmark.
 
-**It is not the same base as the paper's headline.** Three blocks against four, and the absolute scores sit at 0.625–0.697 against the four-block
-0.654–0.688. **The comparison is internally consistent — every arm on the same base, all three official schemes, official aggregation — but the level is
-not the reported level.**
+**③ Destroying the cross-position coordinate frame costs $-0.003667$** — more than the term gains. **What the parameters learn is a coordinate frame that
+positions share, and the frame is worth as much as the gain.**
 
-**Two shards of the seven are still running** (`full-0`, `full-120`), and the bootstrap interval on this wider panel has not been computed.
+## Why this is now the more useful of the two numbers
 
-## The number the paper should quote, stated plainly
+**On four blocks the interval was $[+0.001603, +0.006335]$ over 133 assays; here it is $[+0.001508, +0.005036]$ over 182.** The intervals are nearly the
+same and the point estimate moved from $+0.003944$ to $+0.003326$ — **so widening coverage by 37 per cent left the result alone**, which is what a real
+effect does and what a coverage artefact would not.
 
-> **A factored substitution term improves the official metric by about four to five thousandths over the base it is added to, positive on every shard
-> measured — nine of nine across two base sizes — and the same term loses about three thousandths when a per-position rotation destroys the
-> cross-position coordinate frame.**
+**The shard-by-shard spread was $+0.0018$ to $+0.0098$** and the panel-wide estimate lands at $+0.0033$, **below the mean of the shard point estimates** —
+the hierarchical aggregation weights proteins and categories rather than shards, and that difference is exactly the thing `aggregate.py` exists to keep
+visible.
 
-**Two effects, both reproducible, both small, pointing in the same direction**: the learned quantity is a *frame* that positions share, and the base cannot
-supply it.
+## The honest size, stated once
+
+**Three thousandths of a Spearman point on a base of 0.646 is half a per cent relative**, and about a tenth of what the per-residue representation alone is
+worth. **It is a real effect, reproducibly positive, and small.** The paper says both halves or it is overclaiming.
