@@ -4,21 +4,21 @@ The comparison the paper did not have: not the aggregate Spearman, but the quali
 
 ## Result
 
-Same folds, same variants, same budgets, joined on assay, scheme, variant and fold across 201 assays and 2.08 million predictions.
+Same folds, same variants, same budgets, joined on assay, scheme, variant and fold across 207 assays and 2.08 million predictions.
 
 | budget | ours | Kermut | difference | assays better | Wilcoxon $p$ | high-effect, ours vs Kermut |
 |---:|---:|---:|---:|---:|---:|---:|
-| **10** | $+1.0514$ | $+1.0265$ | **$+0.0249$** | **120 / 201** | **0.0059** | $49.7\\%$ vs $48.0\\%$ |
-| **20** | $+0.9738$ | $+0.9541$ | **$+0.0197$** | **118 / 201** | **0.0020** | $44.7\\%$ vs $43.3\\%$ |
-| **50** | $+0.8468$ | $+0.8335$ | **$+0.0134$** | **122 / 201** | **0.0013** | $35.6\\%$ vs $35.0\\%$ |
+| **10** | $+1.0357$ | $+1.0150$ | **$+0.0207$** | **121 / 207** | **0.0213** | $48.9\\%$ vs $47.2\\%$ |
+| **20** | $+0.9580$ | $+0.9400$ | **$+0.0180$** | **120 / 207** | **0.0037** | $43.9\\%$ vs $42.6\\%$ |
+| **50** | $+0.8306$ | $+0.8169$ | **$+0.0137$** | **126 / 206** | **0.0006** | $35.0\\%$ vs $34.6\\%$ |
 
 Against the second model in the same released file (the structural kernel, `D_raw`):
 
 | budget | ours | D | difference | assays better | $p$ |
 |---:|---:|---:|---:|---:|---:|
-| 10 | $+1.0514$ | $+1.0176$ | $+0.0338$ | 142 / 201 | $<0.0001$ |
-| 20 | $+0.9738$ | $+0.9485$ | $+0.0252$ | 145 / 201 | $<0.0001$ |
-| 50 | $+0.8468$ | $+0.8308$ | $+0.0161$ | 140 / 201 | $<0.0001$ |
+| 10 | $+1.0357$ | $+1.0047$ | $+0.0310$ | 143 / 207 | $<0.0001$ |
+| 20 | $+0.9580$ | $+0.9331$ | $+0.0248$ | 147 / 207 | $<0.0001$ |
+| 50 | $+0.8306$ | $+0.8142$ | $+0.0161$ | 140 / 206 | $<0.0001$ |
 
 **The values are mean standardised effect of the selected set**, so $+1.05$ means the ten candidates a laboratory buys average about a standard
 deviation above the assay mean, against $+1.03$ for the candidates Kermut's ranking would pick.
@@ -37,7 +37,7 @@ our ranking is genuinely better at every set size.**
 **The effects are small.** $+0.025$ standard deviations on a $+1.05$ baseline is a two per cent relative improvement in the quality of a
 purchased set. **It is real and consistent, and it is not a transformation.**
 
-**The win rate is 60 per cent.** 120 of 201 assays favour our ranking, and 81 do not. **That is a consistent edge, not a uniform one.**
+**The win rate is 58 per cent.** 121 of 207 assays favour our ranking, and 86 do not. **That is a consistent edge, not a uniform one.**
 
 **This configuration is not the paper's headline.** The predictions compared here come from the joint single model on the strong base, not from
 the five-configuration average that produces $0.663235$. **So this establishes that some configuration of this method buys better candidates
