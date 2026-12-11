@@ -44,7 +44,7 @@ def translate(k):
     return k
 
 
-sys.path.append(str(R / "pkgs" / "esm"))
+sys.path.insert(0, str(R / "pkgs"))
 from esm.models.esmc.model import EsmcConfig, EsmcForMaskedLM          # noqa: E402
 from esm.models.esmc.tokenizer import EsmcTokenizer                    # noqa: E402
 
