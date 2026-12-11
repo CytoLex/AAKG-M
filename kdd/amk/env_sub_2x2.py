@@ -25,6 +25,8 @@ import pandas as pd
 import torch
 import torch.nn as nn
 
+from struct_block_loader import load_struct
+
 R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-253108540239")
 SITE = R / "cytolex-kernel-full217-20261003-v1" / "features" / "esmc"
 SIDE = R / "cytolex-kernel-full217-20261003-v1" / "side"
@@ -111,10 +113,16 @@ def load(a):
     if n < 150:
         return None
     main_t, evo_t, seq_t, m = main_t[:n], evo_t[:n], seq_t[:n], m[:n]
+    # fourth block: ProteinMPNN structural log-odds over the substitution's +-4 sequence neighbourhood
+    pos_all = np.asarray(fp["positions"], np.int64)[[i6[x] for x in m]]
+    struct_t = load_struct(a, pos_all, [str(x)[0] for x in m], [str(x)[-1] for x in m])
+    if struct_t is None:
+        return None
     return {"assay": a, "mut": m,
             "main": main_t,
             "evo": evo_t,
             "seq": seq_t,
+            "struct": struct_t,
             "ctx": main_t[:, :1024],
             "wa": torch.tensor(wa[:n], dtype=torch.long), "wb": torch.tensor(wb[:n], dtype=torch.long),
             "pos": np.asarray(fp["positions"], np.int64)[[i6[x] for x in m]],
@@ -233,7 +241,7 @@ def main():
                     if len(si) < 60 or len(qi) < 60: continue
                     z = net(ctx, wa, wb)
                     bs = []
-                    for key in ("main", "evo", "seq"):
+                    for key in ("main", "evo", "seq", "struct"):
                         b = d[key].to(DEV); aa_, bb_ = std_t(b[si], b[qi])
                         bs.append((gauss(aa_, aa_, b.shape[1]), gauss(bb_, aa_, b.shape[1])))
                     pred = solve(z[si], z[qi], bs, y[si], LAM)
@@ -253,7 +261,7 @@ def main():
                 d = load(a)
                 if d is None: continue
                 ctx, y, wa, wb = d["ctx"].to(DEV), d["y"].to(DEV), d["wa"].to(DEV), d["wb"].to(DEV)
-                M, E, S = d["main"].to(DEV), d["evo"].to(DEV), d["seq"].to(DEV)
+                M, E, S, T = d["main"].to(DEV), d["evo"].to(DEV), d["seq"].to(DEV), d["struct"].to(DEV)
                 with torch.no_grad():
                     z = net(ctx, wa, wb)
                 for sch, fold in d["schemes"].items():
