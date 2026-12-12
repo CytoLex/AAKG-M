@@ -49,11 +49,14 @@ another learned arm --- which is the comparison that can be true while neither a
 
 **The interval on the gain is $[+0.001508,+0.005036]$ from a bootstrap that rebuilds the aggregation on resampled proteins --- it excludes zero and
 every resample is positive. It is the interval on a $+0.003326$ resampling mean rather than on the $+0.003351$ the absolute scores subtract to, and the
-two differ because the official aggregation is not linear in the assay set.** So the contribution is not that a learned projection helps --- **an ordinary
-projection of the same inputs is worth $-0.0003$, which is nothing** --- but that **a specifically factored one does, through a response frame shared across
-positions**: applying an independent random orthogonal transform per position, which preserves every distance within a position and every vector norm,
-**costs $-0.007018$ against the unfactored term --- nearly twice what the term is worth --- and the parameters cannot undo it because the rotations
-differ by position. Read against the base instead it is $-0.003667$, which is a different quantity and is not the ablation effect.**
+two differ because the official aggregation is not linear in the assay set.** **The control that decides this compares the factored arm against a plain MLP with the same inputs and the same supervision, and at that parity the factored form
+has no advantage**: with within-site supervision the factored arm is $+0.003197$ over the base and the MLP $+0.003755$, four shards each and both four of four.
+**Without that supervision the factored arm leads, because the factored form supplies a within-site comparison for free and a plain MLP does not --- so what pays is
+the supervision, and the factorisation is a way of getting it rather than the source of the gain.**
+
+**What is left to claim is narrower**: on every shard measured the factored term improves the base (**$+0.002721$, four of four**), an ordinary linear projection
+never does ($-0.000279$ over 182 assays), and **destroying the cross-position coordinate frame costs it $-0.007018$** --- which is what a representation whose gain
+depends on cross-position geometry looks like, **but is not evidence that the geometry is what the gain was**, since the MLP reaches the same place without it.
 
 **Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
 component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at
