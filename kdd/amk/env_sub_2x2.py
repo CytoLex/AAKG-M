@@ -52,6 +52,19 @@ class Ordinary(nn.Module):
         return self.f(ctx)
 
 
+class BigMLP(nn.Module):
+    """The matching control at its own best: twice the width, so the comparison is not one against an under-resourced learner."""
+
+    def __init__(self, d_in, d_out):
+        super().__init__()
+        self.emb = nn.Embedding(len(AA), d_out * 2)
+        self.net = nn.Sequential(nn.Linear(d_in + 4 * d_out, d_out * 2), nn.GELU(),
+                                 nn.Linear(d_out * 2, d_out * 2), nn.GELU(), nn.Linear(d_out * 2, d_out))
+
+    def forward(self, ctx, wa, wb):
+        return self.net(torch.cat([ctx, self.emb(wa), self.emb(wb)], dim=1))
+
+
 class MatchingMLP(nn.Module):
     """The control that decides whether the factorisation matters.
 
@@ -285,7 +298,7 @@ def main():
     d_in = data[0][1]["ctx"].shape[1]
     rows, sel_rows = [], []
     only = os.environ.get("AAKG_REPS", "").strip()
-    reps = tuple(x for x in only.split(",") if x) if only else ("none", "ordinary", "mlp", "envsub", "envsub_rot", "mlp_rot", "ordinary_rot")
+    reps = tuple(x for x in only.split(",") if x) if only else ("none", "ordinary", "mlp", "bigmlp", "envsub", "envsub_rot", "mlp_rot", "ordinary_rot")
     for rep in reps:
         for sup in ("query", "query+contrast"):
             torch.manual_seed(7)
