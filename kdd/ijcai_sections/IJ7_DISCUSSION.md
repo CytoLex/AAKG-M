@@ -5,8 +5,5 @@ say whether they have one. **The decomposition does.** At a budget of ten candid
 above a random draw, half of it high-effect against an eighth --- **and the reason it works is that it identifies which positions to avoid,
 and within a fixed position the ordering is real but much weaker, $0.46$ against $0.75$.**
 
-**That is the deliverable**: a calibrated expectation that the shortlist is worth buying for its choice of positions, and the boundary that
-it carries **much less** information about which substitution to make once the position is chosen --- $0.4645$ against $0.7580$, a real but weaker capability, not an absent one. **For a practitioner the boundary is worth more than
-the mean**, and this one is sharp enough to act on.
-
-Three challenges arise: wet-lab validation binds, so the claims sit at the ranking; assay data is heterogeneous in ways metadata misses; and the ecosystem rewards leaderboard movement over characterisation.
+**That is the deliverable**: an expectation of what the shortlist is worth, and the boundary that once a position is chosen the ordering
+is weaker. **For a practitioner the boundary is worth more than the mean.**

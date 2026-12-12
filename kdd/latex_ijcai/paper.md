@@ -288,14 +288,10 @@ has no advantage**: with within-site supervision the factored arm is $+0.003197$
 **Without that supervision the factored arm leads, because the factored form supplies a within-site comparison for free and a plain MLP does not --- so what pays is
 the supervision, and the factorisation is a way of getting it rather than the source of the gain.**
 
-**What is left to claim is narrower**: on every shard measured the factored term improves the base (**$+0.002721$, four of four**), an ordinary linear projection
-never does ($-0.000279$ over 182 assays), and **destroying the cross-position coordinate frame costs it $-0.007018$** --- which is what a representation whose gain
-depends on cross-position geometry looks like, **but is not evidence that the geometry is what the gain was**, since the MLP reaches the same place without it.
-
-**Three controls fix what the gain is.** It is **$3.6\times$ larger within a position ($+0.0147$) than between positions ($+0.0041$)**, the
-component this class of model is worst at. It **needs labels and position coverage**: $+0.0043$ at the full fold, $+0.0007$ at 512, $+0.00005$ at
-128. **No claim is made about whether the amino-acid identity is used**: a global permutation of a learnable table is a relabelling rather than a control,
-and the frozen-table and in-data-permutation variants that would settle it have not been run.
+**What is left to claim is narrower**: on every shard measured the factored term improves the base (**$+0.002721$, four of four**), an
+ordinary linear projection never does ($-0.000279$ over 182 assays), and **the gain is $3.6\times$ larger within a position ($+0.0147$) than
+between positions ($+0.0041$)** --- the component the base is weakest at. **The matched control closes the score gap but not the mechanism gap**:
+a per-position rotation costs the factored form $-0.009471$ and the MLP $-0.006550$, $p=0.0202$, and costs a context-only projection nothing.
 
 **The same panel then says where the budget is paid.** The mechanisms above were all fitted per assay, and most assays here carry a few
 hundred to a few thousand labels --- so the question is not whether fitting is accurate but whether it can be afforded at that size.
@@ -445,8 +441,5 @@ say whether they have one. **The decomposition does.** At a budget of ten candid
 above a random draw, half of it high-effect against an eighth --- **and the reason it works is that it identifies which positions to avoid,
 and within a fixed position the ordering is real but much weaker, $0.46$ against $0.75$.**
 
-**That is the deliverable**: a calibrated expectation that the shortlist is worth buying for its choice of positions, and the boundary that
-it carries **much less** information about which substitution to make once the position is chosen --- $0.4645$ against $0.7580$, a real but weaker capability, not an absent one. **For a practitioner the boundary is worth more than
-the mean**, and this one is sharp enough to act on.
-
-Three challenges arise: wet-lab validation binds, so the claims sit at the ranking; assay data is heterogeneous in ways metadata misses; and the ecosystem rewards leaderboard movement over characterisation.
+**That is the deliverable**: an expectation of what the shortlist is worth, and the boundary that once a position is chosen the ordering
+is weaker. **For a practitioner the boundary is worth more than the mean.**
