@@ -308,6 +308,10 @@ def main():
             else:
                 if rep.startswith("ordinary"):
                     net = Ordinary(d_in, DIM).to(DEV)
+                elif rep.startswith("bigmlp"):
+                    # must precede the "mlp" test: "bigmlp" does not start with "mlp" and was silently falling through
+                    # to EnvSub, which is why the two arms printed identical numbers
+                    net = BigMLP(d_in, DIM).to(DEV)
                 elif rep.startswith("mlp"):
                     net = MatchingMLP(d_in, DIM).to(DEV)
                 else:
