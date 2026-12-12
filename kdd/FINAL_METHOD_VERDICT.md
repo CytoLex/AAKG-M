@@ -46,3 +46,13 @@ anything over a generic learner once both are supervised.** That is the kind of 
 **Would not add a mechanism argument to the factored form.** Three separate controls have now failed to support one: the amino-acid permutation was vacuous, the
 rotation shows its gain depends on cross-position geometry but the MLP reaches the same place without that geometry, and at equal supervision it loses.
 **The honest paper reports the controls and does not build on them.**
+
+
+## And the width result has a second reading that supports the same conclusion
+
+**Without supervision the wider MLP is *worse* than the narrow one** (−0.000538 across three shards, and −0.002931 on the first), **while with supervision the two
+are equivalent** (−0.000032). **So capacity is not the bottleneck at any width** — adding it hurts when the model is unsupervised and does nothing when it is
+supervised.
+
+**That closes the loop on "the control was under-resourced"**: the control is not under-resourced, it is under-*supervised*, and once the supervision is there
+the architecture stops mattering. **Which is the same statement as the verdict above, arrived at from the other direction.**
