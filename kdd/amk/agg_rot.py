@@ -15,7 +15,20 @@ R = Path("/inspire/ssd/project/scientific-evidence-protocol/tangkezheng-25310854
 REF = R / "cytolex-aakg-ablation-1103-v1" / "ref_slim.csv"
 ref = pd.read_csv(REF).set_index("DMS_id")
 
-t = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(str(R / "rotain" / "envsub_*.csv")))], ignore_index=True)
+_frames = []
+for _f in sorted(glob.glob(str(R / "rotain" / "envsub_*.csv"))):
+    try:
+        _d = pd.read_csv(_f)
+    except Exception:
+        print(f"skipped {Path(_f).name}: unreadable or empty", flush=True)
+        continue
+    if len(_d):
+        _frames.append(_d)
+    else:
+        print(f"skipped {Path(_f).name}: zero rows", flush=True)
+if not _frames:
+    raise SystemExit("no usable rotation frames")
+t = pd.concat(_frames, ignore_index=True)
 t = t.rename(columns={"sch": "scheme"})
 t = t[t.assay.isin(ref.index)].drop_duplicates(subset=["assay", "scheme", "rep", "sup"], keep="last")
 print(f"rows {len(t)} | assays {t.assay.nunique()} | reps {sorted(t.rep.unique())}", flush=True)
